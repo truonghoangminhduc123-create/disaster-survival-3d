@@ -12,11 +12,11 @@
   scene.fog = new THREE.FogExp2(MAPS.tropical.fog, 0.0022);
 
   const camera = new THREE.PerspectiveCamera(64, window.innerWidth / window.innerHeight, 0.2, 700);
-  const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  const renderer = new THREE.WebGLRenderer({ antialias: !IS_MOBILE, powerPreference: 'high-performance' });
+  renderer.setPixelRatio(IS_MOBILE ? 1 : Math.min(window.devicePixelRatio || 1, 2));
   renderer.setSize(window.innerWidth, window.innerHeight);
-  renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.enabled = !IS_MOBILE;
+  if (!IS_MOBILE) renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   container.appendChild(renderer.domElement);
 
   const hemiLight = new THREE.HemisphereLight(0xdbeafe, 0x3f6212, 0.72);
@@ -24,9 +24,8 @@
 
   const sunLight = new THREE.DirectionalLight(0xfff5db, 1.15);
   sunLight.position.set(70, 110, 55);
-  sunLight.castShadow = true;
-  sunLight.shadow.mapSize.width = 2048;
-  sunLight.shadow.mapSize.height = 2048;
+  sunLight.castShadow = !IS_MOBILE;
+  if (!IS_MOBILE) { sunLight.shadow.mapSize.width = 2048; sunLight.shadow.mapSize.height = 2048; }
   sunLight.shadow.camera.near = 10;
   sunLight.shadow.camera.far = 360;
   const sd = 128;
@@ -36,7 +35,7 @@
   scene.add(sunLight);
 
   // ==================== MASSIVE OCEAN ====================
-  const waterGeo = new THREE.PlaneGeometry(860, 860, 48, 48);
+  const waterGeo = new THREE.PlaneGeometry(860, 860, IS_MOBILE ? 16 : 48, IS_MOBILE ? 16 : 48);
   waterGeo.rotateX(-Math.PI / 2);
   const waterMat = new THREE.MeshStandardMaterial({
     color: 0x0ea5e9, emissive: 0x000000, emissiveIntensity: 0,
@@ -54,7 +53,7 @@
   const clouds = [];
   const cloudGroup = new THREE.Group();
   scene.add(cloudGroup);
-  for (let i = 0; i < 24; i++) {
+  for (let i = 0; i < (IS_MOBILE ? 8 : 24); i++) {
     const cg = new THREE.Group();
     const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.95, flatShading: true });
     for (let p = 0; p < 4; p++) {
