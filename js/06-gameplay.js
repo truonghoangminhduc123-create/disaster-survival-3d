@@ -313,7 +313,7 @@
   blackHoleGroup.add(bhCore, bhRing, bhRing2); blackHoleGroup.position.set(0, 15, 0); scene.add(blackHoleGroup);
   const bhState = { x: 0, z: 0, angle: 0 };
 
-  const rainCount = 900;
+  const rainCount = IS_MOBILE ? 240 : 900;
   const rainGeo = new THREE.BufferGeometry();
   const rainPositions = new Float32Array(rainCount * 3);
   for (let i = 0; i < rainCount; i++) {
@@ -327,9 +327,10 @@
   rainSystem.visible = false; scene.add(rainSystem);
 
   function spawnBurst(x, y, z, color, count = 16, speed = 9, size = 0.35) {
+    const burstCount = IS_MOBILE ? Math.max(3, Math.round(count * 0.35)) : count;
     const geo = new THREE.BoxGeometry(size, size, size);
     const mat = new THREE.MeshBasicMaterial({ color });
-    for (let i = 0; i < count; i++) {
+    for (let i = 0; i < burstCount; i++) {
       const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); scene.add(m);
       particles.push({ mesh: m, vx: (Math.random() - 0.5) * speed * 2, vy: Math.random() * speed + 2, vz: (Math.random() - 0.5) * speed * 2, life: 0.45 + Math.random() * 0.55 });
     }
