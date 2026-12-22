@@ -21,7 +21,6 @@
     if (ent.emoteTimer > 0) { ent.emoteTimer = Math.max(0, ent.emoteTimer - dt); if (ent.emoteTimer <= 0) ent.emote = ''; }
 
     if (inFloodWater) {
-      // Full swimming / treading-water stroke animation (Player & Bots!)
       const st = Math.sin(t15 * 7.2 + (ent.x || 0) * 0.3);
       const st2 = Math.cos(t15 * 7.2 + (ent.x || 0) * 0.3);
       tTorsoRx = horizSpeed > 1.0 ? 0.42 : 0.12;
@@ -32,13 +31,11 @@
       tArmRRx = -1.6 - st * 0.65; tArmRRz = 0.35 + Math.abs(st2) * 0.35;
       tLegLRx = st * 0.62; tLegRRx = -st * 0.62;
     } else if (ent.crouching) {
-      // Expressive crouch / duck-and-brace under shelter during disasters!
       tTorsoRx = 0.38; tTorsoY = 1.02; tHeadY = 1.88; tHeadRx = -0.20;
       tArmLRx = -0.75; tArmLRz = -0.22;
       tArmRRx = -0.75; tArmRRz = 0.22;
       tLegLRx = -0.55; tLegRRx = -0.55;
     } else if (ent.emote === 'cheer' || ent.emote === 'wave') {
-      // Lively Lobby / Survival victory cheer & wave gesture!
       const wv = Math.sin(t15 * 11.5 + (ent.z || 0) * 0.4);
       const hop = Math.abs(Math.sin(t15 * 6.5));
       tTorsoY = 1.32 + hop * 0.12;
@@ -53,7 +50,6 @@
       tLegLRx = hop * 0.18; tLegRRx = -hop * 0.18;
     } else if (!ent.grounded) {
       if (ent.vy < -6.5) {
-        // Expressive balanced mid-air drop (fun cartoon anticipation, not frantic flailing!)
         const drift = Math.sin(t15 * 10);
         tTorsoRx = -0.14; tTorsoRy = drift * 0.10; tTorsoRz = drift * 0.06; tTorsoY = 1.32;
         tHeadY = 2.22; tHeadRx = 0.18; tHeadRz = -drift * 0.06;
@@ -61,7 +57,6 @@
         tArmRRx = -1.25 - drift * 0.25; tArmRRz = 0.48;
         tLegLRx = 0.36 + drift * 0.18; tLegRRx = -0.30 - drift * 0.18;
       } else {
-        // Snappy heroic hop launch pose
         tTorsoRx = 0.13; tTorsoRy = 0.06; tTorsoRz = 0; tTorsoY = 1.35;
         tHeadY = 2.25; tHeadRx = -0.09; tHeadRz = 0;
         tArmLRx = -1.05; tArmLRz = -0.22;
@@ -69,7 +64,6 @@
         tLegLRx = 0.56; tLegRRx = -0.38;
       }
     } else if (horizSpeed > 8.6) {
-      // Energetic bouncy sprint with playful shoulder counter-twist & crisp stride!
       const sw = Math.sin(wPhase) * 0.96;
       const bounce = Math.abs(Math.sin(wPhase));
       tTorsoRx = 0.20;
@@ -84,7 +78,6 @@
       tArmLRx = -sw * 1.05; tArmLRz = -0.08 - bounce * 0.08;
       tArmRRx = sw * 1.05;  tArmRRz = 0.08 + bounce * 0.08;
     } else if (horizSpeed > 0.5) {
-      // Lively casual swagger walk
       const sw = Math.sin(wPhase) * 0.56;
       const bounce = Math.abs(Math.sin(wPhase));
       tTorsoRx = 0.06;
@@ -98,7 +91,6 @@
       tArmLRx = -sw * 0.88; tArmLRz = -0.04;
       tArmRRx = sw * 0.88;  tArmRRz = 0.04;
     } else {
-      // Relaxed, expressive idle breathing & occasional curious glance
       const id = (ent.x || 0) * 0.25 + (ent.z || 0) * 0.2;
       const breath = Math.sin(t15 * 2.4 + id);
       tTorsoRx = 0.02 * breath; tTorsoRy = Math.sin(t15 * 1.1 + id) * 0.06; tTorsoRz = breath * 0.02;
@@ -110,9 +102,7 @@
       tArmRRx = -breath * 0.06; tArmRRz = 0.04 + Math.abs(breath) * 0.03;
     }
 
-    // Punchy Diamond Sword cross-slash blended smoothly over any state!
     if ((ent.interactAnim || 0) > 0 && !swinging) {
-      // Crisp forward arm reach when opening doors or pressing elevator buttons!
       tArmRRx = -1.32;
       tArmRRz = 0.08;
       tTorsoRy += -0.14;
@@ -147,29 +137,24 @@
     v.legR.rotation.x = lerpNum(v.legR.rotation.x, tLegRRx, blend);
   }
 
-    // === 10X AUTONOMOUS BOT AI BRAIN (PREDICTIVE THREAT MAP + ROOF INTEGRITY + UTILITY GOAP) ===
-  function predictHazardThreat(bot, x, y, z, tAhead = 0.8) {
+    function predictHazardThreat(bot, x, y, z, tAhead = 0.8) {
     let threat = 0;
-    // 1. Meteors (urgency grows sharply as impact approaches!)
     for (let i = 0; i < meteors.length; i++) {
       const m = meteors[i];
       const rem = Math.max(0.05, m.dur - m.t);
       const dd = Math.hypot(x - m.tx, z - m.tz);
       if (dd < 13.5) threat += ((13.5 - dd) / 13.5) * (rem < 0.75 ? 95 : 58);
     }
-    // 2. Lightning & Solar Lasers
     for (let i = 0; i < lightningTelegraphs.length; i++) {
       const lt = lightningTelegraphs[i];
       const dd = Math.hypot(x - lt.x, z - lt.z);
       if (dd < 12.0) threat += ((12.0 - dd) / 12.0) * (lt.timer < 0.55 ? 92 : 55);
     }
-    // 3. Falling Disaster Bombs
     for (let i = 0; i < disasterBombs.length; i++) {
       const db = disasterBombs[i];
       const dd = Math.hypot(x - db.x, z - db.z);
       if (dd < 13.0) threat += ((13.0 - dd) / 13.0) * 68;
     }
-    // 4. Rolling Avalanche Boulders (linearly predict future X/Z!)
     if (typeof avalancheBlocks !== 'undefined') {
       for (let i = 0; i < avalancheBlocks.length; i++) {
         const ab = avalancheBlocks[i];
@@ -178,7 +163,6 @@
         if (dd < ab.size + 9.0) threat += ((ab.size + 9.0 - dd) / (ab.size + 9.0)) * 88;
       }
     }
-    // 5. Deadly Virus infected entities (strict social distancing!)
     if (typeof infectedSet !== 'undefined' && infectedSet.size > 0) {
       const allEnts = [player, ...bots];
       for (let i = 0; i < allEnts.length; i++) {
@@ -189,14 +173,12 @@
         if (dd < 14.0) threat += ((14.0 - dd) / 14.0) * 82;
       }
     }
-    // 6. Active Fire blocks
     for (let i = 0; i < destructibles.length; i++) {
       const db = destructibles[i];
       if (!db.onFire || db.fallen) continue;
       const dd = Math.hypot(x - db.mesh.position.x, z - db.mesh.position.z);
       if (dd < 7.5 && Math.abs(y - db.mesh.position.y) < 4.5) threat += ((7.5 - dd) / 7.5) * 64;
     }
-    // 7. Tornado, Black Hole, Zombies & UFO beams
     if (currentDisaster && phase === 'active') {
       const did = currentDisaster.id;
       if (did === 'tornado' || did === 'superstorm') {
@@ -240,7 +222,6 @@
     if (roofCount === 0) return 0.12;
     let avg = totalRatio / roofCount;
     if (onFireCount > 0) avg -= onFireCount * 0.25;
-    // Crowding penalty inside shelter
     let crowd = 0;
     for (let i = 0; i < bots.length; i++) {
       const o = bots[i];
@@ -276,7 +257,6 @@
     if (did === 'deadlyvirus') {
       utilities.SOCIAL_DISTANCE = 92;
     }
-    // Pickup utility when hurt or exposed during disaster
     if (!bot.inLobby && pickups.length > 0) {
       let bestPickScore = 0;
       for (let i = 0; i < pickups.length; i++) {
@@ -289,14 +269,12 @@
       }
       utilities.SCAVENGE_PICKUP = Math.max(0, bestPickScore);
     }
-    // Rival engagement utility (when bot holds grudge + has a tool + isn't about to die)
     const gm = bot.grudgeMap || {};
     const topRival = Object.entries(gm).sort((a, c) => c[1] - a[1])[0];
     const hasTool = bot.toolsLeft && Object.values(bot.toolsLeft).some(v => v > 0);
     if (topRival && topRival[1] >= 20 && hasTool && threatNow < 45 && !bot.inLobby) {
       utilities.ENGAGE_RIVAL = Math.min(82, 42 + topRival[1] * 0.45 + (p.id === 'troll' ? 18 : 0));
     }
-    // Hysteresis bonus so bots stay committed to a chosen goal instead of jittering!
     if (bot.currentGoal && utilities[bot.currentGoal] !== undefined) {
       utilities[bot.currentGoal] += 11;
     }
@@ -315,14 +293,11 @@
     return bestGoal;
   }
 
-  // === REAL A* PATHFINDING (DOORS, WALLS, STAIRS, OBSTACLES) ===
   const ASTAR_CELL = 4.0;
-  const ASTAR_HALF = 22; // covers -88m .. +88m in 4m grid cells
+  const ASTAR_HALF = 22;
 
-  // === 10x PRO NAVIGATION: EXACT THIN-WALL SEGMENT CHECK + 9-RAY CONTEXT STEERING ===
   function pointHitsWall(wx, wz, refY, activeCols, pad = 0.58) {
     if (Math.abs(wx) > 95 || Math.abs(wz) > 95) return true;
-    // Doorway openings are ALWAYS passable (bots open closed doors automatically!)
     for (let i = 0; i < doors.length; i++) {
       const d = doors[i];
       if (Math.abs(wx - d.x) < 2.4 && Math.abs(wz - d.z) < 2.4 && Math.abs(refY - d.y) < 3.8) return false;
@@ -331,9 +306,9 @@
       const c = activeCols[i];
       if (c.disabled || c.minY < -0.5) continue;
       if (wx >= c.minX - pad && wx <= c.maxX + pad && wz >= c.minZ - pad && wz <= c.maxZ + pad) {
-        if (c.minY > refY + 2.6) continue; // overhead roof/bridge
-        if (c.maxY <= refY + 0.45) continue; // floor under feet
-        if (c.maxY <= refY + 2.35) continue; // climbable stair/step
+        if (c.minY > refY + 2.6) continue;
+        if (c.maxY <= refY + 0.45) continue;
+        if (c.maxY <= refY + 2.35) continue;
         return true;
       }
     }
@@ -353,13 +328,11 @@
   function computeSmartWallAvoidance(bot, goalDirX, goalDirZ) {
     const activeCols = bot.inLobby ? lobbyColliders : colliders;
     const baseAngle = Math.atan2(goalDirZ, goalDirX);
-    // 9 candidate feeler directions around the goal heading
     const offsets = [0, 0.48, -0.48, 0.96, -0.96, 1.48, -1.48, 2.08, -2.08];
     const prefSign = bot.lastTurnSign || ((bot.routePick % 2 === 0) ? 1 : -1);
     let bestScore = -1e9;
     let bestDX = goalDirX, bestDZ = goalDirZ;
     let bestOff = 0;
-
     for (let i = 0; i < offsets.length; i++) {
       const off = offsets[i];
       const ang = baseAngle + off;
@@ -372,7 +345,6 @@
       else if (midHit) sc -= 72;
       else if (farHit) sc -= 18;
       else sc += 14;
-      // Smooth turn continuity so bots glide consistently around corners
       if (Math.abs(off) > 0.1 && Math.sign(off) === prefSign) sc += 6.5;
       if (sc > bestScore) {
         bestScore = sc;
@@ -388,33 +360,24 @@
   function astarCellBlocked(gx, gz, refY, activeCols) {
     const wx = gx * ASTAR_CELL;
     const wz = gz * ASTAR_CELL;
-    // Out of playable island bounds
     if (Math.abs(wx) > 92 || Math.abs(wz) > 92) return { blocked: true, cost: 999, door: null };
-
-    // Check if cell sits on/inside a door doorway — ALWAYS walkable (bot will open it!)
     for (let i = 0; i < doors.length; i++) {
       const d = doors[i];
       if (Math.abs(wx - d.x) < 3.4 && Math.abs(wz - d.z) < 3.4 && Math.abs(refY - d.y) < 4.5) {
         return { blocked: false, cost: d.open ? 1.0 : 1.8, door: d };
       }
     }
-
-    // Check solid colliders: tall walls block; low steps/stairs (<= 2.4m above refY) are walkable!
     let highestStep = -999;
     let wallHit = false;
     for (let i = 0; i < activeCols.length; i++) {
       const c = activeCols[i];
-      if (c.disabled || c.minY < -0.5) continue; // skip base terrain slab
+      if (c.disabled || c.minY < -0.5) continue;
       if (wx >= c.minX - 0.65 && wx <= c.maxX + 0.65 && wz >= c.minZ - 0.65 && wz <= c.maxZ + 0.65) {
-        // Ignore roofs high above head
         if (c.minY > refY + 2.8) continue;
-        // Ignore floors already at or below feet
         if (c.maxY <= refY + 0.45) continue;
-        // Step/stair climbable!
         if (c.maxY <= refY + 2.55) {
           if (c.maxY > highestStep) highestStep = c.maxY;
         } else {
-          // Tall wall blocking horizontal path
           wallHit = true;
           break;
         }
@@ -444,7 +407,7 @@
     let bestNode = open[0];
     let bestH = Math.hypot(tx - sx, tz - sz);
     let iterations = 0;
-    const MAX_ITER = isLobby ? 42 : 120;
+    const MAX_ITER = isLobby ? 90 : 360;
 
     while (open.length > 0 && iterations++ < MAX_ITER) {
       let bi = 0;
@@ -466,9 +429,7 @@
         if (closed.has(nk)) continue;
         const info = astarCellBlocked(nx, nz, startY, activeCols);
         if (info.blocked && !(nx === tx && nz === tz)) continue;
-        // Exact thin-wall segment & diagonal corner-cutting check (fixes bots walking into walls!)
         if (!(nx === tx && nz === tz) && lineBlockedByWall(cur.x * ASTAR_CELL, cur.z * ASTAR_CELL, nx * ASTAR_CELL, nz * ASTAR_CELL, startY, activeCols, 0.50)) continue;
-        // Avoid temporarily blacklisted cells where this bot recently got stuck
         if (typeof window.__curAStarBot !== 'undefined' && window.__curAStarBot && window.__curAStarBot.badCells) {
           const exp = window.__curAStarBot.badCells.get(nk);
           if (exp && exp > performance.now()) continue;
@@ -495,7 +456,6 @@
       }
     }
 
-    // Reconstruct path waypoints
     const raw = [];
     let node = bestNode;
     let guard = 0;
@@ -514,7 +474,6 @@
     if (raw.length === 0) return [{ x: goalX, z: goalZ }];
     raw[raw.length - 1].x = goalX;
     raw[raw.length - 1].z = goalZ;
-    // Line-of-sight string-pulling smoothing (keeps ALL doorway waypoints intact!)
     if (raw.length > 2) {
       const smooth = [raw[0]];
       for (let i = 1; i < raw.length - 1; i++) {
@@ -531,16 +490,13 @@
     return raw;
   }
 
-  // === BOUNDED RECURSIVE LOOKAHEAD AI PLANNER (ANTI-CLUMP + MULTI-STEP SURVIVAL) ===
   function scorePositionImmediate(bot, x, z, simOffset = 0) {
     let score = 0;
     const clampedX = Math.max(-88, Math.min(88, x));
     const clampedZ = Math.max(-88, Math.min(88, z));
-    // Edge penalty so bots stay on playable town land
     const edgeDist = Math.max(Math.abs(clampedX), Math.abs(clampedZ));
     if (edgeDist > 72) score -= (edgeDist - 72) * 3.5;
 
-    // 1. Crowding / personal-space penalty (stops bots clumping into one spot!)
     let nearbyCount = 0;
     for (let i = 0; i < bots.length; i++) {
       const o = bots[i];
@@ -555,7 +511,6 @@
       else if (pd < 3.6) score -= 14;
     }
 
-    // 2. Active hazard projection at t + simOffset
     for (let i = 0; i < meteors.length; i++) {
       const m = meteors[i];
       const dd = Math.hypot(clampedX - m.tx, clampedZ - m.tz);
@@ -600,7 +555,6 @@
         if (isUnderShelter(clampedX, Math.max(0.5, bot.y), clampedZ)) score += 48;
         else score -= 34;
       } else if (did === 'tsunami' || did === 'lava') {
-        // Favor higher-ground structures
         for (let i = 0; i < highRoutes.length; i++) {
           const r = highRoutes[i];
           const last = r[r.length - 1];
@@ -610,7 +564,6 @@
       }
     }
 
-    // 3. Moderate travel preference (don't teleport mentally across map unless needed)
     const moveD = Math.hypot(clampedX - bot.x, clampedZ - bot.z);
     score -= moveD * 0.22;
     return { score, nearbyCount };
@@ -621,7 +574,6 @@
     const imm = scorePositionImmediate(bot, x, z, simOffset);
     if (depth >= maxDepth) return { total: imm.score, nearbyCount: imm.nearbyCount, childBest: 0 };
 
-    // Recursive branching: check 3 follow-up escape/reposition vectors from this future spot
     let bestChild = -Infinity;
     const step = 9.0;
     const baseAng = bot.spreadAngle + depth * 1.15;
