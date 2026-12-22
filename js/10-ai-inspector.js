@@ -22,7 +22,7 @@
     return { entity: best, dist: bestD };
   }
 
-  function buildRecursiveNode(nodeId, title, score, meta, children = [], depth = 0, maxDepth = 3) {
+  function buildRecursiveNode(nodeId, title, score, meta, children = [], depth = 0, maxDepth = 6) {
     const out = { id: nodeId, title, score: Math.round(score), meta, depth, chosen: false, children: [] };
     if (depth < maxDepth && children.length > 0) {
       out.children = children.map(c => buildRecursiveNode(c.id, c.title, c.score, c.meta, c.children || [], depth + 1, maxDepth));
@@ -88,7 +88,7 @@
           children: [
             {
               id: 'climb',
-              title: '2.1 Live Recursive Lookahead (Depth 2)',
+              title: '2.1 Live Recursive Lookahead (Depth 6)',
               score: b.lastRecPlan ? Math.max(10, Math.min(100, b.lastRecPlan.bestScore + 50)) : (p.id === 'parkour' ? 90 : 58),
               meta: b.lastRecPlan
                 ? `Nodes: ${b.lastRecPlan.nodes} • Best: ${b.lastRecPlan.reason} (${b.lastRecPlan.bestScore}) • ${b.lastRecPlan.top3.map(t => `${t.reason}:${t.score}`).join(' | ')}`
@@ -142,7 +142,7 @@
             }
           ]
         }
-      ], 0, 3);
+      ], 0, 6);
     root.chosen = true;
     return root;
   }
