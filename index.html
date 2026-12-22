@@ -3,237 +3,330 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Disaster Survival 3D — Remastered</title>
-  <meta name="description" content="Disaster Survival 3D Remastered: a 3D battle royale against meteors, tornadoes, floods, fire, blizzards, acid rain, lightning and earthquakes.">
+  <title>Disaster Survival 3D</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css">
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <link rel="stylesheet" href="css/style.css">
 </head>
-<body class="platform-desktop">
+<body class="text-white platform-desktop">
   <div id="game-container"></div>
+  <div id="bot-labels"></div>
+  <div id="crosshair"></div>
 
-  <!-- screen overlays -->
-  <div id="vignettes">
-    <div id="vg-water" class="vg"></div>
-    <div id="vg-acid" class="vg"></div>
-    <div id="vg-fire" class="vg"></div>
-    <div id="vg-ice" class="vg"></div>
-    <div id="vg-damage" class="vg"></div>
-    <div id="vg-flash" class="vg"></div>
+  <!-- Screen tints -->
+  <div id="vignette-damage" class="damage-vignette" style="background: radial-gradient(circle, transparent 45%, rgba(220, 38, 38, 0.72) 100%);"></div>
+  <div id="vignette-water" class="damage-vignette" style="background: radial-gradient(circle, rgba(6, 182, 212, 0.22) 20%, rgba(14, 116, 144, 0.72) 100%);"></div>
+  <div id="vignette-acid" class="damage-vignette" style="background: radial-gradient(circle, rgba(132, 204, 22, 0.14) 30%, rgba(77, 124, 15, 0.62) 100%);"></div>
+  <div id="vignette-lava" class="damage-vignette" style="background: radial-gradient(circle, rgba(249, 115, 22, 0.22) 25%, rgba(185, 28, 28, 0.75) 100%);"></div>
+  <div id="vignette-ice" class="damage-vignette" style="background: radial-gradient(circle, rgba(59, 130, 246, 0.26) 25%, rgba(30, 64, 175, 0.72) 100%);"></div>
+  <div id="lightning-flash" class="fixed inset-0 pointer-events-none bg-white opacity-0 transition-opacity duration-100 z-20"></div>
+
+  <!-- Toast -->
+  <div id="toast-box" class="fixed top-20 sm:top-24 left-1/2 -translate-x-1/2 pointer-events-none opacity-0 transition-all duration-300 z-40">
+    <div id="toast-text" class="glass rounded-full px-4 py-1.5 text-xs sm:text-sm font-extrabold shadow-2xl text-amber-200 whitespace-nowrap border border-amber-300/25"></div>
   </div>
 
-  <div id="toast"><span id="toast-text"></span></div>
+  <!-- Contextual Interactive Door Button & Brushed-Steel Elevator Keypad -->
+  <div id="interact-prompt" class="hidden fixed bottom-40 sm:bottom-32 left-1/2 -translate-x-1/2 z-40 pointer-events-auto flex flex-col items-center gap-2">
+    <button id="btn-interact-main" class="glass-light active:scale-95 transition px-5 py-2.5 rounded-2xl border-2 border-amber-300/80 shadow-2xl text-xs sm:text-sm font-black text-amber-50 flex items-center gap-2">
+      <span id="interact-icon" class="text-base">🚪</span>
+      <span id="interact-text">Open Door</span>
+      <span class="hidden sm:inline-flex items-center px-1.5 py-0.5 rounded bg-black/30 text-[10px] font-bold text-amber-200 border border-white/20">R</span>
+    </button>
+    <div id="elevator-panel" class="hidden glass rounded-2xl p-2.5 border border-sky-300/40 shadow-2xl flex flex-col items-center gap-2 min-w-[215px]">
+      <div class="w-full flex items-center justify-between gap-2 px-1">
+        <div class="text-[10px] font-black tracking-wider text-sky-200 uppercase flex items-center gap-1">
+          <span>🛗</span><span>ELEVATOR</span>
+        </div>
+        <div class="flex items-center gap-1">
+          <span id="elev-floor-display" class="px-2 py-0.5 rounded-md bg-emerald-500/30 text-emerald-200 border border-emerald-400/45 text-[11px] font-black tabular-nums">G</span>
+          <span class="px-1.5 py-0.5 rounded-md bg-amber-500/20 text-amber-100 border border-amber-300/35 text-[9px] font-bold">🛡️ Safe</span>
+        </div>
+      </div>
+      <div id="elev-buttons" class="flex flex-wrap items-center justify-center gap-1.5 py-0.5"></div>
+      <button id="btn-elev-door" class="w-full px-3 py-1.5 rounded-xl bg-amber-500/25 hover:bg-amber-500/40 border border-amber-300/45 text-amber-100 text-[11px] font-black active:scale-95 transition">🚪 Open / Close Door</button>
+    </div>
+  </div>
+
+  <!-- Wait/Spectate Banner when waiting in Lobby Tower -->
+  <div id="wait-banner" class="hidden fixed bottom-28 sm:bottom-28 left-1/2 -translate-x-1/2 z-40 pointer-events-auto flex flex-col items-center gap-2">
+    <div class="glass rounded-2xl px-4 py-2 text-center border border-amber-400/35 shadow-2xl">
+      <div class="text-xs sm:text-sm font-black text-amber-300">🗼 WAITING IN LOBBY TOWER</div>
+      <div id="wait-subtitle" class="text-[11px] text-slate-200 mt-0.5">Waiting for the remaining players to finish the round!</div>
+    </div>
+    <button id="btn-toggle-spectate" class="glass-light hover:bg-white/25 active:scale-95 transition rounded-full px-4 py-1.5 text-xs font-extrabold shadow-lg text-sky-100 border border-sky-300/40">
+      👁️ Spectate Players
+    </button>
+  </div>
 
   <!-- ==================== DESKTOP HUD ==================== -->
-  <div id="hud-desktop" class="hud">
-    <div class="hud-top">
-      <div class="panel vitals">
-        <div class="vital-row"><span class="lbl hp">❤ HEALTH</span><span class="val js-hp-text">100 / 100</span></div>
-        <div class="bar"><div class="fill hp-fill js-hp-bar" style="width:100%"></div></div>
-        <div class="vital-row small"><span class="lbl sh">🛡 SHIELD</span><span class="val js-shield-text">0</span></div>
-        <div class="bar thin"><div class="fill sh-fill js-shield-bar" style="width:0%"></div></div>
-        <div class="vital-row small"><span class="lbl st">⚡ STAMINA</span><span class="val js-stamina-text">100%</span></div>
-        <div class="bar thin"><div class="fill st-fill js-stamina-bar" style="width:100%"></div></div>
-        <div class="js-status-pill hidden"></div>
+  <div id="hud-desktop" class="fixed inset-0 pointer-events-none z-30 flex-col justify-between p-4">
+    <div class="flex items-start justify-between gap-4">
+      <div class="flex flex-col gap-2">
+        <div class="glass rounded-2xl p-3.5 w-60 shadow-xl">
+          <div class="flex items-center justify-between text-xs font-extrabold mb-1.5">
+            <span class="text-rose-300 flex items-center gap-1">❤️ <span>HEALTH</span></span>
+            <span class="js-hp-text tabular-nums text-white">100 / 100</span>
+          </div>
+          <div class="w-full h-3 bg-slate-950/75 rounded-full overflow-hidden border border-white/10 p-[1px]">
+            <div class="js-hp-bar h-full rounded-full bg-gradient-to-r from-rose-500 via-amber-400 to-emerald-400 transition-all duration-150" style="width: 100%"></div>
+          </div>
+          <div class="flex items-center justify-between text-[11px] font-bold mt-2.5 mb-1">
+            <span class="text-sky-300 flex items-center gap-1">⚡ <span>STAMINA</span></span>
+            <span class="js-stamina-text tabular-nums text-sky-100">100%</span>
+          </div>
+          <div class="w-full h-2 bg-slate-950/75 rounded-full overflow-hidden border border-white/10">
+            <div class="js-stamina-bar h-full rounded-full bg-gradient-to-r from-sky-400 to-cyan-300 transition-all duration-100" style="width: 100%"></div>
+          </div>
+          <div class="js-status-pill hidden mt-2.5 text-[11px] font-black px-2.5 py-0.5 rounded-full text-center tracking-wide"></div>
+        </div>
+        <div class="js-kill-feed flex flex-col gap-1 max-w-[250px]"></div>
       </div>
 
-      <div class="panel banner">
-        <div class="banner-main">
-          <span class="js-banner-icon">🌤️</span>
-          <span class="js-banner-title">READY</span>
-          <span class="js-banner-timer">—</span>
+      <div class="js-banner-box glass rounded-2xl px-6 py-2.5 text-center shadow-2xl max-w-md transition-all duration-300">
+        <div class="flex items-center justify-center gap-2">
+          <span class="js-banner-icon text-2xl">🌤️</span>
+          <span class="js-banner-title font-black text-sm tracking-wider uppercase text-white">INTERMISSION</span>
+          <span class="js-banner-timer font-black text-base text-amber-300 tabular-nums ml-1 px-2 py-0.5 rounded-lg bg-black/25">08s</span>
         </div>
-        <div class="js-banner-tip banner-tip">Pick a map and disaster.</div>
+        <div class="js-banner-tip text-xs text-slate-200/90 mt-1 font-medium">Random map & disaster incoming...</div>
       </div>
 
-      <div class="top-right">
-        <div class="panel stats">
-          <div class="stats-main">
-            <span class="js-score-text amber">🏆 0</span>
-            <span class="js-round-text green">Round 1</span>
+      <div class="flex flex-col items-end gap-2">
+        <div class="glass rounded-2xl px-4 py-2.5 text-right shadow-xl">
+          <div class="flex items-center justify-end gap-3 text-sm font-black">
+            <span class="text-amber-300 js-score-text tabular-nums">🏆 0</span>
+            <span class="text-emerald-300 js-round-text">Round 1</span>
           </div>
-          <div class="stats-sub">
-            <span class="js-map-badge">🏙️ Metropolis</span>
-            <span class="js-alive-text">👥 12/12</span>
+          <div class="flex items-center justify-end gap-3 text-[11px] text-slate-200/90 font-semibold mt-1">
+            <span class="js-map-badge text-sky-200">🏝️ Island</span>
+            <span class="js-alive-text tabular-nums">👥 8/8</span>
+            <span class="js-troll-text text-fuchsia-300 tabular-nums">😈 0</span>
           </div>
         </div>
-        <div class="icon-row">
-          <button id="btn-inspector" class="icon-btn wide js-btn-inspector" title="AI Decision Inspector (I)">🧠 <span>AI</span></button>
-          <button id="btn-mute" class="icon-btn js-btn-mute" title="Mute (M)">🔊</button>
-          <button id="btn-pause" class="icon-btn js-btn-pause" title="Pause (Esc)">⏸</button>
+        <div class="flex items-center gap-1.5 pointer-events-auto">
+          <button class="js-btn-recursive glass hover:bg-emerald-500/25 active:scale-95 transition rounded-xl px-3 h-9 flex items-center gap-1.5 text-xs font-extrabold shadow text-emerald-200 border border-emerald-400/35">
+            <span>🧠</span><span>AI Tree</span>
+          </button>
+          <button class="js-btn-mute glass hover:bg-white/20 active:scale-95 transition rounded-xl w-9 h-9 flex items-center justify-center text-sm shadow">🔊</button>
+          <button class="js-btn-pause glass hover:bg-white/20 active:scale-95 transition rounded-xl w-9 h-9 flex items-center justify-center text-sm shadow">⏸️</button>
         </div>
       </div>
     </div>
 
-    <div class="hud-bottom">
-      <div id="kill-feed"></div>
-      <div class="bottom-center">
-        <div id="toolbar-desktop" class="toolbar"></div>
-        <div class="hint-bar">
-          <span><kbd>WASD</kbd> Move</span>
-          <span><kbd>SPACE</kbd> Jump</span>
-          <span><kbd>SHIFT</kbd> Sprint</span>
-          <span><kbd>F</kbd> / Click Use</span>
-          <span><kbd>1-5</kbd> Tool</span>
-          <span><kbd>Drag</kbd> Rotate</span>
-          <span><kbd>Scroll</kbd> Zoom</span>
-          <span><kbd>I</kbd> AI Tree</span>
-        </div>
+    <div class="flex flex-col items-center gap-2 pointer-events-auto">
+      <div class="glass rounded-full px-4 py-1 text-[11px] font-semibold text-slate-200/90 shadow flex items-center gap-3">
+        <span><kbd class="px-1.5 py-0.5 bg-white/15 rounded font-bold text-white">WASD</kbd> Move</span>
+        <span><kbd class="px-1.5 py-0.5 bg-white/15 rounded font-bold text-white">SPACE</kbd> Jump</span>
+        <span><kbd class="px-1.5 py-0.5 bg-white/15 rounded font-bold text-white">SHIFT</kbd> Sprint</span>
+        <span><kbd class="px-1.5 py-0.5 bg-white/15 rounded font-bold text-white">1-5</kbd> Tool</span>
+        <span><kbd class="px-1.5 py-0.5 bg-white/15 rounded font-bold text-white">Click/F</kbd> Use</span>
+        <span><kbd class="px-1.5 py-0.5 bg-white/15 rounded font-bold text-white">Scroll</kbd> Zoom (1st↔3rd)</span>
+        
       </div>
-      <div class="minimap-wrap panel">
-        <canvas id="minimap" width="180" height="180"></canvas>
-        <div class="minimap-legend"><span class="lg green">shelter</span><span class="lg cyan">bots</span><span class="lg amber">you</span></div>
+      <div class="glass rounded-2xl p-1.5 flex items-center gap-1.5 shadow-2xl border border-white/15">
+        <button data-tool="0" class="tool-slot active rounded-xl px-3.5 py-2 bg-white/10 border border-white/15 flex items-center gap-1.5"><span class="text-lg leading-none">🏏</span><span class="text-xs font-extrabold">1 Bat</span></button>
+        <button data-tool="1" class="tool-slot rounded-xl px-3.5 py-2 bg-white/10 border border-white/15 flex items-center gap-1.5"><span class="text-lg leading-none">💣</span><span class="text-xs font-extrabold">2 Bomb</span></button>
+        <button data-tool="2" class="tool-slot rounded-xl px-3.5 py-2 bg-white/10 border border-white/15 flex items-center gap-1.5"><span class="text-lg leading-none">🧊</span><span class="text-xs font-extrabold">3 Freeze</span></button>
+        <button data-tool="3" class="tool-slot rounded-xl px-3.5 py-2 bg-white/10 border border-white/15 flex items-center gap-1.5"><span class="text-lg leading-none">🧲</span><span class="text-xs font-extrabold">4 Magnet</span></button>
+        <button data-tool="4" class="tool-slot rounded-xl px-3.5 py-2 bg-white/10 border border-white/15 flex items-center gap-1.5"><span class="text-lg leading-none">🍌</span><span class="text-xs font-extrabold">5 Banana</span></button>
       </div>
     </div>
   </div>
 
   <!-- ==================== MOBILE HUD ==================== -->
-  <div id="hud-mobile" class="hud">
-    <div class="hud-top">
-      <div class="panel vitals mobile">
-        <div class="vital-row small"><span class="lbl hp">❤</span><span class="val js-hp-text">100</span></div>
-        <div class="bar thin"><div class="fill hp-fill js-hp-bar" style="width:100%"></div></div>
-        <div class="bar thin"><div class="fill sh-fill js-shield-bar" style="width:0%"></div></div>
-        <div class="bar thin"><div class="fill st-fill js-stamina-bar" style="width:100%"></div></div>
-        <div class="js-status-pill hidden"></div>
+  <div id="hud-mobile" class="fixed inset-0 pointer-events-none z-30 flex-col justify-between p-2.5 gap-2">
+    <div class="flex items-start justify-between gap-2 w-full">
+      <div class="glass rounded-xl px-2.5 py-1.5 w-[104px] shrink-0">
+        <div class="flex justify-between text-[10px] font-black leading-none mb-1">
+          <span class="text-rose-300">❤️ HP</span><span class="js-hp-text tabular-nums text-white">100</span>
+        </div>
+        <div class="w-full h-2 bg-slate-950/80 rounded-full overflow-hidden">
+          <div class="js-hp-bar h-full rounded-full bg-gradient-to-r from-rose-500 via-amber-400 to-emerald-400" style="width:100%"></div>
+        </div>
+        <div class="w-full h-1.5 bg-slate-950/80 rounded-full overflow-hidden mt-1">
+          <div class="js-stamina-bar h-full rounded-full bg-gradient-to-r from-sky-400 to-cyan-300" style="width:100%"></div>
+        </div>
+        <div class="js-status-pill hidden mt-1 text-[9px] font-black px-1.5 py-0.5 rounded-full text-center leading-tight"></div>
       </div>
 
-      <div class="panel banner mobile">
-        <div class="banner-main">
-          <span class="js-banner-icon">🌤️</span>
-          <span class="js-banner-title">READY</span>
-          <span class="js-banner-timer">—</span>
+      <div class="js-banner-box glass rounded-xl px-2.5 py-1.5 text-center flex-1 min-w-0">
+        <div class="flex items-center justify-center gap-1 leading-none">
+          <span class="js-banner-icon text-sm">🌤️</span>
+          <span class="js-banner-title font-black text-[10px] truncate uppercase text-white">READY</span>
+          <span class="js-banner-timer font-black text-[11px] text-amber-300 tabular-nums shrink-0 px-1.5 rounded bg-black/25">8s</span>
         </div>
-        <div class="js-banner-tip banner-tip">Pick a map and disaster.</div>
+        <div class="js-banner-tip text-[9px] text-slate-200/85 truncate mt-1">Next round starting</div>
       </div>
 
-      <div class="top-right">
-        <div class="panel stats mobile">
-          <span class="js-score-text amber">🏆 0</span>
-          <span class="js-alive-text">👥 12/12</span>
-          <span class="js-round-text hidden">Round 1</span>
-          <span class="js-map-badge hidden">Metropolis</span>
+      <div class="flex flex-col items-end gap-1 shrink-0">
+        <div class="glass rounded-lg px-2 py-0.5 text-[10px] font-black flex items-center gap-1.5 leading-tight">
+          <span class="text-amber-300 js-score-text tabular-nums">0</span>
+          <span class="text-slate-500">|</span>
+          <span class="js-alive-text text-emerald-300 tabular-nums">8/8</span>
         </div>
-        <div class="icon-row">
-          <button class="icon-btn js-btn-inspector" title="AI Tree">🧠</button>
-          <button class="icon-btn js-btn-mute" title="Mute">🔊</button>
-          <button class="icon-btn js-btn-pause" title="Pause">⏸</button>
+        <div class="flex items-center gap-1 pointer-events-auto">
+          <button class="js-btn-recursive glass rounded-lg w-8 h-8 flex items-center justify-center text-xs active:scale-90 text-emerald-200 border border-emerald-400/35">🧠</button>
+          <button class="js-btn-mute glass rounded-lg w-8 h-8 flex items-center justify-center text-xs active:scale-90">🔊</button>
+          <button class="js-btn-pause glass rounded-lg w-8 h-8 flex items-center justify-center text-xs active:scale-90">⏸️</button>
         </div>
       </div>
     </div>
 
-    <div class="hud-bottom-mobile">
-      <div class="toolbar-row">
-        <div id="toolbar-mobile" class="toolbar"></div>
-        <div id="m-hint" class="m-hint">Drag the right side of the screen to look around</div>
-      </div>
-      <div class="touch-row">
-        <div id="joystick-base"><div id="joystick-knob"></div></div>
-        <div class="touch-btns">
-          <button id="btn-use-tool" class="m-btn use">⚔️<span>USE</span></button>
-          <button id="btn-sprint" class="m-btn run">🏃<span>RUN</span></button>
-          <button id="btn-jump" class="m-btn jump">⬆<span>JUMP</span></button>
+    <div class="flex flex-col gap-2.5 w-full">
+      <div class="flex justify-center pointer-events-auto">
+        <div class="glass rounded-2xl p-1 flex items-center gap-1.5 shadow-2xl border border-white/15">
+          <button data-tool="0" class="tool-slot active rounded-xl w-11 h-10 bg-white/10 border border-white/15 flex flex-col items-center justify-center"><span class="text-base leading-none">🏏</span><span class="text-[7px] font-bold text-slate-200 leading-none mt-0.5">BAT</span></button>
+          <button data-tool="1" class="tool-slot rounded-xl w-11 h-10 bg-white/10 border border-white/15 flex flex-col items-center justify-center"><span class="text-base leading-none">💣</span><span class="text-[7px] font-bold text-slate-200 leading-none mt-0.5">BOMB</span></button>
+          <button data-tool="2" class="tool-slot rounded-xl w-11 h-10 bg-white/10 border border-white/15 flex flex-col items-center justify-center"><span class="text-base leading-none">🧊</span><span class="text-[7px] font-bold text-slate-200 leading-none mt-0.5">ICE</span></button>
+          <button data-tool="3" class="tool-slot rounded-xl w-11 h-10 bg-white/10 border border-white/15 flex flex-col items-center justify-center"><span class="text-base leading-none">🧲</span><span class="text-[7px] font-bold text-slate-200 leading-none mt-0.5">MAG</span></button>
+          <button data-tool="4" class="tool-slot rounded-xl w-11 h-10 bg-white/10 border border-white/15 flex flex-col items-center justify-center"><span class="text-base leading-none">🍌</span><span class="text-[7px] font-bold text-slate-200 leading-none mt-0.5">PEEL</span></button>
         </div>
+      </div>
+
+      <div class="flex items-end justify-between w-full px-1 pb-1">
+        <div id="touch-left" class="pointer-events-auto">
+          <div id="joystick-base"><div id="joystick-knob"></div></div>
+        </div>
+        <div id="touch-right" class="pointer-events-auto flex items-end gap-2.5">
+          <button id="btn-use-tool" class="mobile-act-btn glass-light w-12 h-12 rounded-full flex flex-col items-center justify-center border-2 border-fuchsia-400/75">
+            <span id="use-tool-icon" class="text-base leading-none">🏏</span>
+            <span class="text-[8px] font-black text-fuchsia-100 leading-none mt-0.5">USE</span>
+          </button>
+          <button id="btn-sprint" class="mobile-act-btn glass-light w-12 h-12 rounded-full flex flex-col items-center justify-center border-2 border-sky-300/70">
+            <span class="text-sm leading-none">🏃</span>
+            <span class="text-[8px] font-black text-sky-100 leading-none mt-0.5">RUN</span>
+          </button>
+          <button id="btn-jump" class="mobile-act-btn glass-light w-16 h-16 rounded-full flex flex-col items-center justify-center border-2 border-amber-300/80">
+            <span class="text-xl leading-none">⬆️</span>
+            <span class="text-[9px] font-black text-amber-100 leading-none mt-0.5">JUMP</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 3D LOBBY TOWER ENTRY OVERLAY ==================== -->
+  <div id="title-screen" class="fixed inset-0 z-40 flex flex-col items-center justify-end pb-8 sm:pb-12 p-4 pointer-events-none bg-gradient-to-t from-slate-950/80 via-slate-950/20 to-slate-950/30">
+    <div class="text-center max-w-lg w-full mx-auto pointer-events-auto">
+      <div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full glass-light text-[11px] font-extrabold uppercase tracking-widest text-amber-200 mb-3 shadow-lg">
+        <span>🗼</span> 3D LOBBY TOWER • RANDOM MAPS & DISASTERS
+      </div>
+      <h1 class="text-4xl sm:text-5xl font-black tracking-tight text-white drop-shadow-[0_6px_28px_rgba(0,0,0,0.85)] leading-tight">
+        DISASTER <span class="text-transparent bg-clip-text bg-gradient-to-r from-amber-300 via-orange-400 to-rose-400">SURVIVAL 3D</span>
+      </h1>
+      <p class="text-xs sm:text-sm text-slate-200/95 font-medium mt-2 drop-shadow max-w-md mx-auto">
+        Every round loads a random mega map and disaster. If you're eliminated, wait safely on the <b class="text-amber-200">3D Lobby Tower</b> until the next round!
+      </p>
+
+      <div class="mt-4 glass rounded-2xl p-2.5 flex flex-wrap items-center justify-center gap-3 max-w-md mx-auto">
+        <div class="flex items-center gap-1" id="platform-picker">
+          <button data-platform="desktop" class="plat-btn px-2.5 py-1.5 rounded-xl text-[11px] font-extrabold bg-violet-400 text-slate-950 shadow">💻 Desktop</button>
+          <button data-platform="mobile" class="plat-btn px-2.5 py-1.5 rounded-xl text-[11px] font-extrabold bg-white/10 hover:bg-white/20 text-white">📱 Mobile</button>
+        </div>
+      </div>
+
+      <button id="btn-start" class="mt-4 px-12 py-3.5 rounded-2xl bg-gradient-to-r from-amber-400 via-orange-500 to-rose-500 hover:brightness-110 active:scale-95 transition text-slate-950 font-black text-base sm:text-lg shadow-[0_10px_34px_rgba(245,158,11,0.5)] cursor-pointer tracking-wide">
+        ▶️ PLAY NOW
+      </button>
+      <div id="best-score-title" class="mt-2.5 text-xs font-extrabold text-amber-200/95 drop-shadow"></div>
+    </div>
+  </div>
+
+  <!-- Pause Overlay -->
+  <div id="pause-screen" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/65 backdrop-blur-md">
+    <div class="glass rounded-3xl p-6 max-w-xs w-full text-center shadow-2xl border border-white/15">
+      <div class="text-4xl mb-2">⏸️</div>
+      <h2 class="text-2xl font-black mb-1 tracking-wide">PAUSED</h2>
+      <p class="text-xs text-slate-300">Take a breather — the disaster will wait.</p>
+      <div class="flex flex-col gap-2.5 mt-5">
+        <button id="btn-resume" class="w-full py-3 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-black transition active:scale-95 shadow-lg">▶️ Resume</button>
+        <button id="btn-menu-pause" class="w-full py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-slate-200 font-bold transition active:scale-95">🗼 Main Menu</button>
       </div>
     </div>
   </div>
 
-  <!-- ==================== TITLE SCREEN ==================== -->
-  <div id="title-screen" class="overlay-screen">
-    <div class="title-inner">
-      <div class="title-chip">🗼 3D BATTLE ROYALE · RANDOM MAPS · 8 DISASTERS · 11 RIVAL BOTS</div>
-      <h1>DISASTER <span class="grad">SURVIVAL 3D</span></h1>
-      <p class="title-sub">A fresh map and a new disaster every round. Grab loot, fight rivals, find cover and be the last one standing.</p>
-
-      <div class="title-features">
-        <div class="feat"><b>🗺️ 4 Maps</b><span>Metropolis, Tropical Island, Desert Ruins, Frozen Outpost</span></div>
-        <div class="feat"><b>☄️ 8 Disasters</b><span>Meteor, Tornado, Wildfire, Flood, Blizzard, Acid Rain, Lightning, Quake</span></div>
-        <div class="feat"><b>🛠️ 5 Tools</b><span>Blade, Bomb, Freeze Ray, Magnet, Banana Peel</span></div>
-        <div class="feat"><b>🧠 AI Inspector</b><span>Watch every bot's live decision tree</span></div>
-      </div>
-
-      <div class="title-controls">
-        <div class="ctrl-col">
-          <b>💻 Desktop</b>
-          <span><kbd>WASD</kbd> move · <kbd>SPACE</kbd> jump · <kbd>SHIFT</kbd> sprint</span>
-          <span><kbd>1-5</kbd> tools · <kbd>F</kbd>/Click use · Drag rotate · Scroll zoom</span>
-        </div>
-        <div class="ctrl-col">
-          <b>📱 Mobile</b>
-          <span>Left joystick to move · drag the screen to look</span>
-          <span>Buttons: USE · RUN · JUMP · tap the tool bar to switch</span>
-        </div>
-      </div>
-
-      <div id="platform-picker">
-        <button data-platform="desktop" class="plat-btn">💻 Desktop</button>
-        <button data-platform="mobile" class="plat-btn">📱 Mobile</button>
-      </div>
-
-      <button id="btn-start">▶ PLAY NOW</button>
-      <div id="best-score-title">No score yet — be the last one standing!</div>
-    </div>
-  </div>
-
-  <!-- ==================== PAUSE ==================== -->
-  <div id="pause-screen" class="modal-screen hidden">
-    <div class="panel modal-card narrow">
-      <div class="modal-icon">⏸️</div>
-      <h2>PAUSED</h2>
-      <p class="modal-sub">The disaster waits for you.</p>
-      <button id="btn-resume" class="btn green">▶ Resume</button>
-      <button id="btn-menu-pause" class="btn ghost">🏠 Main Menu</button>
-    </div>
-  </div>
-
-  <!-- ==================== WINNERS ==================== -->
-  <div id="winners-overlay" class="modal-screen hidden">
-    <div class="panel modal-card winners">
-      <div class="winners-head">
+  <!-- End-of-Round Winners Overlay (5s with scrolling) -->
+  <div id="winners-overlay" class="hidden fixed inset-0 z-40 flex items-center justify-center p-3 sm:p-5 bg-slate-950/60 backdrop-blur-sm">
+    <div id="winners-card" class="w-full max-w-md flex flex-col overflow-hidden">
+      <div class="px-4 py-3 border-b border-white/10 bg-slate-900/90 flex items-center justify-between gap-3">
         <div class="min-w-0">
-          <h2 id="winners-title">ROUND OVER</h2>
-          <p id="winners-subtitle" class="modal-sub">0 / 12 players survived</p>
+          <div class="flex items-center gap-2">
+            <span id="winners-icon" class="text-lg">🏆</span>
+            <h2 id="winners-title" class="text-sm sm:text-base font-black tracking-wider text-white uppercase truncate">ROUND 1 SURVIVORS</h2>
+          </div>
+          <p id="winners-subtitle" class="text-[11px] font-semibold text-zinc-400 truncate mt-0.5">0 / 20 players survived</p>
         </div>
-        <div class="winners-next">
-          <div id="winners-timer">6s</div>
-          <span>NEXT ROUND</span>
+        <div class="shrink-0 text-right">
+          <div id="winners-timer" class="text-lg font-black text-amber-400 tabular-nums leading-none">5s</div>
+          <div class="text-[9px] font-bold uppercase tracking-widest text-zinc-500 mt-0.5">NEXT MAP</div>
         </div>
       </div>
-      <div class="winners-bar-wrap"><div id="winners-progress"></div></div>
-      <div id="winners-list"></div>
-      <div class="winners-foot"><span>Sorted by score</span><span class="green">Auto-deploying…</span></div>
+      <div class="h-1 w-full bg-zinc-900 overflow-hidden">
+        <div id="winners-progress" class="h-full bg-amber-400 transition-all duration-100" style="width:100%"></div>
+      </div>
+      <div id="winners-list" class="rec-scroll p-3 flex flex-col gap-1.5"></div>
+      <div class="px-4 py-2 border-t border-white/10 bg-slate-950/80 flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-zinc-400">
+        <span id="winners-scroll-hint">Scroll if list is long</span>
+        <span class="text-emerald-400">Auto-deploying...</span>
+      </div>
     </div>
   </div>
 
-  <!-- ==================== AI INSPECTOR ==================== -->
-  <div id="inspector-modal" class="modal-screen hidden">
-    <div class="panel modal-card inspector">
-      <div class="insp-head">
-        <div class="insp-title-wrap">
-          <div class="insp-icon">🧠</div>
-          <div>
-            <h2 id="insp-title">AI DECISION TREE</h2>
-            <p class="modal-sub">Live recursive evaluation of every survivor's next move</p>
+  <!-- Giant Recursive AI Decision Inspector -->
+  <div id="recursive-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-slate-950/75 backdrop-blur-md">
+    <div class="glass rounded-2xl sm:rounded-3xl w-[96vw] max-w-6xl h-[86vh] flex flex-col overflow-hidden shadow-2xl border border-emerald-400/30">
+      <div class="flex items-center justify-between gap-2 px-4 py-3 border-b border-white/10 bg-slate-900/75 shrink-0">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-9 h-9 rounded-xl bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center text-lg shrink-0">🧠</div>
+          <div class="min-w-0">
+            <h2 class="text-sm sm:text-lg font-black text-white truncate">AI DECISION INSPECTOR — RECURSIVE TREE</h2>
+            <p id="rec-subtitle" class="text-[11px] text-emerald-200/85 truncate">Real-time multi-level recursive evaluation • Up to 20 entities</p>
           </div>
         </div>
-        <div class="insp-actions">
-          <button id="insp-nearest" class="btn small ghost">Pick Nearest Bot</button>
-          <button id="insp-close" class="btn small red">✕</button>
+        <div class="flex items-center gap-2 shrink-0">
+          <button id="btn-rec-follow" class="px-3 py-1.5 rounded-xl bg-sky-500/25 hover:bg-sky-500/35 border border-sky-400/40 text-sky-100 text-[11px] font-bold transition active:scale-95">Pick Nearest</button>
+          <button id="btn-rec-close" class="w-9 h-9 rounded-xl bg-rose-500/25 hover:bg-rose-500/40 border border-rose-400/40 text-rose-100 font-black text-base transition active:scale-95">✕</button>
         </div>
       </div>
-      <div class="insp-body">
-        <div class="insp-side">
-          <div class="insp-side-title">PLAYERS IN SERVER</div>
-          <div id="insp-list" class="insp-list"></div>
+
+      <div class="flex-1 min-h-0 flex flex-col md:flex-row">
+        <div class="w-full md:w-64 lg:w-72 border-b md:border-b-0 md:border-r border-white/10 bg-slate-950/50 flex flex-col shrink-0 max-h-40 md:max-h-full">
+          <div class="px-3 py-2 text-[11px] font-extrabold uppercase tracking-wider text-slate-300 border-b border-white/10 flex items-center justify-between">
+            <span>Players in Server</span>
+            <span id="rec-count" class="text-emerald-300 tabular-nums">0/20</span>
+          </div>
+          <div id="rec-entity-list" class="rec-scroll flex-1 overflow-y-auto p-2 flex md:flex-col gap-1.5"></div>
         </div>
-        <div id="insp-tree" class="insp-tree"></div>
+
+        <div class="flex-1 min-w-0 flex flex-col bg-slate-950/35">
+          <div id="rec-header-stats" class="px-4 py-2.5 border-b border-white/10 flex flex-wrap items-center gap-2 text-[11px] font-bold bg-slate-900/50"></div>
+          <div id="rec-tree-container" class="rec-scroll flex-1 overflow-y-auto p-4 font-mono text-xs text-slate-100"></div>
+        </div>
       </div>
     </div>
   </div>
 
-  <!-- Floating mobile action button is part of mobile HUD; scripts -->
-  <script type="module" src="js/game.js"></script>
+  <script src="js/01-platform.js"></script>
+  <script src="js/02-audio-maps.js"></script>
+  <script src="js/03-setup.js"></script>
+  <script src="js/04-world-1.js"></script>
+  <script src="js/04-world-2.js"></script>
+  <script src="js/04-world-3.js"></script>
+  <script src="js/05-character.js"></script>
+  <script src="js/06-gameplay.js"></script>
+  <script src="js/07-hud.js"></script>
+  <script src="js/08-disasters-1.js"></script>
+  <script src="js/08-disasters-2.js"></script>
+  <script src="js/08-disasters-3.js"></script>
+  <script src="js/08-disasters-4.js"></script>
+  <script src="js/08-disasters-5.js"></script>
+  <script src="js/08-disasters-6.js"></script>
+  <script src="js/09-loop.js"></script>
+  <script src="js/10-ai-inspector.js"></script>
+  <script src="js/11-upgrades.js"></script>
 </body>
 </html>
