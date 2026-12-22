@@ -60,7 +60,7 @@
     const evaluated = [];
     for (let i = 0; i < candidates.length; i++) {
       const c = candidates[i];
-      const res = evaluateSpotRecursive(bot, c.x, c.z, 0, 2, 0.2, stats);
+      const res = evaluateSpotRecursive(bot, c.x, c.z, 0, 6, 0.15, stats);
       evaluated.push({ reason: c.reason, score: Math.round(res.total), crowd: res.nearbyCount });
       if (res.total > bestScore) {
         bestScore = res.total;
@@ -70,7 +70,7 @@
     evaluated.sort((a, b) => b.score - a.score);
     bot.lastRecPlan = {
       bestScore: Math.round(bestScore),
-      depth: 2,
+      depth: 6,
       nodes: stats.nodes,
       reason: best.reason,
       top3: evaluated.slice(0, 3)
