@@ -80,6 +80,9 @@
       addFenceLine(-88, 12, -20, 12, 0, 12, 0x64748b, 1.5);
       addFenceLine(20, 12, 88, 12, 0, 12, 0x64748b, 1.5);
 
+      addDetailedBuilding(-78, -78, 16, 14, 6.0, 0xd6d3d1, 0x1e293b, 0xf59e0b, 'museum', 'Metro Museum');
+      addDetailedBuilding(78, 78, 18, 14, 6.4, 0xcbd5e1, 0x0f172a, 0x2563eb, 'gym', 'Eastside Gym');
+      addDetailedBuilding(0, 84, 16, 14, 5.8, 0xfef3c7, 0x78350f, 0xd97706, 'library', 'Grand Library');
       shelterPoints = [{x:-48,z:-50},{x:48,z:-50},{x:0,z:40},{x:-64,z:46},{x:60,z:42}];
       highRoutes = [[{x:-48,z:-36},{x:-48,z:-50}],[{x:48,z:-36},{x:48,z:-50}],[{x:0,z:70},{x:0,z:40}]];
       pickupSpots = [[0,1.5,0],[-48,hA+1.2,-50],[48,hB+1.2,-50],[0,10.2,40],[60,1.5,42]];
@@ -139,6 +142,9 @@
       [[-80,-70,1.5],[-82,-12,1.3],[-78,76,1.4],[84,18,1.3],[24,-82,1.3],[-34,-82,1.2],[32,78,1.3],[-26,34,1.2],[26,34,1.2]]
         .forEach(([x,z,s]) => addTree(x,z,0x78350f,0x16a34a,s));
 
+      addDetailedBuilding(-78, -68, 16, 14, 5.8, 0xfef3c7, 0x0ea5e9, 0xf97316, 'hall', 'Coral Pavilion');
+      addDetailedBuilding(78, 68, 16, 14, 6.0, 0xf8fafc, 0xdc2626, 0x0284c7, 'coastguard', 'Harbor Watch');
+      addDetailedBuilding(-78, 68, 16, 14, 5.6, 0xe0f2fe, 0x0369a1, 0x06b6d4, 'lab', 'Tide Lab');
       shelterPoints = [{x:0,z:-48},{x:-52,z:22},{x:-52,z:-8},{x:52,z:22},{x:58,z:56}];
       highRoutes = [[{x:0,z:-34},{x:0,z:-48}],[{x:34,z:-48},{x:58,z:-48}]];
       pickupSpots = [[0,1.5,14],[0,hR+1.2,-48],[58,13.8,-48],[58,1.5,56],[-52,1.8,22]];
@@ -197,6 +203,8 @@
 
       [[-32,62],[32,62],[-18,84],[18,84],[78,-10],[-78,-10],[82,36],[-82,36]].forEach(([x,z]) => addTree(x,z,0x78350f,0x65a30d,1.3));
 
+      addDetailedBuilding(-78, -78, 16, 14, 5.8, 0xfde68a, 0xb45309, 0xdc2626, 'hall', 'Spice Court');
+      addDetailedBuilding(78, 78, 16, 14, 6.0, 0xfef3c7, 0x92400e, 0xf97316, 'bakery', 'Oasis Bakery');
       shelterPoints = [{x:-62,z:-54},{x:60,z:-52},{x:-48,z:6},{x:48,z:6},{x:-48,z:22}];
       highRoutes = [[{x:0,z:-12},{x:0,z:-50}],[{x:-62,z:-36},{x:-62,z:-54}]];
       pickupSpots = [[0,25.5,-50],[-62,hF+1.2,-54],[60,1.5,-52],[0,1.5,58]];
@@ -257,6 +265,8 @@
 
       [[-84,14,1.3],[-84,-34,1.2],[84,28,1.3],[84,-34,1.2],[-42,82,1.2],[42,82,1.1],[0,-84,1.3]].forEach(([x,z,s]) => addTree(x,z,0x451a03,0x0f766e,s));
 
+      addDetailedBuilding(-78, 78, 16, 14, 5.8, 0x78350f, 0x451a03, 0xdc2626, 'lodge', 'Frost Lodge');
+      addDetailedBuilding(78, -78, 16, 14, 6.0, 0xf8fafc, 0x0f766e, 0x10b981, 'clinic', 'Ice Clinic');
       shelterPoints = [{x:-58,z:30},{x:0,z:-14},{x:48,z:16},{x:48,z:44},{x:20,z:56}];
       highRoutes = [[{x:-58,z:46},{x:-58,z:30}],[{x:-24,z:-54},{x:-48,z:-54}],[{x:24,z:-54},{x:48,z:-54}]];
       pickupSpots = [[0,14.2,-54],[-58,hS+1.2,30],[48,1.8,16],[0,1.5,-14]];
