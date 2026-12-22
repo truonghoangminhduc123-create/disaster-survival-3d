@@ -299,6 +299,40 @@
     // Glowing entrance header sign
     addBox(doorW + 1.2, 0.45, 0.35, cx, floorY + doorH + 0.55, cz + d / 2 + 0.38, accentCol, { collide: false, emissive: accentCol, emissiveIntensity: 0.38 });
     addInteractiveDoor(cx, floorY, cz + d / 2, doorW - 0.25, doorH - 0.1, 0.42, 0x78350f, `${label} Door`);
+    // 3b. Exterior window grid + trim (visual depth, non-colliding glass panes)
+    const winW = Math.max(1.1, Math.min(2.0, w / 7));
+    const winH = Math.max(1.0, Math.min(1.6, h / 4.5));
+    const winStepX = Math.max(2.6, w / 4.2);
+    const winStepZ = Math.max(2.6, d / 3.2);
+    const glassCol = 0x93c5fd;
+    // Back wall windows
+    for (let gx = -w / 2 + winStepX * 0.6; gx <= w / 2 - winStepX * 0.6; gx += winStepX) {
+      for (let gy = floorY + winH * 0.9; gy <= floorY + h - winH * 0.9; gy += winH * 2.0) {
+        addBox(winW, winH, 0.12, cx + gx, gy + winH * 0.5, cz - d / 2 - 0.05, glassCol, { collide: false, emissive: 0x38bdf8, emissiveIntensity: 0.22, roughness: 0.08, metalness: 0.35 });
+        addBox(winW + 0.28, winH + 0.22, 0.08, cx + gx, gy + winH * 0.5, cz - d / 2 - 0.12, 0x1e293b, { collide: false });
+      }
+    }
+    // Side wall windows
+    for (let gz = -d / 2 + winStepZ * 0.6; gz <= d / 2 - winStepZ * 0.6; gz += winStepZ) {
+      for (let gy = floorY + winH * 0.9; gy <= floorY + h - winH * 0.9; gy += winH * 2.0) {
+        addBox(0.12, winH, winW, cx - w / 2 - 0.05, gy + winH * 0.5, cz + gz, glassCol, { collide: false, emissive: 0x38bdf8, emissiveIntensity: 0.22, roughness: 0.08, metalness: 0.35 });
+        addBox(0.08, winH + 0.22, winW + 0.28, cx - w / 2 - 0.12, gy + winH * 0.5, cz + gz, 0x1e293b, { collide: false });
+        addBox(0.12, winH, winW, cx + w / 2 + 0.05, gy + winH * 0.5, cz + gz, glassCol, { collide: false, emissive: 0x38bdf8, emissiveIntensity: 0.22, roughness: 0.08, metalness: 0.35 });
+        addBox(0.08, winH + 0.22, winW + 0.28, cx + w / 2 + 0.12, gy + winH * 0.5, cz + gz, 0x1e293b, { collide: false });
+      }
+    }
+    // Front wall windows (above door lintel only)
+    for (let gx = -w / 2 + winStepX * 0.6; gx <= w / 2 - winStepX * 0.6; gx += winStepX) {
+      for (let gy = floorY + doorH + 0.4; gy <= floorY + h - winH * 0.9; gy += winH * 2.0) {
+        if (Math.abs(gx) < doorW / 2 + 0.6) continue;
+        addBox(winW, winH, 0.12, cx + gx, gy + winH * 0.5, cz + d / 2 + 0.05, glassCol, { collide: false, emissive: 0x38bdf8, emissiveIntensity: 0.22, roughness: 0.08, metalness: 0.35 });
+        addBox(winW + 0.28, winH + 0.22, 0.08, cx + gx, gy + winH * 0.5, cz + d / 2 + 0.12, 0x1e293b, { collide: false });
+      }
+    }
+    // Corner exterior trim columns
+    [[-w/2, -d/2], [w/2, -d/2], [-w/2, d/2], [w/2, d/2]].forEach(([ox, oz]) => {
+      addBox(0.55, h + 0.15, 0.55, cx + ox, floorY + (h + 0.15) * 0.5, cz + oz, 0x1e293b, { collide: false });
+    });
     // 4. Roof slab seated strictly flush on top of all 4 walls + parapet lip
     addBox(w + 1.0, 0.72, d + 1.0, cx, floorY + h + 0.36, cz, roofCol);
     // 5. Thematic rooftop landmark crown (zero floating!)
