@@ -5,7 +5,9 @@
     const touch = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
     return (coarse && touch) || narrow;
   }
-  let currentPlatform = detectIsMobile() ? 'mobile' : 'desktop';
+  const IS_MOBILE = detectIsMobile();
+  window.IS_MOBILE = IS_MOBILE;
+  let currentPlatform = IS_MOBILE ? 'mobile' : 'desktop';
   function applyPlatformUI(plat) {
     currentPlatform = plat;
     document.body.classList.remove('platform-desktop', 'platform-mobile');
