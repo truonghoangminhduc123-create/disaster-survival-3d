@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Disaster Survival 3D — Remastered</title>
+  <meta name="description" content="Disaster Survival 3D Remastered: a 3D battle royale against meteors, tornadoes, floods, fire, blizzards, acid rain, lightning and earthquakes.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+</head>
+<body class="platform-desktop">
+  <div id="game-container"></div>
+
+  <!-- screen overlays -->
+  <div id="vignettes">
+    <div id="vg-water" class="vg"></div>
+    <div id="vg-acid" class="vg"></div>
+    <div id="vg-fire" class="vg"></div>
+    <div id="vg-ice" class="vg"></div>
+    <div id="vg-damage" class="vg"></div>
+    <div id="vg-flash" class="vg"></div>
+  </div>
+
+  <div id="toast"><span id="toast-text"></span></div>
+
+  <!-- ==================== DESKTOP HUD ==================== -->
+  <div id="hud-desktop" class="hud">
+    <div class="hud-top">
+      <div class="panel vitals">
+        <div class="vital-row"><span class="lbl hp">❤ HEALTH</span><span class="val js-hp-text">100 / 100</span></div>
+        <div class="bar"><div class="fill hp-fill js-hp-bar" style="width:100%"></div></div>
+        <div class="vital-row small"><span class="lbl sh">🛡 SHIELD</span><span class="val js-shield-text">0</span></div>
+        <div class="bar thin"><div class="fill sh-fill js-shield-bar" style="width:0%"></div></div>
+        <div class="vital-row small"><span class="lbl st">⚡ STAMINA</span><span class="val js-stamina-text">100%</span></div>
+        <div class="bar thin"><div class="fill st-fill js-stamina-bar" style="width:100%"></div></div>
+        <div class="js-status-pill hidden"></div>
+      </div>
+
+      <div class="panel banner">
+        <div class="banner-main">
+          <span class="js-banner-icon">🌤️</span>
+          <span class="js-banner-title">READY</span>
+          <span class="js-banner-timer">—</span>
+        </div>
+        <div class="js-banner-tip banner-tip">Pick a map and disaster.</div>
+      </div>
+
+      <div class="top-right">
+        <div class="panel stats">
+          <div class="stats-main">
+            <span class="js-score-text amber">🏆 0</span>
+            <span class="js-round-text green">Round 1</span>
+          </div>
+          <div class="stats-sub">
+            <span class="js-map-badge">🏙️ Metropolis</span>
+            <span class="js-alive-text">👥 12/12</span>
+          </div>
+        </div>
+        <div class="icon-row">
+          <button id="btn-inspector" class="icon-btn wide js-btn-inspector" title="AI Decision Inspector (I)">🧠 <span>AI</span></button>
+          <button id="btn-mute" class="icon-btn js-btn-mute" title="Mute (M)">🔊</button>
+          <button id="btn-pause" class="icon-btn js-btn-pause" title="Pause (Esc)">⏸</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="hud-bottom">
+      <div id="kill-feed"></div>
+      <div class="bottom-center">
+        <div id="toolbar-desktop" class="toolbar"></div>
+        <div class="hint-bar">
+          <span><kbd>WASD</kbd> Move</span>
+          <span><kbd>SPACE</kbd> Jump</span>
+          <span><kbd>SHIFT</kbd> Sprint</span>
+          <span><kbd>F</kbd> / Click Use</span>
+          <span><kbd>1-5</kbd> Tool</span>
+          <span><kbd>Drag</kbd> Rotate</span>
+          <span><kbd>Scroll</kbd> Zoom</span>
+          <span><kbd>I</kbd> AI Tree</span>
+        </div>
+      </div>
+      <div class="minimap-wrap panel">
+        <canvas id="minimap" width="180" height="180"></canvas>
+        <div class="minimap-legend"><span class="lg green">shelter</span><span class="lg cyan">bots</span><span class="lg amber">you</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MOBILE HUD ==================== -->
+  <div id="hud-mobile" class="hud">
+    <div class="hud-top">
+      <div class="panel vitals mobile">
+        <div class="vital-row small"><span class="lbl hp">❤</span><span class="val js-hp-text">100</span></div>
+        <div class="bar thin"><div class="fill hp-fill js-hp-bar" style="width:100%"></div></div>
+        <div class="bar thin"><div class="fill sh-fill js-shield-bar" style="width:0%"></div></div>
+        <div class="bar thin"><div class="fill st-fill js-stamina-bar" style="width:100%"></div></div>
+        <div class="js-status-pill hidden"></div>
+      </div>
+
+      <div class="panel banner mobile">
+        <div class="banner-main">
+          <span class="js-banner-icon">🌤️</span>
+          <span class="js-banner-title">READY</span>
+          <span class="js-banner-timer">—</span>
+        </div>
+        <div class="js-banner-tip banner-tip">Pick a map and disaster.</div>
+      </div>
+
+      <div class="top-right">
+        <div class="panel stats mobile">
+          <span class="js-score-text amber">🏆 0</span>
+          <span class="js-alive-text">👥 12/12</span>
+          <span class="js-round-text hidden">Round 1</span>
+          <span class="js-map-badge hidden">Metropolis</span>
+        </div>
+        <div class="icon-row">
+          <button class="icon-btn js-btn-inspector" title="AI Tree">🧠</button>
+          <button class="icon-btn js-btn-mute" title="Mute">🔊</button>
+          <button class="icon-btn js-btn-pause" title="Pause">⏸</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="hud-bottom-mobile">
+      <div class="toolbar-row">
+        <div id="toolbar-mobile" class="toolbar"></div>
+        <div id="m-hint" class="m-hint">Drag the right side of the screen to look around</div>
+      </div>
+      <div class="touch-row">
+        <div id="joystick-base"><div id="joystick-knob"></div></div>
+        <div class="touch-btns">
+          <button id="btn-use-tool" class="m-btn use">⚔️<span>USE</span></button>
+          <button id="btn-sprint" class="m-btn run">🏃<span>RUN</span></button>
+          <button id="btn-jump" class="m-btn jump">⬆<span>JUMP</span></button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== TITLE SCREEN ==================== -->
+  <div id="title-screen" class="overlay-screen">
+    <div class="title-inner">
+      <div class="title-chip">🗼 3D BATTLE ROYALE · RANDOM MAPS · 8 DISASTERS · 11 RIVAL BOTS</div>
+      <h1>DISASTER <span class="grad">SURVIVAL 3D</span></h1>
+      <p class="title-sub">A fresh map and a new disaster every round. Grab loot, fight rivals, find cover and be the last one standing.</p>
+
+      <div class="title-features">
+        <div class="feat"><b>🗺️ 4 Maps</b><span>Metropolis, Tropical Island, Desert Ruins, Frozen Outpost</span></div>
+        <div class="feat"><b>☄️ 8 Disasters</b><span>Meteor, Tornado, Wildfire, Flood, Blizzard, Acid Rain, Lightning, Quake</span></div>
+        <div class="feat"><b>🛠️ 5 Tools</b><span>Blade, Bomb, Freeze Ray, Magnet, Banana Peel</span></div>
+        <div class="feat"><b>🧠 AI Inspector</b><span>Watch every bot's live decision tree</span></div>
+      </div>
+
+      <div class="title-controls">
+        <div class="ctrl-col">
+          <b>💻 Desktop</b>
+          <span><kbd>WASD</kbd> move · <kbd>SPACE</kbd> jump · <kbd>SHIFT</kbd> sprint</span>
+          <span><kbd>1-5</kbd> tools · <kbd>F</kbd>/Click use · Drag rotate · Scroll zoom</span>
+        </div>
+        <div class="ctrl-col">
+          <b>📱 Mobile</b>
+          <span>Left joystick to move · drag the screen to look</span>
+          <span>Buttons: USE · RUN · JUMP · tap the tool bar to switch</span>
+        </div>
+      </div>
+
+      <div id="platform-picker">
+        <button data-platform="desktop" class="plat-btn">💻 Desktop</button>
+        <button data-platform="mobile" class="plat-btn">📱 Mobile</button>
+      </div>
+
+      <button id="btn-start">▶ PLAY NOW</button>
+      <div id="best-score-title">No score yet — be the last one standing!</div>
+    </div>
+  </div>
+
+  <!-- ==================== PAUSE ==================== -->
+  <div id="pause-screen" class="modal-screen hidden">
+    <div class="panel modal-card narrow">
+      <div class="modal-icon">⏸️</div>
+      <h2>PAUSED</h2>
+      <p class="modal-sub">The disaster waits for you.</p>
+      <button id="btn-resume" class="btn green">▶ Resume</button>
+      <button id="btn-menu-pause" class="btn ghost">🏠 Main Menu</button>
+    </div>
+  </div>
+
+  <!-- ==================== WINNERS ==================== -->
+  <div id="winners-overlay" class="modal-screen hidden">
+    <div class="panel modal-card winners">
+      <div class="winners-head">
+        <div class="min-w-0">
+          <h2 id="winners-title">ROUND OVER</h2>
+          <p id="winners-subtitle" class="modal-sub">0 / 12 players survived</p>
+        </div>
+        <div class="winners-next">
+          <div id="winners-timer">6s</div>
+          <span>NEXT ROUND</span>
+        </div>
+      </div>
+      <div class="winners-bar-wrap"><div id="winners-progress"></div></div>
+      <div id="winners-list"></div>
+      <div class="winners-foot"><span>Sorted by score</span><span class="green">Auto-deploying…</span></div>
+    </div>
+  </div>
+
+  <!-- ==================== AI INSPECTOR ==================== -->
+  <div id="inspector-modal" class="modal-screen hidden">
+    <div class="panel modal-card inspector">
+      <div class="insp-head">
+        <div class="insp-title-wrap">
+          <div class="insp-icon">🧠</div>
+          <div>
+            <h2 id="insp-title">AI DECISION TREE</h2>
+            <p class="modal-sub">Live recursive evaluation of every survivor's next move</p>
+          </div>
+        </div>
+        <div class="insp-actions">
+          <button id="insp-nearest" class="btn small ghost">Pick Nearest Bot</button>
+          <button id="insp-close" class="btn small red">✕</button>
+        </div>
+      </div>
+      <div class="insp-body">
+        <div class="insp-side">
+          <div class="insp-side-title">PLAYERS IN SERVER</div>
+          <div id="insp-list" class="insp-list"></div>
+        </div>
+        <div id="insp-tree" class="insp-tree"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Floating mobile action button is part of mobile HUD; scripts -->
+  <script type="module" src="js/game.js"></script>
+</body>
+</html>
