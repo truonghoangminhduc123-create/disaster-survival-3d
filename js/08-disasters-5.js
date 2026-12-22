@@ -96,7 +96,7 @@
 
       b.thinkTimer -= dt;
       if (b.thinkTimer <= 0) {
-        b.thinkTimer = 0.65 + Math.random() * 0.55;
+        b.thinkTimer = 0.30 + Math.random() * 0.20;
         let dodging = false;
         // 1. Dodge falling meteors & lightning strikes
         for (const m of meteors) {
@@ -353,7 +353,7 @@
         window.__curAStarBot = null;
         b.pathIdx = 0;
         b.lastGoalX = b.targetX; b.lastGoalZ = b.targetZ;
-        b.pathCd = b.inLobby ? 1.4 : 0.75 + Math.random() * 0.4;
+        b.pathCd = b.inLobby ? 1.0 : 0.50 + Math.random() * 0.25;
       }
       // Proactive door opening even when not strictly on a door waypoint
       if (!b.inLobby && b.alive) {
@@ -423,7 +423,7 @@
         }
         // Multi-stage smart stuck detection & immediate A* blacklist replan!
         b.stuckTimer = (b.stuckTimer || 0) + dt;
-        if (b.stuckTimer > 0.48) {
+        if (b.stuckTimer > 0.32) {
           const movedDist = Math.hypot(b.x - (b.lastStuckX || b.x), b.z - (b.lastStuckZ || b.z));
           if (movedDist < 0.55 && dist > 2.2) {
             b.stuckCount = (b.stuckCount || 0) + 1;
