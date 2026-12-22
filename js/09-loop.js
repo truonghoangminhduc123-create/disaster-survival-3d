@@ -1,0 +1,294 @@
+  // ==================== MAIN LOOP ====================
+  let lastTime = performance.now(), rafId = null;
+
+  function animate(now) {
+    rafId = requestAnimationFrame(animate);
+    const dt = Math.min(0.05, (now - lastTime) / 1000);
+    lastTime = now; const tSec = now * 0.001;
+
+    waterLevel += (targetWaterLevel - waterLevel) * Math.min(1, dt * 0.9);
+    waterMesh.position.y = waterLevel;
+    const posArr = waterGeo.attributes.position.array;
+    const waveAmp = (phase === 'active' && currentDisaster && currentDisaster.id === 'tsunami') ? 0.72 : 0.28;
+    for (let i = 0; i < posArr.length; i += 3) {
+      posArr[i + 1] = Math.sin(waterBasePos[i] * 0.1 + tSec * 2.1) * waveAmp + Math.cos(waterBasePos[i + 2] * 0.09 + tSec * 1.6) * waveAmp * 0.7;
+    }
+    waterGeo.attributes.position.needsUpdate = true;
+
+    clouds.forEach(c => {
+      c.position.x += c.userData.speed * (phase === 'active' && currentDisaster ? 3.2 : 1.0) * dt;
+      if (c.position.x > 160) c.position.x = -160;
+      c.userData.mat.color.lerp(new THREE.Color(phase === 'active' && currentDisaster ? 0x64748b : 0xffffff), 0.02);
+    });
+
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const pt = particles[i]; pt.life -= dt; pt.vy -= 18 * dt;
+      pt.mesh.position.x += pt.vx * dt; pt.mesh.position.y += pt.vy * dt; pt.mesh.position.z += pt.vz * dt;
+      pt.mesh.scale.setScalar(Math.max(0.05, pt.life));
+      if (pt.life <= 0) { scene.remove(pt.mesh); particles.splice(i, 1); }
+    }
+
+    // === 15 TPS FIXED-TIMESTEP DEBRIS PHYSICS + SMOOTH VISUAL INTERPOLATION ===
+    if (typeof window.__physAccum === 'undefined') window.__physAccum = 0;
+    const PHYS_DT = 1 / 15; // Exact 15 TPS physics step
+    window.__physAccum = Math.min(PHYS_DT * 3, window.__physAccum + dt);
+
+    const fallenList = destructibles.filter(d => d.fallen);
+    while (window.__physAccum >= PHYS_DT) {
+      window.__physAccum -= PHYS_DT;
+      for (let i = 0; i < fallenList.length; i++) {
+        const d = fallenList[i];
+        if (!d.__physInit) {
+          d.__physInit = true;
+          d.currX = d.prevX = d.mesh.position.x;
+          d.currY = d.prevY = d.mesh.position.y;
+          d.currZ = d.prevZ = d.mesh.position.z;
+          d.currRx = d.prevRx = d.mesh.rotation.x;
+          d.currRy = d.prevRy = d.mesh.rotation.y;
+          d.currRz = d.prevRz = d.mesh.rotation.z;
+        }
+        d.prevX = d.currX; d.prevY = d.currY; d.prevZ = d.currZ;
+        d.prevRx = d.currRx; d.prevRy = d.currRy; d.prevRz = d.currRz;
+
+        d.airTime = (d.airTime || 0) + PHYS_DT;
+        d.vy -= 36 * PHYS_DT;
+        if (d.airTime > 1.8 && d.vy > -14) d.vy -= 22 * PHYS_DT;
+        d.currX += d.vx * PHYS_DT;
+        d.currY += d.vy * PHYS_DT;
+        d.currZ += d.vz * PHYS_DT;
+        d.currRx += d.rx * PHYS_DT;
+        d.currRy += d.ry * PHYS_DT;
+        d.currRz += d.rz * PHYS_DT;
+
+        const onIsland = Math.abs(d.currX) < 100 && Math.abs(d.currZ) < 100;
+        const floorY = onIsland ? (d.h || 1) * 0.5 : -24;
+        if (d.currY < floorY) {
+          d.currY = floorY;
+          d.airTime = 0;
+          if (onIsland && d.bounces < 2 && Math.abs(d.vy) > 3.0) {
+            d.vy = -d.vy * 0.30; d.vx *= 0.62; d.vz *= 0.62; d.rx *= 0.52; d.ry *= 0.52; d.rz *= 0.52; d.bounces++;
+          } else {
+            d.vy = 0; d.vx *= 0.72; d.vz *= 0.72; d.rx *= 0.66; d.ry *= 0.66; d.rz *= 0.66;
+          }
+        }
+      }
+
+      // Debris-vs-Debris solid separation so falling meshes stack & NEVER clip through each other!
+      const cap = Math.min(fallenList.length, 90);
+      for (let i = 0; i < cap; i++) {
+        const a = fallenList[i];
+        const aRad = Math.min(3.5, Math.max(a.w || 1, a.d || 1) * 0.42);
+        const aHh = (a.h || 1) * 0.5;
+        for (let j = i + 1; j < cap; j++) {
+          const b = fallenList[j];
+          const bRad = Math.min(3.5, Math.max(b.w || 1, b.d || 1) * 0.42);
+          const bHh = (b.h || 1) * 0.5;
+          const dx = b.currX - a.currX, dz = b.currZ - a.currZ;
+          const minHoriz = (aRad + bRad) * 0.72;
+          if (Math.abs(dx) > minHoriz || Math.abs(dz) > minHoriz) continue;
+          const dy = b.currY - a.currY;
+          const minVert = aHh + bHh;
+          if (Math.abs(dy) < minVert) {
+            if (Math.abs(dy) > minVert * 0.42) {
+              // Stack vertically instead of passing through!
+              const pushY = (minVert - Math.abs(dy)) * 0.5;
+              if (dy >= 0) { b.currY += pushY; b.vy = Math.max(0, b.vy * 0.2); }
+              else { a.currY += pushY; a.vy = Math.max(0, a.vy * 0.2); }
+            } else {
+              const dist = Math.max(0.05, Math.hypot(dx, dz));
+              const push = (minHoriz - dist) * 0.35;
+              const nx = dx / dist, nz = dz / dist;
+              a.currX -= nx * push; a.currZ -= nz * push;
+              b.currX += nx * push; b.currZ += nz * push;
+            }
+          }
+        }
+      }
+
+      // Keep legacy AABB colliderRef DISABLED on fallen/tilted debris (collision uses TRUE OBB in resolveEntityPhysics!)
+      for (let i = 0; i < fallenList.length; i++) {
+        const d = fallenList[i];
+        if (d.colliderRef) d.colliderRef.disabled = true;
+      }
+    }
+
+    // Smooth visual interpolation between previous & current 15 TPS physics tick (butter-smooth 60fps!)
+    const physAlpha = Math.max(0, Math.min(1, window.__physAccum / PHYS_DT));
+    for (let i = 0; i < fallenList.length; i++) {
+      const d = fallenList[i];
+      if (!d.__physInit) continue;
+      d.mesh.position.set(
+        d.prevX + (d.currX - d.prevX) * physAlpha,
+        d.prevY + (d.currY - d.prevY) * physAlpha,
+        d.prevZ + (d.currZ - d.prevZ) * physAlpha
+      );
+      d.mesh.rotation.set(
+        d.prevRx + (d.currRx - d.prevRx) * physAlpha,
+        d.prevRy + (d.currRy - d.prevRy) * physAlpha,
+        d.prevRz + (d.currRz - d.prevRz) * physAlpha
+      );
+    }
+
+    if (rainSystem.visible) {
+      const rArr = rainGeo.attributes.position.array;
+      const isSnow = currentDisaster && currentDisaster.id === 'blizzard';
+      for (let i = 0; i < rainCount; i++) {
+        rArr[i * 3 + 1] -= (isSnow ? 12 : 34) * dt; rArr[i * 3] -= (isSnow ? -6 : 4) * dt;
+        if (rArr[i * 3 + 1] < 0) {
+          rArr[i * 3 + 1] = 46 + Math.random() * 10;
+          rArr[i * 3] = (Math.random() - 0.5) * 130;
+          rArr[i * 3 + 2] = (Math.random() - 0.5) * 130;
+        }
+      }
+      rainGeo.attributes.position.needsUpdate = true;
+    }
+
+    const baseMapCfg = MAPS[currentMapKey] || MAPS.tropical;
+    const calmEnv = { skyColor: baseMapCfg.sky, fogColor: baseMapCfg.fog, fogDensity: 0.0036, sunColor: baseMapCfg.sun, sunIntensity: 1.15 };
+
+    if (gameState === 'title') {
+      // Showcase the 3D Lobby Tower overlooking the massive arena!
+      menuOrbitAngle += dt * 0.16;
+      camera.position.set(LOBBY_X + Math.sin(menuOrbitAngle) * 34, LOBBY_Y + 14, LOBBY_Z + Math.cos(menuOrbitAngle) * 30);
+      camera.lookAt(0, 6, 10);
+      applyEnv(calmEnv, 0.05);
+      renderer.render(scene, camera); return;
+    }
+    if (gameState === 'paused') { renderer.render(scene, camera); return; }
+
+    if (gameState === 'playing') {
+      phaseTimer -= dt;
+      if (phase === 'intermission') {
+        applyEnv(calmEnv, 0.03);
+        if (phaseTimer <= 0) {
+          // ALWAYS random disaster!
+          if (roundNum % 3 === 0) {
+            currentDisaster = SPECIAL_DISASTERS[SPECIAL_DISASTER_KEYS[Math.floor(Math.random() * SPECIAL_DISASTER_KEYS.length)]];
+            pushFeed(`⚠️ SPECIAL DISASTER (Round ${roundNum}): ${currentDisaster.icon} ${currentDisaster.name}!`, 'text-fuchsia-300');
+          } else {
+            currentDisaster = DISASTERS[DISASTER_KEYS[Math.floor(Math.random() * DISASTER_KEYS.length)]];
+          }
+          phase = 'warning'; phaseTimer = 15.0; sfx.warning();
+          showToast(`${currentDisaster.icon} ${currentDisaster.name} INCOMING!`, 'text-rose-200');
+          spawnPickup();
+        }
+      } else if (phase === 'warning') {
+        applyEnv(currentDisaster, 0.03);
+        if (phaseTimer <= 0) {
+          phase = 'active'; phaseTimer = currentDisaster.duration; disasterSpawnTimer = 0.35;
+          if (currentDisaster.id === 'tornado') { tornadoState.x = -46; tornadoState.z = -40; tornadoState.targetX = 0; tornadoState.targetZ = 0; }
+          showToast(`🚨 ${currentDisaster.name} STARTED!`, 'text-amber-300');
+        }
+      } else if (phase === 'active') {
+        applyEnv(currentDisaster, 0.04); updateDisaster(dt);
+        const botsAlive = bots.filter(b => b.alive).length;
+        // End early if EVERYONE (player & all bots) died!
+        if (phaseTimer <= 0 || (!player.alive && botsAlive === 0)) {
+          const endedDisaster = currentDisaster;
+          phase = 'survived'; phaseTimer = 5.0; clearDisasterEntities();
+          const survivors = [];
+          if (player.alive && !player.inLobby) {
+            const bonus = 100 + Math.round(player.hp * 0.5);
+            score += bonus; saveBest(score); sfx.win();
+            survivors.push({ name: player.name || 'You', hp: player.hp, color: 0x2563eb, isYou: true });
+            showToast(`🎉 SURVIVED! +${bonus} pts`, 'text-emerald-300');
+            bots.forEach(b => { if (b.alive && !b.boycott) { b.mood = 'happy'; botSay(b, 'survived', 'team', 3.0); } });
+          } else {
+            showToast('🔄 Round over! Survivors shown for 5s...', 'text-amber-200');
+          }
+          bots.forEach(b => {
+            if (b.alive && !b.inLobby) {
+              survivors.push({ name: b.name, hp: b.hp, color: b.shirtColor || 0x10b981, isYou: false });
+            }
+          });
+          showWinnersOverlay(survivors, bots.length + 1, endedDisaster);
+        }
+      } else if (phase === 'survived') {
+        applyEnv(calmEnv, 0.04);
+        if (elWinnersTimer) elWinnersTimer.textContent = `${Math.max(0, Math.ceil(phaseTimer))}s`;
+        if (elWinnersProgress) elWinnersProgress.style.width = `${Math.max(0, Math.min(100, (phaseTimer / 5.0) * 100))}%`;
+        if (phaseTimer <= 0) {
+          hideWinnersOverlay();
+          // Return player & bots to the Lobby Tower for a 5-second intermission before the next map!
+          clearDeathPieces(); deathTimer = 0;
+          player.inLobby = true; player.alive = true; player.hp = 100;
+          player.x = LOBBY_X; player.y = LOBBY_Y + 0.5; player.z = LOBBY_Z - 3;
+          player.vx = 0; player.vy = 0; player.vz = 0;
+          player.visual.group.visible = cameraMode !== 'first';
+          bots.forEach(b => {
+            b.inLobby = true; b.alive = true; b.hp = 100;
+            b.x = LOBBY_X + (Math.random() - 0.5) * 18;
+            b.y = LOBBY_Y + 0.6;
+            b.z = LOBBY_Z + (Math.random() - 0.5) * 12;
+            b.vx = b.vy = b.vz = 0;
+          });
+          phase = 'lobby_intermission'; phaseTimer = 5.0;
+          showToast('🏢 Lobby Intermission — Next map in 5s!', 'text-sky-200');
+        }
+      } else if (phase === 'lobby_intermission') {
+        applyEnv(calmEnv, 0.05);
+        if (phaseTimer <= 0) {
+          roundNum += 1;
+          deployNewRound();
+        }
+      }
+
+      updateDeathPieces(dt); updateInteractives(dt); updateStructuralSupport(dt); updatePlayer(dt); updateTrollObjects(dt); updateBots(dt); resolveEntityCollisions();
+      // Natural server-like player join/leave churn (max 20 players)
+      serverChurnTimer -= dt;
+      if (serverChurnTimer <= 0) {
+        serverChurnTimer = 7 + Math.random() * 8;
+        if (bots.length < MAX_PLAYERS - 1 && Math.random() < 0.62) spawnOneBot(true, true);
+        else if (bots.length > 6) removeOneBot(true);
+      }
+      damageVignette = Math.max(0, damageVignette - dt * 2.1);
+      lightningFlashAmt = Math.max(0, lightningFlashAmt - dt * 3.5);
+      shakeAmt = Math.max(0, shakeAmt - dt * 1.8);
+      const sx = (Math.random() - 0.5) * shakeAmt, sy = (Math.random() - 0.5) * shakeAmt;
+
+      if (spectating) {
+        const aliveBot = bots.find(b => b.alive);
+        if (aliveBot) {
+          camera.position.set(aliveBot.x + Math.sin(camYaw) * 16, aliveBot.y + 8, aliveBot.z + Math.cos(camYaw) * 16);
+          camera.lookAt(aliveBot.x, aliveBot.y + 1.5, aliveBot.z);
+        } else {
+          camera.position.set(Math.sin(tSec * 0.3) * 55, 28, Math.cos(tSec * 0.3) * 55);
+          camera.lookAt(0, 4, 0);
+        }
+      } else {
+        // Unified Roblox-style continuous camera zoom: zoom all the way in (camDist <= 1.2) for First-Person!
+        const headX = player.x, headY = player.y + 2.1, headZ = player.z;
+        const cosP = Math.cos(camPitch);
+        const dirX = Math.sin(camYaw) * cosP;
+        const dirY = Math.sin(camPitch);
+        const dirZ = Math.cos(camYaw) * cosP;
+        const wantFirst = camDist <= 1.2;
+        const hitDist = wantFirst ? camDist : getCameraOcclusionDist(headX, headY, headZ, dirX, dirY, dirZ, camDist);
+        const targetDist = hitDist < camDist ? Math.max(0.95, hitDist - 0.55) : camDist;
+        const lerpRate = targetDist < currentCamDist ? 30 : 10;
+        currentCamDist += (targetDist - currentCamDist) * Math.min(1, dt * lerpRate);
+
+        const inFirst = currentCamDist <= 1.25;
+        cameraMode = inFirst ? 'first' : (currentCamDist >= 18 ? 'wide' : 'third');
+        player.visual.group.visible = !inFirst && deathTimer <= 0 && (player.alive || player.inLobby);
+        elCrosshair.style.display = (inFirst && gameState === 'playing' && !spectating) ? 'block' : 'none';
+
+        if (inFirst) {
+          camera.position.set(headX + sx * 0.35, headY + 0.15 + sy * 0.35, headZ);
+          camera.lookAt(headX - dirX * 12, headY + 0.15 - dirY * 12, headZ - dirZ * 12);
+        } else {
+          const tx = headX + dirX * currentCamDist;
+          const ty = Math.max(waterLevel + 1.0, headY + dirY * currentCamDist);
+          const tz = headZ + dirZ * currentCamDist;
+          camera.position.set(tx + sx, ty + sy, tz);
+          camera.lookAt(headX, headY - 0.25, headZ);
+        }
+      }
+      updateHUD();
+    }
+    updateBotLabels();
+    if (recOpen) { recRefreshTimer -= dt; if (recRefreshTimer <= 0) { recRefreshTimer = 0.25; renderRecursiveInspector(); } }
+    renderer.render(scene, camera);
+  }
+
+  // ==================== INPUT & EVENTS ====================
