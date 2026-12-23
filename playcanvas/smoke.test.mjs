@@ -34,10 +34,11 @@ try {
       height: document.querySelector('#application-canvas')?.height,
       rect: document.querySelector('#application-canvas')?.getBoundingClientRect().toJSON()
     },
-    appStarted: Boolean(window.__PLAYCANVAS_APP__?.graphicsDevice)
+    appStarted: Boolean(window.__PLAYCANVAS_APP__?.graphicsDevice),
+    fatal: document.querySelector('#fatal')?.textContent || ''
   }));
 
-  if (state.status !== 'PlayCanvas runtime online') throw new Error('Engine did not become ready: ' + JSON.stringify(state));
+  if (state.status !== 'PlayCanvas runtime online') throw new Error('Engine did not become ready: ' + JSON.stringify(state) + '\\nBrowser errors: ' + failures.join('\\n'));
   if (!state.appStarted) throw new Error('PlayCanvas Application was not exposed after startup.');
   if (!(state.canvas.rect.width > 0 && state.canvas.rect.height > 0)) throw new Error('Canvas has no visible area.');
   await page.waitForTimeout(1200);
