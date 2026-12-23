@@ -177,7 +177,7 @@
   function updateStructuralSupport(dt) {
     supportCheckTimer -= dt;
     if (supportCheckTimer <= 0) {
-      supportCheckTimer = 0.25;
+      supportCheckTimer = 0.5;
       if (destructibles.some(b => b.fallen)) checkStructuralSupport();
     }
   }
