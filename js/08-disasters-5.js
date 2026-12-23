@@ -1,3 +1,42 @@
+  // Strategic GOAP planning is non-urgent CPU work. Queue it for browser idle time
+  // so the renderer can present the current frame before deep look-ahead starts.
+  const strategicPlanQueue = [];
+  const strategicPlanQueued = new Set();
+  let strategicPlanDispatchPending = false;
+
+  function scheduleStrategicPlanWork() {
+    if (strategicPlanDispatchPending || strategicPlanQueue.length === 0) return;
+    strategicPlanDispatchPending = true;
+    const runOnePlan = () => {
+      strategicPlanDispatchPending = false;
+      const bot = strategicPlanQueue.shift();
+      if (bot) {
+        strategicPlanQueued.delete(bot);
+        if (bots.indexOf(bot) !== -1 && bot.alive) {
+          const plan = planBotTargetRecursive(bot);
+          if (plan && Number.isFinite(plan.x) && Number.isFinite(plan.z)) {
+            bot.cachedStrategicPlan = plan;
+          }
+        }
+      }
+      // One planner job per idle callback prevents a queue burst from monopolizing
+      // the main thread. The timeout prevents starvation on continuously busy pages.
+      if (strategicPlanQueue.length) scheduleStrategicPlanWork();
+    };
+    if (typeof window.requestIdleCallback === 'function') {
+      window.requestIdleCallback(runOnePlan, { timeout: 80 });
+    } else {
+      window.setTimeout(runOnePlan, 32);
+    }
+  }
+
+  function queueBotStrategicPlan(bot) {
+    if (!bot || strategicPlanQueued.has(bot)) return;
+    strategicPlanQueued.add(bot);
+    strategicPlanQueue.push(bot);
+    scheduleStrategicPlanWork();
+  }
+
   function updateBots(dt) {
     // Spread expensive A* rebuilds across frames to prevent synchronized CPU spikes.
     let pathJobsThisFrame = 0;
@@ -205,12 +244,15 @@
             b.mood = 'team';
           } else {
             if (!b.cachedStrategicPlan || b.planRefreshTimer <= 0) {
-              b.cachedStrategicPlan = planBotTargetRecursive(b);
+              queueBotStrategicPlan(b);
+              // Hold the current goal while a refreshed plan is calculated after paint.
               b.planRefreshTimer = 1.0;
             }
             const plan = b.cachedStrategicPlan;
-            b.targetX = plan.x;
-            b.targetZ = plan.z;
+            if (plan) {
+              b.targetX = plan.x;
+              b.targetZ = plan.z;
+            }
             if (currentDisaster && phase !== 'intermission') {
               b.mood = (['acid', 'thunder', 'blizzard'].includes(currentDisaster.id) && isUnderShelter(b.x, b.y, b.z))
                 ? (b.boycott ? 'angry' : 'happy')

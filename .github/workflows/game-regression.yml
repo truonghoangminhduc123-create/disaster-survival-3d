@@ -2,7 +2,7 @@ name: Game regression checks
 
 on:
   push:
-    branches: [restore-game-feel]
+    branches: [main]
   pull_request:
     branches: [main]
 
@@ -34,18 +34,24 @@ jobs:
           const gameplay = fs.readFileSync('js/06-gameplay.js', 'utf8');
           const loop = fs.readFileSync('js/09-loop.js', 'utf8');
           const html = fs.readFileSync('index.html', 'utf8');
+          const botAI = fs.readFileSync('js/08-disasters-5.js', 'utf8');
+          const planner = fs.readFileSync('js/08-disasters-4.js', 'utf8');
           const mapSection = maps.split('const MAPS = {')[1]?.split('const MAP_KEYS')[0] || '';
           const disasterSection = maps.split('const DISASTERS = {')[1]?.split('const DISASTER_KEYS')[0] || '';
-          const mapCount = (mapSection.match(/^\\s{4}[a-zA-Z][a-zA-Z0-9_]*:\\s*\\{ id:/gm) || []).length;
-          const disasterCount = (disasterSection.match(/^\\s{4}[a-zA-Z][a-zA-Z0-9_]*:\\s*\\{ id:/gm) || []).length;
+          const mapCount = (mapSection.match(/^\s{4}[a-zA-Z][a-zA-Z0-9_]*:\s*\{ id:/gm) || []).length;
+          const disasterCount = (disasterSection.match(/^\s{4}[a-zA-Z][a-zA-Z0-9_]*:\s*\{ id:/gm) || []).length;
           const checks = [
             ['Three.js renderer remains active', html.includes('three.js/r128/three.min.js')],
             ['PBR lighting and shadows remain enabled', setup.includes('renderer.shadowMap.enabled = true') && setup.includes('THREE.MeshStandardMaterial')],
             ['Expansion map builder remains present', world.includes('function buildExpansionMap')],
             ['Original 11-bot match size', gameplay.includes('const MAX_PLAYERS = 12;')],
             ['Mobile frame pacing is no longer hard-capped at 30 FPS', loop.includes('now - lastTime < 16.67')],
-            ['Mobile render resolution is bounded for GPU headroom', setup.includes('IS_MOBILE ? 1.5 : 2')]
-          ];
+            ['Mobile render resolution is bounded for GPU headroom', setup.includes('IS_MOBILE ? 1.5 : 2')],
+            ['Strategic AI planning is deferred to idle time', botAI.includes('requestIdleCallback') && botAI.includes('queueBotStrategicPlan(b)')],
+            ['Strategic AI work is limited to one planner job per idle callback', botAI.includes('One planner job per idle callback')],
+            ['Recursive AI look-ahead is bounded to depth 4', planner.includes('evaluateSpotRecursive(bot, c.x, c.z, 0, 4, 0.15, stats)')],
+            ['HUD DOM refresh is capped at 15 Hz', loop.includes('hudRefreshAccumulator >= 1 / 15')],
+            ['Bot nameplate projection is capped at 20 Hz', loop.includes('botLabelRefreshAccumulator >= 1 / 20')]          ];
           for (const [label, ok] of checks) {
             console.log((ok ? 'PASS ' : 'FAIL ') + label);
             if (!ok) process.exitCode = 1;
