@@ -147,22 +147,32 @@
     if (nearbyElevator) nearbyElevator.doorOpen = !nearbyElevator.doorOpen;
   });
 
+  // Incremental support solver: large maps are checked in bounded slices instead
+  // of rescanning the entire destructible array after every small collapse.
+  let structuralSupportCursor = 0;
   function checkStructuralSupport() {
-    let collapsed = 0;
-    for (const b of destructibles) {
-      if (b.fallen || collapsed >= 12) continue;
+    const total = destructibles.length;
+    if (!total) { structuralSupportCursor = 0; return; }
+    if (structuralSupportCursor >= total) structuralSupportCursor = 0;
+    let collapsed = 0, scanned = 0;
+    const scanBudget = Math.min(512, total);
+    while (scanned < scanBudget && collapsed < 12) {
+      const b = destructibles[structuralSupportCursor];
+      structuralSupportCursor = (structuralSupportCursor + 1) % total;
+      scanned++;
+      if (!b || b.fallen) continue;
       const bottomY = b.mesh.position.y - b.h / 2;
       if (bottomY <= 0.85) continue;
       const hx = b.w / 2 + 0.35, hz = b.d / 2 + 0.35;
       const bx = b.mesh.position.x, bz = b.mesh.position.z;
       let supported = false;
       const __cand = (window.queryColliderGrid) ? window.queryColliderGrid(bx, bz, Math.max(hx, hz) + 1) : colliders;
-      for (const c of __cand) {
+      for (let i = 0; i < __cand.length; i++) {
+        const c = __cand[i];
         if (c.disabled || c === b.colliderRef) continue;
-        if (c.maxY >= bottomY - 1.0 && c.maxY <= bottomY + 0.6) {
-          if (bx + hx > c.minX && bx - hx < c.maxX && bz + hz > c.minZ && bz - hz < c.maxZ) {
-            supported = true; break;
-          }
+        if (c.maxY >= bottomY - 1.0 && c.maxY <= bottomY + 0.6 &&
+            bx + hx > c.minX && bx - hx < c.maxX && bz + hz > c.minZ && bz - hz < c.maxZ) {
+          supported = true; break;
         }
       }
       if (!supported) {
