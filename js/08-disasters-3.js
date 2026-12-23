@@ -409,7 +409,41 @@
     if (sx === tx && sz === tz) return [{ x: goalX, z: goalZ }];
 
     const key = (x, z) => (x + 64) * 256 + (z + 64);
-    const open = [{ x: sx, z: sz, g: 0, f: Math.hypot(tx - sx, tz - sz) }];
+    // Binary min-heap: the previous open.splice(minIndex, 1) made every
+    // A* extraction O(n), turning a 480-node search into quadratic work.
+    const heuristic = (x, z) => {
+      const dx = Math.abs(tx - x), dz = Math.abs(tz - z);
+      const mn = Math.min(dx, dz);
+      return dx + dz - 0.586 * mn;
+    };
+    const open = [];
+    const heapPush = node => {
+      let i = open.length;
+      open.push(node);
+      while (i > 0) {
+        const p = (i - 1) >> 1;
+        if (open[p].f <= node.f) break;
+        open[i] = open[p]; i = p;
+      }
+      open[i] = node;
+    };
+    const heapPop = () => {
+      const root = open[0];
+      const tail = open.pop();
+      if (open.length) {
+        let i = 0;
+        while (true) {
+          let child = i * 2 + 1;
+          if (child >= open.length) break;
+          if (child + 1 < open.length && open[child + 1].f < open[child].f) child++;
+          if (open[child].f >= tail.f) break;
+          open[i] = open[child]; i = child;
+        }
+        open[i] = tail;
+      }
+      return root;
+    };
+    heapPush({ x: sx, z: sz, g: 0, f: heuristic(sx, sz) });
     const gScore = new Map();
     const cameFrom = new Map();
     const closed = new Set();
@@ -418,19 +452,17 @@
 
     const dirs = [[1,0,1],[-1,0,1],[0,1,1],[0,-1,1],[1,1,1.414],[-1,1,1.414],[1,-1,1.414],[-1,-1,1.414]];
     let bestNode = open[0];
-    let bestH = Math.hypot(tx - sx, tz - sz);
+    let bestH = heuristic(sx, sz);
     let iterations = 0;
     const MAX_ITER = isLobby ? 120 : 480;
 
     while (open.length > 0 && iterations++ < MAX_ITER) {
-      let bi = 0;
-      for (let i = 1; i < open.length; i++) if (open[i].f < open[bi].f) bi = i;
-      const cur = open.splice(bi, 1)[0];
+      const cur = heapPop();
       const ck = key(cur.x, cur.z);
       if (closed.has(ck)) continue;
       closed.add(ck);
 
-      const hCur = Math.hypot(tx - cur.x, tz - cur.z);
+      const hCur = heuristic(cur.x, cur.z);
       if (hCur < bestH) { bestH = hCur; bestNode = cur; }
       if (cur.x === tx && cur.z === tz) { bestNode = cur; break; }
 
@@ -466,7 +498,7 @@
           gScore.set(nk, ng);
           cameFrom.set(nk, cur);
           if (info.door) doorMap.set(nk, info.door);
-          open.push({ x: nx, z: nz, g: ng, f: ng + Math.hypot(tx - nx, tz - nz) });
+          heapPush({ x: nx, z: nz, g: ng, f: ng + heuristic(nx, nz) });
         }
       }
     }
