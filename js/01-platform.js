@@ -1,3 +1,10 @@
+  // True (cryptographic) random in [0,1), used everywhere instead of Math.random()
+  function trueRandom() {
+    const buf = new Uint32Array(1);
+    (crypto && crypto.getRandomValues) ? crypto.getRandomValues(buf) : (buf[0] = (Math.random() * 0x100000000) >>> 0);
+    return buf[0] / 0x100000000;
+  }
+  window.trueRandom = trueRandom;
   // ==================== PLATFORM DETECTION ====================
   function detectIsMobile() {
     const coarse = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
@@ -31,7 +38,7 @@
         const len = this.ctx.sampleRate * 1.5;
         this.noiseBuffer = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
         const data = this.noiseBuffer.getChannelData(0);
-        for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+        for (let i = 0; i < len; i++) data[i] = trueRandom() * 2 - 1;
       } catch (e) { this.ctx = null; }
     }
     toggleMute() { this.muted = !this.muted; return this.muted; }
