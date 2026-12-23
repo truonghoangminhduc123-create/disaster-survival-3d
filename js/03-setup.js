@@ -1,4 +1,6 @@
-  // Keep original PBR materials and geometry fidelity on every device.\n\n  // ==================== STORAGE ====================
+  // Keep original PBR materials and geometry fidelity on every device.
+
+  // ==================== STORAGE ====================
   let bestScore = 0;
   try { bestScore = parseInt(localStorage.getItem('nds3d_best') || '0', 10) || 0; } catch (e) { bestScore = 0; }
   function saveBest(val) {
@@ -14,14 +16,14 @@
   const camera = new THREE.PerspectiveCamera(64, window.innerWidth / window.innerHeight, 0.2, 700);
   const _RendererCtor = (typeof THREE.WebGPURenderer === 'function') ? THREE.WebGPURenderer : THREE.WebGLRenderer;
   const renderer = new _RendererCtor({ antialias: true, powerPreference: 'high-performance' });
-  // High-end filmic response without paying for excessive 2x/3x device pixels.
-  renderer.setPixelRatio(IS_MOBILE ? 0.7 : Math.min(window.devicePixelRatio || 1, 1.5));
+  // Preserve native sharpness; cap only extreme DPR values to avoid pathological overdraw.
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.setSize(window.innerWidth, window.innerHeight);
   renderer.outputEncoding = THREE.sRGBEncoding;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.12;
-  renderer.shadowMap.enabled = !IS_MOBILE;
-  if (!IS_MOBILE) renderer.shadowMap.type = THREE.PCFShadowMap;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
   container.appendChild(renderer.domElement);
 
   const hemiLight = new THREE.HemisphereLight(0xdbeafe, 0x3f6212, 0.72);
@@ -29,8 +31,9 @@
 
   const sunLight = new THREE.DirectionalLight(0xfff5db, 1.15);
   sunLight.position.set(70, 110, 55);
-  sunLight.castShadow = !IS_MOBILE;
-  if (!IS_MOBILE) { sunLight.shadow.mapSize.width = 1024; sunLight.shadow.mapSize.height = 1024; }
+  sunLight.castShadow = true;
+  sunLight.shadow.mapSize.width = 1024;
+  sunLight.shadow.mapSize.height = 1024;
   sunLight.shadow.camera.near = 10;
   sunLight.shadow.camera.far = 360;
   const sd = 128;
