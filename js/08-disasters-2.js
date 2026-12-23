@@ -5,6 +5,7 @@
   let __disasterIndexFirst = null, __disasterIndexLast = null, __disasterIndexLength = -1;
   let __disasterColliderToBlock = new WeakMap();
   let __disasterUnindexedBlocks = [];
+  window.forEachNearbyDestructible = forEachNearbyDestructible;
   function isFireThreatNearby(x, z, radius) {
     const first = destructibles[0] || null;
     const last = destructibles[destructibles.length - 1] || null;
