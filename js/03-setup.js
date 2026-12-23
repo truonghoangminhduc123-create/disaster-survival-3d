@@ -12,7 +12,8 @@
   scene.fog = new THREE.FogExp2(MAPS.tropical.fog, 0.0022);
 
   const camera = new THREE.PerspectiveCamera(64, window.innerWidth / window.innerHeight, 0.2, 700);
-  const renderer = new THREE.WebGLRenderer({ antialias: !IS_MOBILE, powerPreference: 'high-performance' });
+  const _RendererCtor = (typeof THREE.WebGPURenderer === 'function') ? THREE.WebGPURenderer : THREE.WebGLRenderer;
+  const renderer = new _RendererCtor({ antialias: !IS_MOBILE, powerPreference: 'high-performance' });
   renderer.setPixelRatio(IS_MOBILE ? 1 : Math.min(window.devicePixelRatio || 1, 2));
   renderer.setSize(window.innerWidth, window.innerHeight);
   renderer.shadowMap.enabled = !IS_MOBILE;
