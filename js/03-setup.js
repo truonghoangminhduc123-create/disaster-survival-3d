@@ -1,3 +1,34 @@
+  // ==================== MOBILE RENDER DOWNGRADE (visual only, no logic cut) ====================
+  if (window.IS_MOBILE) {
+    // Swap PBR materials for cheap vertex-lit Lambert on mobile (huge GPU win)
+    const _Lambert = THREE.MeshLambertMaterial;
+    THREE.MeshStandardMaterial = function (params) {
+      try {
+        const p = Object.assign({}, params || {});
+        p.emissiveIntensity = 0;
+        return new _Lambert(p);
+      } catch (e) { return new THREE.MeshBasicMaterial(params || {}); }
+    };
+    THREE.MeshStandardMaterial.prototype = _Lambert.prototype;
+
+    // Reduce geometry segment counts on mobile (fewer vertices)
+    const _Sphere = THREE.SphereGeometry;
+    THREE.SphereGeometry = function (r, wSeg, hSeg, ...rest) {
+      return new _Sphere(r, Math.max(6, Math.floor((wSeg || 8) * 0.6)), Math.max(4, Math.floor((hSeg || 6) * 0.6)), ...rest);
+    };
+    THREE.SphereGeometry.prototype = _Sphere.prototype;
+    const _Cyl = THREE.CylinderGeometry;
+    THREE.CylinderGeometry = function (rT, rB, h, seg, ...rest) {
+      return new _Cyl(rT, rB, h, Math.max(6, Math.floor((seg || 8) * 0.6)), ...rest);
+    };
+    THREE.CylinderGeometry.prototype = _Cyl.prototype;
+    const _Torus = THREE.TorusGeometry;
+    THREE.TorusGeometry = function (r, tube, rSeg, tSeg, ...rest) {
+      return new _Torus(r, tube, Math.max(4, Math.floor((rSeg || 8) * 0.6)), Math.max(6, Math.floor((tSeg || 12) * 0.6)), ...rest);
+    };
+    THREE.TorusGeometry.prototype = _Torus.prototype;
+  }
+
   // ==================== STORAGE ====================
   let bestScore = 0;
   try { bestScore = parseInt(localStorage.getItem('nds3d_best') || '0', 10) || 0; } catch (e) { bestScore = 0; }
@@ -9,12 +40,12 @@
   const container = document.getElementById('game-container');
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(MAPS.tropical.sky);
-  scene.fog = new THREE.FogExp2(MAPS.tropical.fog, 0.0022);
+  if (IS_MOBILE) scene.fog = null; else scene.fog = new THREE.FogExp2(MAPS.tropical.fog, 0.0022);
 
-  const camera = new THREE.PerspectiveCamera(64, window.innerWidth / window.innerHeight, 0.2, 700);
+  const camera = new THREE.PerspectiveCamera(64, window.innerWidth / window.innerHeight, 0.2, IS_MOBILE ? 200 : 700);
   const _RendererCtor = (typeof THREE.WebGPURenderer === 'function') ? THREE.WebGPURenderer : THREE.WebGLRenderer;
   const renderer = new _RendererCtor({ antialias: !IS_MOBILE, powerPreference: 'high-performance' });
-  renderer.setPixelRatio(IS_MOBILE ? 1 : Math.min(window.devicePixelRatio || 1, 1.5));
+  renderer.setPixelRatio(IS_MOBILE ? 0.7 : Math.min(window.devicePixelRatio || 1, 2));
   renderer.setSize(window.innerWidth, window.innerHeight);
   renderer.shadowMap.enabled = !IS_MOBILE;
   if (!IS_MOBILE) renderer.shadowMap.type = THREE.PCFShadowMap;
@@ -54,7 +85,7 @@
   const clouds = [];
   const cloudGroup = new THREE.Group();
   scene.add(cloudGroup);
-  for (let i = 0; i < (IS_MOBILE ? 8 : 24); i++) {
+  for (let i = 0; i < (IS_MOBILE ? 4 : 24); i++) {
     const cg = new THREE.Group();
     const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.95, flatShading: true });
     for (let p = 0; p < 4; p++) {
