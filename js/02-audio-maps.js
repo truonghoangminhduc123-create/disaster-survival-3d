@@ -3,7 +3,17 @@
     tropical: { id: 'tropical', name: 'Tropical Island', icon: '🏝️', sky: 0x60b6f5, fog: 0x87cefa, sun: 0xfff5db, water: 0x0ea5e9 },
     city:     { id: 'city',     name: 'Ruined City', icon: '🏙️', sky: 0x64748b, fog: 0x94a3b8, sun: 0xe2e8f0, water: 0x1e40af },
     desert:   { id: 'desert',   name: 'Desert Oasis', icon: '🏜️', sky: 0xf59e0b, fog: 0xfde68a, sun: 0xfffbeb, water: 0x0284c7 },
-    snow:     { id: 'snow',     name: 'Ice Peak', icon: '❄️', sky: 0x93c5fd, fog: 0xe0f2fe, sun: 0xffffff, water: 0x0369a1 }
+    snow:     { id: 'snow',     name: 'Ice Peak', icon: '❄️', sky: 0x93c5fd, fog: 0xe0f2fe, sun: 0xffffff, water: 0x0369a1 },
+    megacity: { id: 'megacity', name: 'Neon Megacity', icon: '🌃', sky: 0x111827, fog: 0x334155, sun: 0x93c5fd, water: 0x1e3a8a },
+    airport: { id: 'airport', name: 'International Airport', icon: '✈️', sky: 0x64748b, fog: 0xcbd5e1, sun: 0xf8fafc, water: 0x0f766e },
+    canyon: { id: 'canyon', name: 'Redstone Canyon', icon: '🏜️', sky: 0xb45309, fog: 0xfcd34d, sun: 0xffedd5, water: 0x0c4a6e },
+    harbor: { id: 'harbor', name: 'Grand Harbor', icon: '⚓', sky: 0x64748b, fog: 0x94a3b8, sun: 0xe0f2fe, water: 0x0369a1 },
+    jungle: { id: 'jungle', name: 'Emerald Rainforest', icon: '🌴', sky: 0x166534, fog: 0x4d7c0f, sun: 0xd9f99d, water: 0x0f766e },
+    volcano: { id: 'volcano', name: 'Volcanic Caldera', icon: '🌋', sky: 0x431407, fog: 0x7c2d12, sun: 0xf97316, water: 0x7f1d1d },
+    industrial: { id: 'industrial', name: 'Industrial Complex', icon: '🏭', sky: 0x334155, fog: 0x64748b, sun: 0xe2e8f0, water: 0x1e293b },
+    castle: { id: 'castle', name: 'Highland Citadel', icon: '🏰', sky: 0x475569, fog: 0x94a3b8, sun: 0xfef3c7, water: 0x1d4ed8 },
+    stadium: { id: 'stadium', name: 'Olympic District', icon: '🏟️', sky: 0x0f766e, fog: 0x99f6e4, sun: 0xffffff, water: 0x0284c7 },
+    spaceport: { id: 'spaceport', name: 'Orbital Spaceport', icon: '🚀', sky: 0x09090b, fog: 0x27272a, sun: 0xc4b5fd, water: 0x312e81 }
   };
   const MAP_KEYS = Object.keys(MAPS);
 
