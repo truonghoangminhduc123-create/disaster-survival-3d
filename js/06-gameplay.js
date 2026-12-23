@@ -1,5 +1,5 @@
   // ==================== GAME STATE ====================
-  let gameState = 'title';
+  let gameState = 'title'; // 'title' | 'playing' | 'paused'
   let cameraMode = 'third';
   let spectating = false;
   let roundNum = 1;
@@ -14,6 +14,7 @@
   let lightningFlashAmt = 0;
   let camYaw = 0, camPitch = 0.28, camDist = 12.5, currentCamDist = 12.5;
 
+  // Fast slab-ray AABB intersection for Roblox-style camera occlusion auto-zoom
   function getCameraOcclusionDist(ox, oy, oz, dx, dy, dz, maxDist) {
     let best = maxDist;
     const invX = Math.abs(dx) > 1e-6 ? 1 / dx : 1e9;
@@ -67,6 +68,7 @@
   const keys = {};
   let joyX = 0, joyY = 0, touchSprint = false, jumpQueued = false;
 
+  // ==================== PLAYER & BOTS ====================
   const playerVisual = createCharacter(0x2563eb, 0x1e293b, 0xfcd5b5, true);
   const player = {
     name: 'You', x: LOBBY_X, y: LOBBY_Y + 0.5, z: LOBBY_Z, vx: 0, vy: 0, vz: 0, yaw: Math.PI,
@@ -75,7 +77,7 @@
     frozenTime: 0, slipTime: 0, trollStun: 0, swingAnim: 0, visual: playerVisual
   };
 
-  const MAX_PLAYERS = 28;
+     const MAX_PLAYERS = 28;
   const FIRST_NAMES = ['Alex','Maya','Liam','Chloe','Noah','Zoe','Kai','Mia','Jake','Emma','Leo','Ava','Max','Ruby','Sam','Luna','Ryan','Aria','Cole','Nora'];
   const TAGS = ['Pro','VIP','GG','Storm','Sky','Troll','99','EZ','2K','Gaming','Solo','Fast','Chill','King','Ace','Boss'];
   const PERSONALITIES = [
@@ -113,6 +115,7 @@
     };
   }
 
+  // No-op stub so callers never emit text speech bubbles
   function botSay() {}
 
   function applyGrudge(b, amount) {
@@ -177,7 +180,7 @@
       glanceTimer: 1.8 + trueRandom() * 4.5,
       glanceYaw: 0,
       lastRecPlan: null,
-      toolsLeft: { bat: 999, bomb: 1, freeze: 3, magnet: 2, banana: 999 },
+      toolsLeft: { bat: 1, bomb: 1, freeze: 1, magnet: 1, banana: 1 },
       grudgeMap: {},
       path: [], pathIdx: 0, pathCd: 0,
       swingAnim: 0,
@@ -205,6 +208,7 @@
 
   function initBots() {
     const targetCount = Math.max(12, Math.min(MAX_PLAYERS - 1, bots.length || (14 + Math.floor(trueRandom() * 6))));
+    // Keep existing bots alive/memorable & drop them into the new round arena!
     bots.forEach((b, i) => {
       saveBotMemory(b);
       const ang = (i / Math.max(1, targetCount)) * Math.PI * 2;
@@ -233,6 +237,7 @@
     if (ent.labelEl) applyGrudge(ent, 30, 'frozen');
   }
 
+  // ==================== OBJECTS & DISASTERS ====================
   const pickups = [], projectiles = [], bananas = [], disasterBombs = [], meteors = [], lightningBolts = [], lightningTelegraphs = [], particles = [];
   const coinsList = [];
   let playerCoins = 0;
@@ -240,6 +245,7 @@
   function spawnCoinsAndHealth() {
     coinsList.forEach(c => scene.remove(c.mesh));
     coinsList.length = 0;
+    // Scatter 18 gleaming spinning Gold Coins across every map (streets, plazas, rooftops, halls!)
     for (let i = 0; i < 18; i++) {
       const ang = (i / 18) * Math.PI * 2 + trueRandom() * 0.25;
       const rad = 10 + trueRandom() * 58;
@@ -256,6 +262,7 @@
       scene.add(coinMesh);
       coinsList.push({ mesh: coinMesh, x: cx, y: cy, z: cz, age: trueRandom() * 6 });
     }
+    // Also spawn 4 extra glowing Health Medkits around the map!
     for (let i = 0; i < 4; i++) {
       spawnPickup();
     }
@@ -272,6 +279,8 @@
     pickups.push({ type, x, y, z, mesh, age: 0 });
   }
 
+
+  // GIANT 3D TSUNAMI WAVE WALL (sweeping across the entire 200m island with white foam crest!)
   const tsunamiWaveGroup = new THREE.Group();
   const waveBody = new THREE.Mesh(
     new THREE.BoxGeometry(220, 14, 16),
@@ -289,7 +298,7 @@
   scene.add(tsunamiWaveGroup);
   let tsunamiWaveZ = -135, tsunamiWaveDir = 1;
 
-  const tornadoGroup = new THREE.Group(); tornadoGroup.visible = false;
+  const tornadoGroup = new THREE.Group(); tornadoGroup.visible = false; if (typeof tsunamiWaveGroup !== 'undefined') tsunamiWaveGroup.visible = false;
   for (let i = 0; i < 14; i++) {
     const ring = new THREE.Mesh(new THREE.TorusGeometry(1.5 + i * 0.8, 0.65 + i * 0.1, 8, 16), new THREE.MeshStandardMaterial({ color: 0x64748b, transparent: true, opacity: 0.58 + (i % 2) * 0.14, flatShading: true }));
     ring.rotation.x = Math.PI / 2; ring.position.y = 1.2 + i * 2.2; tornadoGroup.add(ring);
@@ -394,6 +403,8 @@
       }
     }
 
+    // TRUE OBB (Oriented Bounding Box) collision against FALLEN / TILTED VOXELS!
+    // Transforms entity sample points into each block's exact rotated local space and pushes out along the tilted face normal.
     if (colList === colliders) {
       if (!window.__obbScratch) {
         window.__obbScratch = {
@@ -416,11 +427,13 @@
         const hw = Math.max(0.35, (d.w || 1) * 0.5 * sx);
         const hh = Math.max(0.35, (d.h || 1) * 0.5 * sy);
         const hd = Math.max(0.35, (d.d || 1) * 0.5 * sz);
+        // Fast bounding-sphere broadphase reject
         const boundR = Math.hypot(hw, hh, hd) + radius + height * 0.5;
         const cdx = ent.x - mp.x, cdy = (ent.y + height * 0.5) - mp.y, cdz = ent.z - mp.z;
         if (cdx * cdx + cdy * cdy + cdz * cdz > boundR * boundR) continue;
 
         sc.invQ.copy(d.mesh.quaternion).invert();
+        // Test 2 capsule sample points: feet (for smooth slope/ramp walking) and torso (for wall blocking)
         const sampleOffsets = [0.36, height * 0.55];
         for (let sIdx = 0; sIdx < sampleOffsets.length; sIdx++) {
           const syOff = sampleOffsets[sIdx];
@@ -446,11 +459,13 @@
             ent.y += sc.pushWorld.y;
             ent.z += sc.pushWorld.z;
             if (sc.normWorld.y > 0.42) {
+              // Walkable sloped/tilted surface!
               if (ent.vy < 0) ent.vy = 0;
               ent.grounded = true;
             } else if (sc.normWorld.y < -0.42 && ent.vy > 0) {
               ent.vy = 0;
             } else {
+              // Slide smoothly along tilted face instead of sticking
               const vn = ent.vx * sc.normWorld.x + ent.vz * sc.normWorld.z;
               if (vn < 0) {
                 ent.vx -= vn * sc.normWorld.x;
@@ -462,6 +477,7 @@
       }
     }
 
+    // REAL PHYSICS FALL DAMAGE on hard landing!
     if (!wasGrounded && ent.grounded) {
       const impactSpeed = Math.abs(Math.min(ent.prevVy, ent.fallPeakVy || 0));
       ent.fallPeakVy = 0;
@@ -490,6 +506,7 @@
     }
   }
 
+  // Solid ENTITY-vs-ENTITY collision separation (Player & ALL bots cannot walk through each other!)
   function resolveEntityCollisions() {
     const all = [player, ...bots];
     const minDist = 1.05;
