@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#080d18">
+  <title>Disaster Survival 3D — PlayCanvas Migration</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <main id="game-shell">
+    <canvas id="application-canvas" aria-label="PlayCanvas 3D game viewport"></canvas>
+    <div class="hud">
+      <div class="brand"><span class="brand-mark">DS</span><span>DISASTER SURVIVAL <b>3D</b></span></div>
+      <div class="status"><span class="status-dot"></span><span id="engine-status">Starting PlayCanvas…</span></div>
+      <div class="stats"><span id="fps">— FPS</span><span id="backend">Detecting GPU</span></div>
+    </div>
+    <div id="fatal" role="alert" hidden></div>
+  </main>
+  <script type="module" src="./main.js"></script>
+</body>
+</html>

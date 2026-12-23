@@ -1,0 +1,73 @@
+name: PlayCanvas migration checks
+
+on:
+  push:
+    branches: [playcanvas-migration]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  syntax:
+    name: JavaScript syntax
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check JavaScript syntax
+        shell: bash
+        run: |
+          set -euo pipefail
+          find js playcanvas -type f \( -name '*.js' -o -name '*.mjs' \) -print0 | while IFS= read -r -d '' file; do
+            echo "Checking $file"
+            node --check "$file"
+          done
+
+  browser-smoke:
+    name: PlayCanvas browser smoke test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install Playwright
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+      - name: Serve repository
+        run: |
+          python3 -m http.server 4173 --bind 127.0.0.1 > /tmp/playcanvas-http.log 2>&1 &
+          echo $! > /tmp/playcanvas-http.pid
+          for i in {1..30}; do
+            if curl -fsS http://127.0.0.1:4173/playcanvas/ > /dev/null; then exit 0; fi
+            sleep 1
+          done
+          cat /tmp/playcanvas-http.log
+          exit 1
+      - name: Run browser smoke test
+        run: node playcanvas/smoke.test.mjs
+
+  full-migration-gate:
+    name: Block until production is fully migrated
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify production no longer depends on Three.js
+        shell: bash
+        run: |
+          set -euo pipefail
+          if grep -Eiq 'three(\.min)?\.js|three\.module' index.html; then
+            echo "::error::Production index.html still loads Three.js. The PlayCanvas migration is not complete."
+            exit 1
+          fi
+          if grep -RInE '\\bTHREE\\.' js --include='*.js'; then
+            echo "::error::Legacy THREE.* API references remain in gameplay modules."
+            exit 1
+          fi
+          echo "Production entry point and gameplay modules are free of Three.js."
