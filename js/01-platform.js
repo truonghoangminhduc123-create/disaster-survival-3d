@@ -79,3 +79,18 @@
   }
   const sfx = new SoundEngine();
 
+
+  // ===== LOADING SCREEN (shown until boot completes) =====
+  (function () {
+    try {
+      const ls = document.createElement('div');
+      ls.id = 'loading-screen';
+      ls.style.cssText = 'position:fixed;inset:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;background:linear-gradient(135deg,#0b1220,#1e293b);color:#e2e8f0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;';
+      ls.innerHTML = '<div style="width:52px;height:52px;border:5px solid #334155;border-top-color:#38bdf8;border-radius:50%;animation:nds-spin .9s linear infinite;margin-bottom:18px;"></div><div style="font-size:19px;font-weight:800;letter-spacing:.04em;">Loading Disaster Survival 3D…</div><div style="margin-top:8px;font-size:12px;color:#94a3b8;">Preparing 3D world</div><style>@keyframes nds-spin{to{transform:rotate(360deg)}}</style>';
+      (document.body || document.documentElement).appendChild(ls);
+    } catch (e) {}
+  })();
+  window.__hideLoadingScreen = function () {
+    const el = document.getElementById('loading-screen');
+    if (el) { el.style.transition = 'opacity .35s ease'; el.style.opacity = '0'; setTimeout(() => { try { el.remove(); } catch (e) {} }, 380); }
+  };
