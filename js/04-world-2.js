@@ -153,6 +153,136 @@
     addBox(1.1, 0.26, 0.6, x + 0.35, 5.6, z, 0xfef08a, { collide: false, emissive: 0xfacc15, emissiveIntensity: 0.7 });
   }
 
+  function addApartmentBuilding(cx, cz, floors = 4, w = 24, d = 16, wallCol = 0xe2e8f0, accentCol = 0x3b82f6, roofCol = 0x334155) {
+    const fh = 4.4;
+    const elevW = 4.6, elevD = 4.6;
+    const elevX = cx - w / 2 + elevW / 2 + 0.8;
+    const elevZ = cz - d / 2 + elevD / 2 + 0.8;
+    const stairBayX = cx + w / 2 - 2.6;
+    addBox(w + 2.0, 0.4, d + 2.0, cx, 0.2, cz, 0x64748b, { staticBase: true });
+    [[-w/2+0.6, -d/2+0.6], [w/2-0.6, -d/2+0.6], [-w/2+0.6, d/2-0.6], [w/2-0.6, d/2-0.6]].forEach(([ox, oz]) => {
+      addBox(1.2, floors * fh + 0.6, 1.2, cx + ox, 0.4 + (floors * fh + 0.6) / 2, cz + oz, roofCol);
+    });
+    for (let f = 0; f < floors; f++) {
+      const yBase = 0.4 + f * fh;
+      const yMid = yBase + fh / 2;
+      if (f === 0) {
+        const rightW = w - (elevW + 1.4);
+        addBox(rightW - 4.0, 0.36, d, cx + (w - (rightW - 4.0)) / 2 - 4.0, yBase + 0.18, cz, 0x94a3b8, { staticBase: true });
+        const frontD = d - (elevD + 1.4);
+        addBox(elevW + 1.4, 0.36, frontD, cx - w / 2 + (elevW + 1.4) / 2, yBase + 0.18, cz + d / 2 - frontD / 2, 0x94a3b8, { staticBase: true });
+      } else {
+        const rightW = w - (elevW + 1.4);
+        addBox(rightW - 4.0, 0.42, d, cx + (w - (rightW - 4.0)) / 2 - 4.0, yBase + 0.21, cz, 0x94a3b8);
+        const frontD = d - (elevD + 1.4);
+        addBox(elevW + 1.4, 0.42, frontD, cx - w / 2 + (elevW + 1.4) / 2, yBase + 0.21, cz + d / 2 - frontD / 2, 0x94a3b8);
+      }
+      addBox(w, fh, 0.55, cx, yMid, cz - d / 2 + 0.275, wallCol);
+      addBox(0.55, fh, d, cx - w / 2 + 0.275, yMid, cz, wallCol);
+      addBox(0.55, fh, d, cx + w / 2 - 0.275, yMid, cz, wallCol);
+      addBox(w - 4.0, 1.35, 0.68, cx, yMid + 0.35, cz - d / 2 + 0.28, 0x38bdf8, { collide: false, emissive: 0x0ea5e9, emissiveIntensity: 0.25 });
+      if (f === 0) {
+        const doorW = 4.4, doorH = 3.6, sideW = (w - doorW) / 2;
+        addBox(sideW, fh, 0.55, cx - doorW/2 - sideW/2, yMid, cz + d/2 - 0.275, wallCol);
+        addBox(sideW, fh, 0.55, cx + doorW/2 + sideW/2, yMid, cz + d/2 - 0.275, wallCol);
+        addBox(doorW, fh - doorH, 0.55, cx, yBase + doorH + (fh - doorH)/2, cz + d/2 - 0.275, wallCol);
+        addInteractiveDoor(cx, yBase, cz + d/2 - 0.275, doorW, doorH, 0.45, 0x7c2d12, 'Building Door');
+      } else {
+        addBox(w, 1.1, 0.5, cx, yBase + 0.55, cz + d/2 - 0.25, wallCol);
+        addBox(w - 3.0, 1.4, 0.2, cx, yMid + 0.4, cz + d/2 - 0.12, 0x38bdf8, { collide: false, emissive: 0x0ea5e9, emissiveIntensity: 0.2 });
+        addBox(w - 1.2, 0.34, 1.8, cx, yBase + 0.17, cz + d/2 + 0.9, accentCol);
+        addFenceLine(cx - w/2 + 0.8, cz + d/2 + 1.7, cx + w/2 - 0.8, cz + d/2 + 1.7, yBase + 0.34, 6, 0x1e293b, 1.1);
+      }
+      addBox(0.38, fh - 0.4, d * 0.48, cx - 1.2, yMid, cz - d * 0.22, wallCol);
+      addBox(0.38, fh - 0.4, d * 0.48, cx + 4.4, yMid, cz + d * 0.2, wallCol);
+      if (f < floors) {
+        const steps = 8;
+        const dir = (f % 2 === 0) ? 1 : -1;
+        for (let s = 0; s < steps; s++) {
+          const st = s / steps;
+          const sz = cz + dir * (-d/2 + 2.2 + st * (d - 4.4));
+          addBox(2.6, 0.38, 1.4, stairBayX, yBase + 0.45 + st * fh, sz, 0xf59e0b);
+        }
+      }
+      addShelter(cx, yBase, yBase + fh - 0.2, cz, w - 1.2, d - 1.2);
+    }
+    const roofY = 0.4 + floors * fh;
+    addBox(w + 0.6, 0.65, d + 0.6, cx, roofY + 0.32, cz, roofCol);
+    addFenceLine(cx - w/2, cz - d/2, cx + w/2, cz - d/2, roofY + 0.65, 6, 0x475569, 1.25);
+    addFenceLine(cx - w/2, cz + d/2, cx + w/2, cz + d/2, roofY + 0.65, 6, 0x475569, 1.25);
+    addFenceLine(cx - w/2, cz - d/2, cx - w/2, cz + d/2, roofY + 0.65, 5, 0x475569, 1.25);
+    addFenceLine(cx + w/2, cz - d/2, cx + w/2, cz + d/2, roofY + 0.65, 5, 0x475569, 1.25);
+    addBox(4.0, 2.8, 4.0, cx - 2.0, roofY + 2.05, cz - 2.0, 0x64748b);
+    addBox(2.2, 1.6, 2.2, cx + 4.5, roofY + 1.45, cz - 2.5, 0x94a3b8);
+    addBox(0.32, 7.0, 0.32, cx + 2.0, roofY + 4.15, cz, 0x94a3b8, { collide: false });
+    addBox(0.95, 0.95, 0.95, cx + 2.0, roofY + 7.7, cz, 0xef4444, { collide: false, emissive: 0xef4444, emissiveIntensity: 0.75 });
+    addElevator(elevX, elevZ, floors, fh, accentCol, 'Building Elevator');
+    return roofY + 0.65;
+  }
+
+  function addPrisonComplex(cx, cz, wallCol = 0x64748b, accentCol = 0x334155) {
+    const pw = 56, pd = 44;
+    addBox(pw, 0.36, pd, cx, 0.18, cz, 0x475569, { staticBase: true });
+    addBox(pw, 5.2, 1.4, cx, 2.6, cz - pd/2, wallCol, { staticBase: true });
+    addBox(1.4, 5.2, pd, cx - pw/2, 2.6, cz, wallCol, { staticBase: true });
+    addBox(1.4, 5.2, pd, cx + pw/2, 2.6, cz, wallCol, { staticBase: true });
+    const pGateW = 5.6, pSideW = (pw - pGateW) / 2;
+    addBox(pSideW, 5.2, 1.4, cx - pGateW/2 - pSideW/2, 2.6, cz + pd/2, wallCol, { staticBase: true });
+    addBox(pSideW, 5.2, 1.4, cx + pGateW/2 + pSideW/2, 2.6, cz + pd/2, wallCol, { staticBase: true });
+    addBox(pGateW + 1.2, 1.4, 1.8, cx, 5.6, cz + pd/2, accentCol, { staticBase: true });
+    addFenceLine(cx - pw/2, cz - pd/2, cx + pw/2, cz - pd/2, 5.2, 12, 0x94a3b8, 1.8, true);
+    addFenceLine(cx - pw/2, cz - pd/2, cx - pw/2, cz + pd/2, 5.2, 10, 0x94a3b8, 1.8, true);
+    addFenceLine(cx + pw/2, cz - pd/2, cx + pw/2, cz + pd/2, 5.2, 10, 0x94a3b8, 1.8, true);
+    addInteractiveDoor(cx, 0.36, cz + pd/2, pGateW, 4.6, 0.5, 0x1e293b, 'Prison Gate');
+    addBox(6.4, 3.8, 5.2, cx - 10, 2.26, cz + pd/2 - 4.2, 0x334155);
+    addBox(6.8, 0.45, 5.6, cx - 10, 4.3, cz + pd/2 - 4.2, 0x1e293b);
+    addShelter(cx - 10, 0.36, 4.1, cz + pd/2 - 4.2, 6, 5);
+    [[-pw/2, -pd/2], [pw/2, -pd/2], [-pw/2, pd/2], [pw/2, pd/2]].forEach(([ox, oz]) => {
+      const tx = cx + ox, tz = cz + oz;
+      addBox(6.2, 12.2, 6.2, tx, 6.1, tz, accentCol);
+      addBox(7.8, 0.55, 7.8, tx, 12.4, tz, 0x1e293b);
+      addBox(7.4, 0.45, 7.4, tx, 15.8, tz, 0x0f172a);
+      addFenceLine(tx - 3.6, tz - 3.6, tx + 3.6, tz - 3.6, 12.65, 3, 0x94a3b8, 1.3);
+      addBox(1.1, 1.1, 1.1, tx, 14.3, tz, 0xfef08a, { collide: false, emissive: 0xfacc15, emissiveIntensity: 0.78 });
+    });
+    const bx = cx, bz = cz - 9.5;
+    const bw = 38, bd = 14, fh = 4.4;
+    addBox(bw, 0.4, bd, bx, 0.38, bz, 0x334155, { staticBase: true });
+    addBox(bw, fh * 2 + 0.6, 0.85, bx, fh + 0.58, bz - bd/2, wallCol);
+    addBox(0.85, fh * 2 + 0.6, bd, bx - bw/2, fh + 0.58, bz, wallCol);
+    addBox(0.85, fh * 2 + 0.6, bd, bx + bw/2, fh + 0.58, bz, wallCol);
+    addBox(bw, 0.5, bd + 2.2, bx, fh + 0.4, bz + 1.1, 0x475569);
+    addBox(bw + 1.0, 0.7, bd + 2.2, bx, fh * 2 + 0.9, bz + 0.5, 0x1e293b);
+    addFenceLine(bx - bw/2, bz + bd/2 + 2.0, bx + bw/2, bz + bd/2 + 2.0, fh + 0.65, 10, 0x94a3b8, 1.3);
+    addShelter(bx, 0.38, fh, bz, bw - 1.5, bd - 1.2);
+    addShelter(bx, fh + 0.5, fh * 2 + 0.4, bz, bw - 1.5, bd - 1.2);
+    for (let f = 0; f < 2; f++) {
+      const yBase = 0.4 + f * fh;
+      for (let c = 0; c < 6; c++) {
+        const cellX = bx - 15 + c * 6;
+        if (c > 0) addBox(0.45, fh - 0.5, bd - 1.2, cellX - 3, yBase + fh/2, bz, 0x475569);
+        addBox(2.2, 0.55, 1.0, cellX, yBase + 0.3, bz - bd/2 + 1.8, 0x94a3b8);
+        for (let b = 0; b < 5; b++) {
+          const barX = cellX - 2.2 + b * 1.1;
+          addBox(0.14, fh - 0.55, 0.14, barX, yBase + fh/2, bz + bd/2 - 0.5, 0x0f172a, { collide: false });
+        }
+      }
+    }
+    for (let s = 0; s < 9; s++) {
+      addBox(2.6, 0.4, 1.25, bx + bw/2 - 2.6, 0.5 + s * 0.49, bz + 5 - s * 1.1, 0xf59e0b);
+    }
+    const mx = cx - 14, mz = cz + 6.5;
+    addBox(14, 0.35, 10, mx, 0.35, mz, 0x64748b, { staticBase: true });
+    addBox(14, 4.4, 0.6, mx, 2.55, mz - 4.7, wallCol);
+    addBox(14.8, 0.6, 10.8, mx, 4.95, mz, accentCol);
+    addShelter(mx, 0.35, 4.6, mz, 13, 9);
+    addBox(5.5, 0.75, 1.6, mx - 2.5, 0.75, mz, 0x78350f);
+    addBox(5.5, 0.75, 1.6, mx + 3.0, 0.75, mz, 0x78350f);
+    addBox(6.5, 0.75, 1.3, cx + 10, 0.55, cz + 8.5, 0x78350f);
+    addBox(6.5, 0.75, 1.3, cx + 10, 0.55, cz + 12.5, 0x78350f);
+    addFenceLine(cx - 2, cz + 2.5, cx + 24, cz + 2.5, 0.36, 8, 0x94a3b8, 2.0);
+  }
+
   function addMarketStall(x, z, awningCol = 0xdc2626, rotY = 0) {
     const dx = Math.sin(rotY), dz = Math.cos(rotY);
     addBox(6.8, 0.35, 4.4, x, 0.18, z, 0x92400e);
