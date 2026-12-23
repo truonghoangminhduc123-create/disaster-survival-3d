@@ -384,22 +384,58 @@
       if (dist > 0.9) {
         let dirX = dx / dist, dirZ = dz / dist;
         if (!b.inLobby && destructibles.length > 0) {
-          for (let fi = 0; fi < destructibles.length; fi++) {
-            const fd = destructibles[fi];
-            if (!fd.fallen || (fd.vy || 0) >= -3.5) continue;
+          const __debrisGrid = window.__fallenSpatialGrid;
+          let __debrisDangerFound = false;
+          const __avoidFallen = fd => {
+            if (!fd.fallen || (fd.vy || 0) >= -3.5) return false;
             const mp = fd.mesh.position;
-            if (mp.y > b.y + 1.5 && mp.y < b.y + 22) {
-              const fdx = b.x - mp.x, fdz = b.z - mp.z;
-              const fdist = Math.hypot(fdx, fdz);
-              if (fdist < Math.max(3.8, (fd.w || 2) * 0.65)) {
-                const fm = Math.max(0.2, fdist);
-                dirX += (fdx / fm) * 1.45;
-                dirZ += (fdz / fm) * 1.45;
-                const nm = Math.max(0.1, Math.hypot(dirX, dirZ));
-                dirX /= nm; dirZ /= nm;
-                b.mood = 'panic';
-                break;
+            if (mp.y <= b.y + 1.5 || mp.y >= b.y + 22) return false;
+            const fdx = b.x - mp.x, fdz = b.z - mp.z;
+            const fdistSq = fdx * fdx + fdz * fdz;
+            const safeRadius = Math.max(3.8, (fd.w || 2) * 0.65);
+            if (fdistSq >= safeRadius * safeRadius) return false;
+            const fm = Math.max(0.2, Math.sqrt(fdistSq));
+            dirX += (fdx / fm) * 1.45;
+            dirZ += (fdz / fm) * 1.45;
+            const nm = Math.max(0.1, Math.hypot(dirX, dirZ));
+            dirX /= nm; dirZ /= nm;
+            b.mood = 'panic';
+            return true;
+          };
+
+          if (__debrisGrid && window.__fallenSpatialGridDim) {
+            const __dim = window.__fallenSpatialGridDim;
+            const __size = window.__fallenSpatialGridSize || 8;
+            const __half = window.__fallenSpatialGridHalf || 256;
+            const __gx = Math.max(0, Math.min(__dim - 1, Math.floor((b.x + __half) / __size)));
+            const __gz = Math.max(0, Math.min(__dim - 1, Math.floor((b.z + __half) / __size)));
+            // Normal blocks influence at most 7.8m; a 5x5 neighborhood
+            // covers that radius while checking only nearby fallen debris.
+            for (let __oz = -2; __oz <= 2 && !__debrisDangerFound; __oz++) {
+              const __cz = __gz + __oz;
+              if (__cz < 0 || __cz >= __dim) continue;
+              for (let __ox = -2; __ox <= 2 && !__debrisDangerFound; __ox++) {
+                const __cx = __gx + __ox;
+                if (__cx < 0 || __cx >= __dim) continue;
+                const __bucket = __debrisGrid[__cz * __dim + __cx];
+                for (let __fi = 0; __fi < __bucket.length; __fi++) {
+                  const __fd = __bucket[__fi];
+                  if (Math.max(__fd.w || 0, __fd.d || 0) <= 12 && __avoidFallen(__fd)) {
+                    __debrisDangerFound = true;
+                    break;
+                  }
+                }
               }
+            }
+            // Oversized structures are few, but can threaten bots from farther away.
+            const __large = window.__largeFallenDebris || [];
+            for (let __fi = 0; __fi < __large.length && !__debrisDangerFound; __fi++) {
+              if (__avoidFallen(__large[__fi])) __debrisDangerFound = true;
+            }
+          } else {
+            // Safe startup fallback before the first spatial grid is built.
+            for (let fi = 0; fi < destructibles.length; fi++) {
+              if (__avoidFallen(destructibles[fi])) break;
             }
           }
         }
