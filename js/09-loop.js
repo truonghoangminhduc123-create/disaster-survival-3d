@@ -35,7 +35,10 @@
     const PHYS_DT = 1 / 15;
     window.__physAccum = Math.min(PHYS_DT * 3, window.__physAccum + dt);
 
-    const fallenList = destructibles.filter(d => d.fallen);
+    if (!window.__fallenList) window.__fallenList = [];
+    const fallenList = window.__fallenList;
+    fallenList.length = 0;
+    for (let __fi = 0; __fi < destructibles.length; __fi++) if (destructibles[__fi].fallen) fallenList.push(destructibles[__fi]);
     while (window.__physAccum >= PHYS_DT) {
       window.__physAccum -= PHYS_DT;
       for (let i = 0; i < fallenList.length; i++) {
@@ -265,12 +268,21 @@
         const prox = Math.max(0, Math.min(1, (currentCamDist - 0.6) / 1.4));
         const playerAlpha = Math.max(0.12, prox);
         if (player.visual && player.visual.group) {
-          player.visual.group.traverse(o => {
-            if (o.isMesh && o.material) {
-              const mats = Array.isArray(o.material) ? o.material : [o.material];
-              mats.forEach(m => { if (m) { m.transparent = true; m.opacity = playerAlpha; m.depthWrite = playerAlpha > 0.9; } });
-            }
-          });
+          if (!player.visual._matCache) {
+            const __mats = [];
+            player.visual.group.traverse(o => {
+              if (o.isMesh && o.material) {
+                const mm = Array.isArray(o.material) ? o.material : [o.material];
+                for (let __mi = 0; __mi < mm.length; __mi++) { const m = mm[__mi]; if (m && __mats.indexOf(m) < 0) __mats.push(m); }
+              }
+            });
+            player.visual._matCache = __mats;
+          }
+          const __pmats = player.visual._matCache;
+          for (let __pi = 0; __pi < __pmats.length; __pi++) {
+            const m = __pmats[__pi];
+            if (m) { m.transparent = true; m.opacity = playerAlpha; m.depthWrite = playerAlpha > 0.9; }
+          }
         }
         cameraMode = currentCamDist <= 1.0 ? 'first' : (currentCamDist >= 18 ? 'wide' : 'third');
         // Unlock pointer if moved away from close range
