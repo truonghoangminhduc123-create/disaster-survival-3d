@@ -198,3 +198,51 @@
     addBox(3.6, height, 3.6, x, 1.4 + height / 2, z, 0xd97706);
     addBox(2.4, 2.2, 2.4, x, 1.4 + height + 1.1, z, 0xfbbf24, { collide: false, emissive: 0xf59e0b, emissiveIntensity: 0.35 });
   }
+  function addApartmentBuilding(cx, cz, floors, w, d, wallCol, accentCol, roofCol) {
+    const fh = 4.4;
+    const H = floors * fh;
+    addBox(w + 2.0, 0.6, d + 2.0, cx, 0.3, cz, 0x64748b);
+    for (let f = 0; f < floors; f++) {
+      const y = f * fh + fh / 2 + 0.6;
+      addBox(w, 0.35, d, cx, f * fh + 0.6 + 0.18, cz, 0x94a3b8, { noTex: true });
+      addBox(w, fh - 0.35, 0.6, cx, y, cz - d / 2 + 0.3, wallCol);
+      addBox(w, fh - 0.35, 0.6, cx, y, cz + d / 2 - 0.3, wallCol);
+      addBox(0.6, fh - 0.35, d, cx - w / 2 + 0.3, y, cz, wallCol);
+      addBox(0.6, fh - 0.35, d, cx + w / 2 - 0.3, y, cz, wallCol);
+      addBox(w + 0.1, 0.35, 0.7, cx, f * fh + 0.6 + fh * 0.6, cz + d / 2 - 0.1, accentCol, { noTex: true, collide: false });
+      for (let wx = -w / 2 + 2; wx <= w / 2 - 2; wx += 4) {
+        addBox(1.6, 1.6, 0.15, cx + wx, y, cz + d / 2 - 0.2, 0x93c5fd, { noTex: true, collide: false, emissive: 0x93c5fd, emissiveIntensity: 0.15 });
+      }
+    }
+    addBox(w + 1.6, 0.7, d + 1.6, cx, H + 0.6 + 0.35, cz, roofCol);
+    addBox(w + 2.0, 0.4, 0.6, cx, H + 1.0, cz + d / 2 + 0.5, roofCol);
+    addBox(w + 2.0, 0.4, 0.6, cx, H + 1.0, cz - d / 2 - 0.5, roofCol);
+    addBox(0.6, 0.4, d + 2.0, cx + w / 2 + 0.5, H + 1.0, cz, roofCol);
+    addBox(0.6, 0.4, d + 2.0, cx - w / 2 - 0.5, H + 1.0, cz, roofCol);
+    try { addShelter(cx, 0.6, H, cz, w - 1.5, d - 1.5); } catch (e) {}
+    return H + 0.6;
+  }
+
+  function addPrisonComplex(cx, cz, wallCol, roofCol) {
+    const W = 56, D = 44;
+    addBox(W, 6.0, 1.2, cx, 3.0, cz - D / 2, wallCol);
+    addBox(W, 6.0, 1.2, cx, 3.0, cz + D / 2, wallCol);
+    addBox(1.2, 6.0, D, cx - W / 2, 3.0, cz, wallCol);
+    addBox(1.2, 6.0, D, cx + W / 2, 3.0, cz, wallCol);
+    addBox(W + 2, 0.6, D + 2, cx, -0.3, cz, 0x475569);
+    const tw = [[-W/2+2, -D/2+2], [W/2-2, -D/2+2], [-W/2+2, D/2-2], [W/2-2, D/2-2]];
+    tw.forEach(([ox, oz]) => {
+      addBox(3.2, 9.0, 3.2, cx + ox, 4.5, cz + oz, wallCol);
+      addBox(5.0, 1.0, 5.0, cx + ox, 9.5, cz + oz, roofCol);
+      addBox(0.4, 2.4, 0.4, cx + ox, 11.0, cz + oz, roofCol);
+    });
+    addBox(18, 4.0, 12, cx - 14, 2.0, cz - 8, 0x64748b);
+    addBox(18, 4.0, 12, cx + 14, 2.0, cz - 8, 0x64748b);
+    addBox(18, 4.0, 12, cx - 14, 2.0, cz + 8, 0x64748b);
+    addBox(18, 4.0, 12, cx + 14, 2.0, cz + 8, 0x64748b);
+    addBox(10, 5.0, 1.4, cx, 2.5, cz - D / 2 - 0.2, 0x1e293b);
+    addBox(1.2, 5.0, 1.2, cx - 5.5, 2.5, cz - D / 2 - 0.2, 0x334155);
+    addBox(1.2, 5.0, 1.2, cx + 5.5, 2.5, cz - D / 2 - 0.2, 0x334155);
+    addBox(12, 0.6, 3.0, cx, 5.3, cz - D / 2 - 0.2, roofCol);
+    try { addShelter(cx, 0, 6, cz, W - 4, D - 4); } catch (e) {}
+  }
