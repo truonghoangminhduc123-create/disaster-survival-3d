@@ -261,16 +261,31 @@
         currentCamDist += (targetDist - currentCamDist) * Math.min(1, dt * lerpRate);
 
         const inFirst = currentCamDist <= 1.25;
-        cameraMode = inFirst ? 'first' : (currentCamDist >= 18 ? 'wide' : 'third');
-        if (renderer.domElement.requestPointerLock) {
-          if (inFirst && gameState === 'playing' && !spectating && !pointerLockCooldown && document.pointerLockElement !== renderer.domElement) {
-            try { renderer.domElement.requestPointerLock(); } catch (e) {}
-          } else if (!inFirst && document.pointerLockElement === renderer.domElement) {
-            try { document.exitPointerLock(); } catch (e) {}
-          }
+        // Roblox-style: fade player opacity as camera approaches (no hard hide)
+        const prox = Math.max(0, Math.min(1, (currentCamDist - 0.6) / 1.4));
+        const playerAlpha = Math.max(0.12, prox);
+        if (player.visual && player.visual.group) {
+          player.visual.group.traverse(o => {
+            if (o.isMesh && o.material) {
+              const mats = Array.isArray(o.material) ? o.material : [o.material];
+              mats.forEach(m => { if (m) { m.transparent = true; m.opacity = playerAlpha; m.depthWrite = playerAlpha > 0.9; } });
+            }
+          });
         }
-        player.visual.group.visible = !inFirst && deathTimer <= 0 && (player.alive || player.inLobby);
-        elCrosshair.style.display = (inFirst && gameState === 'playing' && !spectating) ? 'block' : 'none';
+        cameraMode = currentCamDist <= 1.0 ? 'first' : (currentCamDist >= 18 ? 'wide' : 'third');
+        // Unlock pointer if moved away from close range
+        if (document.pointerLockElement === renderer.domElement && currentCamDist > 2.0) {
+          try { document.exitPointerLock(); } catch (e) {}
+        }
+        player.visual.group.visible = deathTimer <= 0 && (player.alive || player.inLobby);
+        const crossAlpha = Math.max(0, Math.min(1, (2.0 - currentCamDist) / 1.4));
+        if (gameState === 'playing' && !spectating && crossAlpha > 0.02) {
+          elCrosshair.style.display = 'block';
+          elCrosshair.style.opacity = crossAlpha.toFixed(3);
+        } else {
+          elCrosshair.style.display = 'none';
+          elCrosshair.style.opacity = '0';
+        }
 
         if (inFirst) {
           camera.position.set(headX + sx * 0.35, headY + 0.15 + sy * 0.35, headZ);

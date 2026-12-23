@@ -99,7 +99,7 @@
       <div class="rec-node ${node.chosen ? 'chosen' : ''}">
         <div class="rec-card ${node.chosen ? 'chosen' : ''}">
           <div class="flex flex-wrap items-center justify-between gap-2">
-            <div class="font-bold ${node.chosen ? 'text-emerald-200' : 'text-slate-100'}">${escHtml(node.title)}</div>
+            <div class="font-bold ${node.chosen ? 'chosen' : 'text-slate-100'}">${escHtml(node.title)}</div>
             <div class="flex items-center gap-2">
               <span class="text-[11px] tabular-nums ${node.chosen ? 'text-amber-300 font-black' : 'text-slate-300'}">score: ${node.score}</span>
               ${badge}
@@ -222,11 +222,17 @@
 
   let draggingCam = false, camTouchId = null, lastCamX = 0, lastCamY = 0;
   renderer.domElement.addEventListener('contextmenu', e => e.preventDefault());
+  try { renderer.domElement.tabIndex = 0; renderer.domElement.style.outline = 'none'; } catch (e) {}
+  document.addEventListener('click', () => {
+    if (gameState === 'playing' && currentCamDist < 2.0 && renderer.domElement.requestPointerLock && document.pointerLockElement !== renderer.domElement && !pointerLockCooldown) {
+      try { renderer.domElement.requestPointerLock(); } catch (e) {}
+    }
+  });
   let downCamX = 0, downCamY = 0, camMovedDist = 0, camTouchStartT = 0;
   renderer.domElement.addEventListener('mousedown', e => {
     if (gameState !== 'playing') return;
     if (e.button === 2) { useActiveTool(getWorldPointFromScreen(e.clientX, e.clientY)); return; }
-    if (cameraMode === 'first' && renderer.domElement.requestPointerLock) {
+    if (renderer.domElement.requestPointerLock && currentCamDist < 2.0) {
       try { renderer.domElement.requestPointerLock(); } catch (err) {}
     }
     draggingCam = true; lastCamX = downCamX = e.clientX; lastCamY = downCamY = e.clientY; camMovedDist = 0;
@@ -257,6 +263,9 @@
   renderer.domElement.addEventListener('wheel', e => {
     if (gameState !== 'playing') return;
     camDist = Math.max(0.5, Math.min(26, camDist + e.deltaY * 0.014));
+    if (renderer.domElement.requestPointerLock && camDist < 1.5 && !pointerLockCooldown) {
+      try { renderer.domElement.requestPointerLock(); } catch (err) {}
+    }
   }, { passive: true });
 
   const joyBase = document.getElementById('joystick-base'), joyKnob = document.getElementById('joystick-knob');
