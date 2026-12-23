@@ -152,8 +152,12 @@
       const yMid = yBase + fh / 2;
 
       // Floor slab WITH cutout openings for the INTERNAL elevator shaft (left-back) & INTERNAL stairwell (right)
+      // EVERY floor (incl. ground) leaves the elevator shaft bay OPEN so the cabin can travel freely.
       if (f === 0) {
-        addBox(w, 0.36, d, cx, yBase + 0.18, cz, 0x94a3b8, { staticBase: true });
+        const rightW = w - (elevW + 1.4);
+        addBox(rightW - 4.0, 0.36, d, cx + (w - (rightW - 4.0)) / 2 - 4.0, yBase + 0.18, cz, 0x94a3b8, { staticBase: true });
+        const frontD = d - (elevD + 1.4);
+        addBox(elevW + 1.4, 0.36, frontD, cx - w / 2 + (elevW + 1.4) / 2, yBase + 0.18, cz + d / 2 - frontD / 2, 0x94a3b8, { staticBase: true });
       } else {
         // Right side solid room slab (leaving elevator bay on left-back open!)
         const rightW = w - (elevW + 1.4);
