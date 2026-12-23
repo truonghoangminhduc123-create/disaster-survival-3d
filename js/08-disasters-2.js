@@ -3,6 +3,46 @@
   let __disasterIndexFirst = null, __disasterIndexLast = null, __disasterIndexLength = -1;
   let __disasterColliderToBlock = new WeakMap();
   let __disasterUnindexedBlocks = [];
+  function isFireThreatNearby(x, z, radius) {
+    const first = destructibles[0] || null;
+    const last = destructibles[destructibles.length - 1] || null;
+    if (first !== __disasterIndexFirst || last !== __disasterIndexLast || destructibles.length !== __disasterIndexLength) {
+      __disasterColliderToBlock = new WeakMap();
+      __disasterUnindexedBlocks = [];
+      for (let i = 0; i < destructibles.length; i++) {
+        const block = destructibles[i];
+        if (block.colliderRef && typeof block.colliderRef === 'object') __disasterColliderToBlock.set(block.colliderRef, block);
+        else __disasterUnindexedBlocks.push(block);
+      }
+      __disasterIndexFirst = first; __disasterIndexLast = last; __disasterIndexLength = destructibles.length;
+    }
+    const r2 = radius * radius;
+    const nearby = window.queryColliderGrid ? window.queryColliderGrid(x, z, radius + 2) : null;
+    if (nearby) {
+      for (let i = 0; i < nearby.length; i++) {
+        const block = __disasterColliderToBlock.get(nearby[i]);
+        if (!block || !block.onFire || block.fallen) continue;
+        const dx = block.mesh.position.x - x, dz = block.mesh.position.z - z;
+        if (dx * dx + dz * dz < r2) return true;
+      }
+    } else {
+      for (let i = 0; i < destructibles.length; i++) {
+        const block = destructibles[i];
+        if (!block.onFire || block.fallen) continue;
+        const dx = block.mesh.position.x - x, dz = block.mesh.position.z - z;
+        if (dx * dx + dz * dz < r2) return true;
+      }
+    }
+    for (let i = 0; i < __disasterUnindexedBlocks.length; i++) {
+      const block = __disasterUnindexedBlocks[i];
+      if (!block.onFire || block.fallen) continue;
+      const dx = block.mesh.position.x - x, dz = block.mesh.position.z - z;
+      if (dx * dx + dz * dz < r2) return true;
+    }
+    return false;
+  }
+  window.isFireThreatNearby = isFireThreatNearby;
+
   function forEachNearbyDestructible(x, z, radius, callback) {
     const first = destructibles[0] || null;
     const last = destructibles[destructibles.length - 1] || null;
