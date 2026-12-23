@@ -38,8 +38,8 @@ jobs:
           const planner = fs.readFileSync('js/08-disasters-4.js', 'utf8');
           const mapSection = maps.split('const MAPS = {')[1]?.split('const MAP_KEYS')[0] || '';
           const disasterSection = maps.split('const DISASTERS = {')[1]?.split('const DISASTER_KEYS')[0] || '';
-          const mapCount = (mapSection.match(/^\\s{4}[a-zA-Z][a-zA-Z0-9_]*:\\s*\\{ id:/gm) || []).length;
-          const disasterCount = (disasterSection.match(/^\\s{4}[a-zA-Z][a-zA-Z0-9_]*:\\s*\\{ id:/gm) || []).length;
+          const mapCount = (mapSection.match(/^\s{4}[a-zA-Z][a-zA-Z0-9_]*:\s*\{ id:/gm) || []).length;
+          const disasterCount = (disasterSection.match(/^\s{4}[a-zA-Z][a-zA-Z0-9_]*:\s*\{ id:/gm) || []).length;
           const checks = [
             ['Three.js renderer remains active', html.includes('three.js/r128/three.min.js')],
             ['PBR lighting and shadows remain enabled', setup.includes('renderer.shadowMap.enabled = true') && setup.includes('THREE.MeshStandardMaterial')],
