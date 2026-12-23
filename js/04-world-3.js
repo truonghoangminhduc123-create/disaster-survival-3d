@@ -270,6 +270,8 @@
       shelterPoints = [{x:-58,z:30},{x:0,z:-14},{x:48,z:16},{x:48,z:44},{x:20,z:56}];
       highRoutes = [[{x:-58,z:46},{x:-58,z:30}],[{x:-24,z:-54},{x:-48,z:-54}],[{x:24,z:-54},{x:48,z:-54}]];
       pickupSpots = [[0,14.2,-54],[-58,hS+1.2,30],[48,1.8,16],[0,1.5,-14]];
+    } else if (window.buildExpansionMap) {
+      window.buildExpansionMap(mapKey);
     }
     if (window.rebuildColliderGrid) window.rebuildColliderGrid();
   }
