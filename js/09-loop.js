@@ -37,7 +37,7 @@
       const pt = particles[i]; pt.life -= dt; pt.vy -= 18 * dt;
       pt.mesh.position.x += pt.vx * dt; pt.mesh.position.y += pt.vy * dt; pt.mesh.position.z += pt.vz * dt;
       pt.mesh.scale.setScalar(Math.max(0.05, pt.life));
-      if (pt.life <= 0) { scene.remove(pt.mesh); particles.splice(i, 1); }
+      if (pt.life <= 0) { pt.mesh.visible = false; particleMeshPool.push(pt.mesh); particles.splice(i, 1); }
     }
 
     if (typeof window.__physAccum === 'undefined') window.__physAccum = 0;
