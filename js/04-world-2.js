@@ -96,20 +96,6 @@
     return entry;
   }
 
-  function getArchitecturalTexture(w, h, d, color) {
-    try {
-      const c = document.createElement('canvas'); c.width = 64; c.height = 64;
-      const ctx = c.getContext('2d');
-      ctx.fillStyle = '#' + color.toString(16).padStart(6, '0');
-      ctx.fillRect(0, 0, 64, 64);
-      ctx.strokeStyle = 'rgba(0,0,0,0.18)'; ctx.lineWidth = 1;
-      for (let i = 0; i < 64; i += 8) { ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, 64); ctx.stroke(); ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(64, i); ctx.stroke(); }
-      const tex = new THREE.CanvasTexture(c); tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-      tex.repeat.set(Math.max(1, Math.round(w / 4)), Math.max(1, Math.round(h / 4)));
-      return tex;
-    } catch (e) { return null; }
-  }
-
   function addShelter(x, minY, maxY, z, w, d) {
     shelters.push({ minX: x - w / 2, maxX: x + w / 2, minY, maxY, minZ: z - d / 2, maxZ: z + d / 2 });
   }
@@ -198,6 +184,53 @@
     addBox(3.6, height, 3.6, x, 1.4 + height / 2, z, 0xd97706);
     addBox(2.4, 2.2, 2.4, x, 1.4 + height + 1.1, z, 0xfbbf24, { collide: false, emissive: 0xf59e0b, emissiveIntensity: 0.35 });
   }
+
+  // ==================== SPATIAL GRID FOR COLLIDERS (mobile CPU optimization) ====================
+  const COLLIDER_GRID_CELL = 8;
+  let colliderGrid = {};
+  let __gridToken = 1;
+  function rebuildColliderGrid() {
+    colliderGrid = {};
+    for (let i = 0; i < colliders.length; i++) {
+      const c = colliders[i];
+      const minCX = Math.floor(c.minX / COLLIDER_GRID_CELL);
+      const maxCX = Math.floor(c.maxX / COLLIDER_GRID_CELL);
+      const minCZ = Math.floor(c.minZ / COLLIDER_GRID_CELL);
+      const maxCZ = Math.floor(c.maxZ / COLLIDER_GRID_CELL);
+      for (let cx = minCX; cx <= maxCX; cx++) {
+        for (let cz = minCZ; cz <= maxCZ; cz++) {
+          const key = cx + ',' + cz;
+          if (!colliderGrid[key]) colliderGrid[key] = [];
+          colliderGrid[key].push(c);
+        }
+      }
+    }
+    window.colliderGrid = colliderGrid;
+  }
+  function queryColliderGrid(x, z, margin) {
+    const token = __gridToken++;
+    const m = margin || 2;
+    const minCX = Math.floor((x - m) / COLLIDER_GRID_CELL);
+    const maxCX = Math.floor((x + m) / COLLIDER_GRID_CELL);
+    const minCZ = Math.floor((z - m) / COLLIDER_GRID_CELL);
+    const maxCZ = Math.floor((z + m) / COLLIDER_GRID_CELL);
+    const out = [];
+    for (let cx = minCX; cx <= maxCX; cx++) {
+      for (let cz = minCZ; cz <= maxCZ; cz++) {
+        const arr = colliderGrid[cx + ',' + cz];
+        if (!arr) continue;
+        for (let i = 0; i < arr.length; i++) {
+          const c = arr[i];
+          if (c.__gv === token) continue;
+          c.__gv = token;
+          out.push(c);
+        }
+      }
+    }
+    return out;
+  }
+  window.rebuildColliderGrid = rebuildColliderGrid;
+  window.queryColliderGrid = queryColliderGrid;
   function addApartmentBuilding(cx, cz, floors, w, d, wallCol, accentCol, roofCol) {
     const fh = 4.4;
     const H = floors * fh;
