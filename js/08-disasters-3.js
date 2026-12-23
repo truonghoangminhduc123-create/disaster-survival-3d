@@ -211,9 +211,14 @@
 
   function evaluateShelterIntegrity(sp, bot) {
     let totalRatio = 0, roofCount = 0, onFireCount = 0;
-    for (let i = 0; i < destructibles.length; i++) {
-      const d = destructibles[i];
-      if (d.fallen) continue;
+    // Shelter scoring only depends on nearby roof pieces. Use the map grid
+    // rather than rescanning every destructible for every bot and shelter.
+    const roofCandidates = window.queryColliderGrid
+      ? window.queryColliderGrid(sp.x, sp.z, 11)
+      : destructibles;
+    for (let i = 0; i < roofCandidates.length; i++) {
+      const d = roofCandidates[i].destructibleRef || (roofCandidates === destructibles ? roofCandidates[i] : null);
+      if (!d || d.fallen) continue;
       if (Math.abs(d.mesh.position.x - sp.x) < 10 && Math.abs(d.mesh.position.z - sp.z) < 10 && d.mesh.position.y > 3.0) {
         roofCount++;
         totalRatio += Math.max(0, (d.hp ?? 100) / Math.max(1, d.maxHp || 100));
@@ -485,9 +490,12 @@
         if (!isLobby && (d % 2 === 0)) {
           const twx = nx * ASTAR_CELL, twz = nz * ASTAR_CELL;
           if (currentDisaster && currentDisaster.id === 'fire') {
-            for (let fi = 0; fi < destructibles.length; fi++) {
-              const fb = destructibles[fi];
-              if (fb.onFire && !fb.fallen && Math.hypot(twx - fb.mesh.position.x, twz - fb.mesh.position.z) < 6.0) { threatPenalty += 3.5; break; }
+            const fireCandidates = window.queryColliderGrid
+              ? window.queryColliderGrid(twx, twz, 7)
+              : destructibles;
+            for (let fi = 0; fi < fireCandidates.length; fi++) {
+              const fb = fireCandidates[fi].destructibleRef || (fireCandidates === destructibles ? fireCandidates[fi] : null);
+              if (fb && fb.onFire && !fb.fallen && Math.hypot(twx - fb.mesh.position.x, twz - fb.mesh.position.z) < 6.0) { threatPenalty += 3.5; break; }
             }
           }
           if (currentDisaster && currentDisaster.id === 'tornado' && Math.hypot(twx - tornadoState.x, twz - tornadoState.z) < 16) threatPenalty += 5.0;
