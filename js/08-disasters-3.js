@@ -484,11 +484,9 @@
         let threatPenalty = 0;
         if (!isLobby && (d % 2 === 0)) {
           const twx = nx * ASTAR_CELL, twz = nz * ASTAR_CELL;
-          if (currentDisaster && currentDisaster.id === 'fire') {
-            for (let fi = 0; fi < destructibles.length; fi++) {
-              const fb = destructibles[fi];
-              if (fb.onFire && !fb.fallen && Math.hypot(twx - fb.mesh.position.x, twz - fb.mesh.position.z) < 6.0) { threatPenalty += 3.5; break; }
-            }
+          if (currentDisaster && currentDisaster.id === 'fire' &&
+              window.isFireThreatNearby && window.isFireThreatNearby(twx, twz, 6.0)) {
+            threatPenalty += 3.5;
           }
           if (currentDisaster && currentDisaster.id === 'tornado' && Math.hypot(twx - tornadoState.x, twz - tornadoState.z) < 16) threatPenalty += 5.0;
           if (currentDisaster && currentDisaster.id === 'blackhole' && Math.hypot(twx - bhState.x, twz - bhState.z) < 18) threatPenalty += 5.5;
