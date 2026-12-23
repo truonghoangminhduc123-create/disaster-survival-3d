@@ -1,3 +1,54 @@
+  // Spatial broadphase for disaster/block interactions. Intact blocks are indexed by
+  // their static collider; moving debris is queried from the per-frame fallen list.
+  let __disasterIndexFirst = null, __disasterIndexLast = null, __disasterIndexLength = -1;
+  let __disasterColliderToBlock = new WeakMap();
+  let __disasterUnindexedBlocks = [];
+  function forEachNearbyDestructible(x, z, radius, callback) {
+    const first = destructibles[0] || null;
+    const last = destructibles[destructibles.length - 1] || null;
+    if (first !== __disasterIndexFirst || last !== __disasterIndexLast || destructibles.length !== __disasterIndexLength) {
+      __disasterColliderToBlock = new WeakMap();
+      __disasterUnindexedBlocks = [];
+      for (let i = 0; i < destructibles.length; i++) {
+        const block = destructibles[i];
+        if (block.colliderRef && typeof block.colliderRef === 'object') __disasterColliderToBlock.set(block.colliderRef, block);
+        else __disasterUnindexedBlocks.push(block);
+      }
+      __disasterIndexFirst = first; __disasterIndexLast = last; __disasterIndexLength = destructibles.length;
+    }
+    const r2 = radius * radius;
+    const seen = new Set();
+    if (window.queryColliderGrid) {
+      const nearby = window.queryColliderGrid(x, z, radius + 2);
+      for (let i = 0; i < nearby.length; i++) {
+        const block = __disasterColliderToBlock.get(nearby[i]);
+        if (!block || seen.has(block)) continue;
+        seen.add(block);
+        const dx = block.mesh.position.x - x, dz = block.mesh.position.z - z;
+        if (dx * dx + dz * dz <= r2) callback(block);
+      }
+    } else {
+      for (let i = 0; i < destructibles.length; i++) {
+        const block = destructibles[i];
+        const dx = block.mesh.position.x - x, dz = block.mesh.position.z - z;
+        if (dx * dx + dz * dz <= r2) { seen.add(block); callback(block); }
+      }
+    }
+    for (let i = 0; i < __disasterUnindexedBlocks.length; i++) {
+      const block = __disasterUnindexedBlocks[i];
+      if (seen.has(block)) continue;
+      const dx = block.mesh.position.x - x, dz = block.mesh.position.z - z;
+      if (dx * dx + dz * dz <= r2) { seen.add(block); callback(block); }
+    }
+    const fallen = window.__fallenList;
+    if (fallen) for (let i = 0; i < fallen.length; i++) {
+      const block = fallen[i];
+      if (seen.has(block)) continue;
+      const dx = block.mesh.position.x - x, dz = block.mesh.position.z - z;
+      if (dx * dx + dz * dz <= r2) callback(block);
+    }
+  }
+
   function updateDisaster(dt) {
     if (!currentDisaster || phase !== 'active') return;
     const d = currentDisaster;
@@ -70,13 +121,13 @@
         }
       };
       pull(player, true); bots.forEach(b => pull(b, false));
-      destructibles.forEach(b => {
+      forEachNearbyDestructible(tornadoState.x, tornadoState.z, 14.5, b => {
         const bx = tornadoState.x - b.mesh.position.x, bz = tornadoState.z - b.mesh.position.z, dist = Math.hypot(bx, bz);
-        if (!b.fallen && dist < 14.5) {
+        if (!b.fallen) {
           b.fallen = true; if (b.colliderRef) b.colliderRef.disabled = true;
           b.vx = (bx / Math.max(0.5, dist)) * 12; b.vz = (bz / Math.max(0.5, dist)) * 12; b.vy = 13 + trueRandom() * 10;
           b.rx = 7; b.ry = 7;
-        } else if (b.fallen && dist < 12.0 && (b.airTime || 0) < 1.15 && b.mesh.position.y < 14) {
+        } else if (dist < 12.0 && (b.airTime || 0) < 1.15 && b.mesh.position.y < 14) {
           b.vx += (-bz / Math.max(0.8, dist)) * 14 * dt; b.vz += (bx / Math.max(0.8, dist)) * 14 * dt; b.vy += 12 * dt;
         }
       });
@@ -95,9 +146,9 @@
         }
       };
       suck(player, true); bots.forEach(b => suck(b, false));
-      destructibles.forEach(b => {
+      forEachNearbyDestructible(bhState.x, bhState.z, 16.0, b => {
         const bx = bhState.x - b.mesh.position.x, bz = bhState.z - b.mesh.position.z, dist = Math.hypot(bx, bz);
-        if (!b.fallen && dist < 16.0 && trueRandom() < dt * 1.5) {
+        if (!b.fallen && trueRandom() < dt * 1.5) {
           b.fallen = true; if (b.colliderRef) b.colliderRef.disabled = true;
           b.vx = (bx / Math.max(0.8, dist)) * 14; b.vz = (bz / Math.max(0.8, dist)) * 14; b.vy = 11; b.rx = 6; b.ry = 5;
         }
@@ -198,7 +249,7 @@
         else { u.x += (dx / m) * 10 * dt; u.z += (dz / m) * 10 * dt; }
         u.group.position.set(u.x, 22 + Math.sin(performance.now() * 0.004 + u.x) * 1.1, u.z);
         u.group.rotation.y += dt * 1.5;
-        destructibles.forEach(b => { if (!b.fallen && Math.hypot(b.mesh.position.x - u.x, b.mesh.position.z - u.z) < 5.5 && trueRandom() < dt * 2.5) damageBlock(b, 180, 0x065f46, { vx: (trueRandom()-0.5)*5, vy: 16, vz: (trueRandom()-0.5)*5 }); });
+        forEachNearbyDestructible(u.x, u.z, 5.5, b => { if (!b.fallen && trueRandom() < dt * 2.5) damageBlock(b, 180, 0x065f46, { vx: (trueRandom()-0.5)*5, vy: 16, vz: (trueRandom()-0.5)*5 }); });
         [player, ...bots].forEach(e => {
           if (!e.alive || e.inLobby) return;
           if (Math.hypot(e.x - u.x, e.z - u.z) < 4.6) {
@@ -214,9 +265,9 @@
       else { tornadoState.x += (dx / distT) * 7.2 * dt; tornadoState.z += (dz / distT) * 7.2 * dt; }
       tornadoGroup.position.set(tornadoState.x, 0, tornadoState.z);
       // Superstorm also tears apart structures near the vortex
-      destructibles.forEach(b => {
+      forEachNearbyDestructible(tornadoState.x, tornadoState.z, 16.0, b => {
         const bx = tornadoState.x - b.mesh.position.x, bz = tornadoState.z - b.mesh.position.z, dist = Math.hypot(bx, bz);
-        if (!b.fallen && dist < 16.0 && trueRandom() < dt * 1.8) {
+        if (!b.fallen && trueRandom() < dt * 1.8) {
           b.fallen = true; if (b.colliderRef) b.colliderRef.disabled = true;
           b.vx = (bx / Math.max(0.5, dist)) * 12; b.vz = (bz / Math.max(0.5, dist)) * 12; b.vy = 13 + trueRandom() * 10;
           b.rx = 7; b.ry = 7;
@@ -329,8 +380,8 @@
           }
         });
         // Smash destructible blocks in avalanche path
-        destructibles.forEach(db => {
-          if (!db.fallen && Math.hypot(db.mesh.position.x - ab.x, db.mesh.position.z - ab.z) < ab.size * 0.75 && db.mesh.position.y < ab.size + 4) {
+        forEachNearbyDestructible(ab.x, ab.z, ab.size * 0.75, db => {
+          if (!db.fallen && db.mesh.position.y < ab.size + 4) {
             damageBlock(db, 48 * dt, 0xe2e8f0, { vx: 12, vy: 5, vz: (trueRandom()-0.5)*5 });
           }
         });
