@@ -81,7 +81,7 @@
     frozenTime: 0, slipTime: 0, trollStun: 0, swingAnim: 0, visual: playerVisual
   };
 
-     const MAX_PLAYERS = 28;
+     const MAX_PLAYERS = 12; // Keep the original 11-AI-bot match size; lower AI/pathfinding pressure without touching maps or structures.
   const FIRST_NAMES = ['Alex','Maya','Liam','Chloe','Noah','Zoe','Kai','Mia','Jake','Emma','Leo','Ava','Max','Ruby','Sam','Luna','Ryan','Aria','Cole','Nora'];
   const TAGS = ['Pro','VIP','GG','Storm','Sky','Troll','99','EZ','2K','Gaming','Solo','Fast','Chill','King','Ace','Boss'];
   const PERSONALITIES = [

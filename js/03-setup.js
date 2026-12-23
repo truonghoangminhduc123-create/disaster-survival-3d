@@ -17,7 +17,7 @@
   const _RendererCtor = (typeof THREE.WebGPURenderer === 'function') ? THREE.WebGPURenderer : THREE.WebGLRenderer;
   const renderer = new _RendererCtor({ antialias: true, powerPreference: 'high-performance' });
   // Preserve native sharpness; cap only extreme DPR values to avoid pathological overdraw.
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, IS_MOBILE ? 1.5 : 2));
   renderer.setSize(window.innerWidth, window.innerHeight);
   renderer.outputEncoding = THREE.sRGBEncoding;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;

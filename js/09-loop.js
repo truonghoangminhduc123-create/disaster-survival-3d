@@ -16,8 +16,8 @@
 
   function animate(now) {
     rafId = requestAnimationFrame(animate);
-    // Mobile: cap render+logic to ~30fps to ease CPU/GPU (do not reset lastTime on skip, else frames never render)
-    if (IS_MOBILE && now - lastTime < 28) return;
+    // Keep mobile gameplay responsive at up to 60 FPS; the mobile DPR cap in setup controls GPU cost instead of hard-capping the whole game at 30 FPS.
+    if (IS_MOBILE && now - lastTime < 16.67) return;
     const dt = Math.min(0.05, (now - lastTime) / 1000);
     lastTime = now; const tSec = now * 0.001;
 
