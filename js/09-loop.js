@@ -92,16 +92,21 @@
       for (let bi = 0; bi < debrisGridUsed.length; bi++) debrisGridUsed[bi].length = 0;
       debrisGridUsed.length = 0;
 
-      for (let i = 0; i < cap; i++) {
+      for (let i = 0; i < fallenList.length; i++) {
         const d = fallenList[i];
+        d.__debrisOrder = i;
         const gx = Math.max(0, Math.min(DEBRIS_GRID_DIM - 1, Math.floor((d.currX + DEBRIS_GRID_HALF) / DEBRIS_GRID_SIZE)));
         const gz = Math.max(0, Math.min(DEBRIS_GRID_DIM - 1, Math.floor((d.currZ + DEBRIS_GRID_HALF) / DEBRIS_GRID_SIZE)));
         d.__debrisGX = gx;
         d.__debrisGZ = gz;
         const bucket = debrisGrid[gz * DEBRIS_GRID_DIM + gx];
         if (bucket.length === 0) debrisGridUsed.push(bucket);
-        bucket.push(i);
+        bucket.push(d);
       }
+      window.__fallenSpatialGrid = debrisGrid;
+      window.__fallenSpatialGridDim = DEBRIS_GRID_DIM;
+      window.__fallenSpatialGridSize = DEBRIS_GRID_SIZE;
+      window.__fallenSpatialGridHalf = DEBRIS_GRID_HALF;
 
       for (let i = 0; i < cap; i++) {
         const a = fallenList[i];
@@ -115,9 +120,8 @@
             if (gx < 0 || gx >= DEBRIS_GRID_DIM) continue;
             const bucket = debrisGrid[gz * DEBRIS_GRID_DIM + gx];
             for (let k = 0; k < bucket.length; k++) {
-              const j = bucket[k];
-              if (j <= i) continue;
-              const b = fallenList[j];
+              const b = bucket[k];
+              if (b.__debrisOrder <= i || b.__debrisOrder >= cap) continue;
               const bRad = Math.min(3.5, Math.max(b.w || 1, b.d || 1) * 0.42);
               const bHh = (b.h || 1) * 0.5;
               const dx = b.currX - a.currX, dz = b.currZ - a.currZ;
@@ -164,6 +168,23 @@
         d.prevRz + (d.currRz - d.prevRz) * physAlpha
       );
     }
+
+    // Refresh the broadphase at render positions for accurate entity-vs-debris OBB queries.
+    for (let bi = 0; bi < debrisGridUsed.length; bi++) debrisGridUsed[bi].length = 0;
+    debrisGridUsed.length = 0;
+    for (let i = 0; i < fallenList.length; i++) {
+      const d = fallenList[i];
+      const px = d.mesh.position.x, pz = d.mesh.position.z;
+      const gx = Math.max(0, Math.min(DEBRIS_GRID_DIM - 1, Math.floor((px + DEBRIS_GRID_HALF) / DEBRIS_GRID_SIZE)));
+      const gz = Math.max(0, Math.min(DEBRIS_GRID_DIM - 1, Math.floor((pz + DEBRIS_GRID_HALF) / DEBRIS_GRID_SIZE)));
+      const bucket = debrisGrid[gz * DEBRIS_GRID_DIM + gx];
+      if (bucket.length === 0) debrisGridUsed.push(bucket);
+      bucket.push(d);
+    }
+    window.__fallenSpatialGrid = debrisGrid;
+    window.__fallenSpatialGridDim = DEBRIS_GRID_DIM;
+    window.__fallenSpatialGridSize = DEBRIS_GRID_SIZE;
+    window.__fallenSpatialGridHalf = DEBRIS_GRID_HALF;
 
     if (rainSystem.visible) {
       const rArr = rainGeo.attributes.position.array;
