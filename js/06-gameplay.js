@@ -77,7 +77,7 @@
     frozenTime: 0, slipTime: 0, trollStun: 0, swingAnim: 0, visual: playerVisual
   };
 
-  const MAX_PLAYERS = 20;
+     const MAX_PLAYERS = 28;
   const FIRST_NAMES = ['Alex','Maya','Liam','Chloe','Noah','Zoe','Kai','Mia','Jake','Emma','Leo','Ava','Max','Ruby','Sam','Luna','Ryan','Aria','Cole','Nora'];
   const TAGS = ['Pro','VIP','GG','Storm','Sky','Troll','99','EZ','2K','Gaming','Solo','Fast','Chill','King','Ace','Boss'];
   const PERSONALITIES = [
@@ -102,10 +102,10 @@
   function randomBotName() {
     const used = new Set(bots.map(b => b.name));
     for (let k = 0; k < 20; k++) {
-      const name = FIRST_NAMES[Math.floor(Math.random() * FIRST_NAMES.length)] + ' ' + TAGS[Math.floor(Math.random() * TAGS.length)];
+      const name = FIRST_NAMES[Math.floor(trueRandom() * FIRST_NAMES.length)] + ' ' + TAGS[Math.floor(trueRandom() * TAGS.length)];
       if (!used.has(name)) return name;
     }
-    return 'Player_' + Math.floor(100 + Math.random() * 899);
+    return 'Player_' + Math.floor(100 + trueRandom() * 899);
   }
 
   function saveBotMemory(b) {
@@ -132,10 +132,10 @@
   function spawnOneBot(forceInLobby = false, announce = false) {
     if (bots.length >= MAX_PLAYERS - 1) return null;
     const name = randomBotName();
-    const pal = botPalettes[Math.floor(Math.random() * botPalettes.length)];
-    const pers = PERSONALITIES[Math.floor(Math.random() * PERSONALITIES.length)];
+    const pal = botPalettes[Math.floor(trueRandom() * botPalettes.length)];
+    const pers = PERSONALITIES[Math.floor(trueRandom() * PERSONALITIES.length)];
     const skinTones = [0xfad3b0, 0xf1c27d, 0xe0ac69, 0xc68642, 0x8d5524, 0xffe0bd];
-    const skinCol = skinTones[Math.floor(Math.random() * skinTones.length)];
+    const skinCol = skinTones[Math.floor(trueRandom() * skinTones.length)];
     const vis = createCharacter(pal[0], pal[1], skinCol, false);
 
     const labelEl = document.createElement('div');
@@ -145,26 +145,26 @@
     labelEl.appendChild(nameEl);
     botLabelsEl.appendChild(labelEl);
 
-    const ang = Math.random() * Math.PI * 2;
-    const rad = 8 + Math.random() * 24;
+    const ang = trueRandom() * Math.PI * 2;
+    const rad = 8 + trueRandom() * 24;
     const inLobby = forceInLobby || phase !== 'intermission';
     const bot = {
       name,
       personality: pers,
-      x: inLobby ? LOBBY_X + (Math.random() - 0.5) * 16 : Math.cos(ang) * rad,
+      x: inLobby ? LOBBY_X + (trueRandom() - 0.5) * 16 : Math.cos(ang) * rad,
       y: inLobby ? LOBBY_Y + 0.6 : 1.5,
-      z: inLobby ? LOBBY_Z + (Math.random() - 0.5) * 12 : Math.sin(ang) * rad,
+      z: inLobby ? LOBBY_Z + (trueRandom() - 0.5) * 12 : Math.sin(ang) * rad,
       vx: 0, vy: 0, vz: 0, yaw: ang,
       grounded: false, prevVy: 0, fallPeakVy: 0,
       hp: 100, maxHp: 100, stamina: 100,
       alive: true, inLobby,
-      walkPhase: Math.random() * 6,
+      walkPhase: trueRandom() * 6,
       targetX: 0, targetZ: 0,
-      routeIdx: 0, routePick: Math.floor(Math.random() * 3),
-      thinkTimer: Math.random() * 0.6,
+      routeIdx: 0, routePick: Math.floor(trueRandom() * 3),
+      thinkTimer: trueRandom() * 0.6,
       hurtCooldown: 0, frozenTime: 0, slipTime: 0, trollStun: 0,
       shieldTime: 0, speedTime: 0,
-      toolCooldown: 2 + Math.random() * 5,
+      toolCooldown: 2 + trueRandom() * 5,
       pushCooldown: 0,
       mood: 'happy',
       playerTrust: 0, grudge: 0,
@@ -173,11 +173,11 @@
       visual: vis, labelEl, nameEl,
       shirtColor: pal[0],
       targetTurn: 0,
-      spreadAngle: Math.random() * Math.PI * 2,
-      spreadDist: 3.5 + Math.random() * 8.5,
-      shelterPref: Math.floor(Math.random() * 16),
-      hopTimer: 2.5 + Math.random() * 5.5,
-      glanceTimer: 1.8 + Math.random() * 4.5,
+      spreadAngle: trueRandom() * Math.PI * 2,
+      spreadDist: 3.5 + trueRandom() * 8.5,
+      shelterPref: Math.floor(trueRandom() * 16),
+      hopTimer: 2.5 + trueRandom() * 5.5,
+      glanceTimer: 1.8 + trueRandom() * 4.5,
       glanceYaw: 0,
       lastRecPlan: null,
       toolsLeft: { bat: 1, bomb: 1, freeze: 1, magnet: 1, banana: 1 },
@@ -198,7 +198,7 @@
 
   function removeOneBot(announce = true) {
     if (bots.length <= 5) return;
-    const idx = Math.floor(Math.random() * bots.length);
+    const idx = Math.floor(trueRandom() * bots.length);
     const b = bots.splice(idx, 1)[0];
     saveBotMemory(b);
     scene.remove(b.visual.group);
@@ -207,12 +207,12 @@
   }
 
   function initBots() {
-    const targetCount = Math.max(8, Math.min(MAX_PLAYERS - 1, bots.length || (9 + Math.floor(Math.random() * 6))));
+    const targetCount = Math.max(12, Math.min(MAX_PLAYERS - 1, bots.length || (14 + Math.floor(trueRandom() * 6))));
     // Keep existing bots alive/memorable & drop them into the new round arena!
     bots.forEach((b, i) => {
       saveBotMemory(b);
       const ang = (i / Math.max(1, targetCount)) * Math.PI * 2;
-      const rad = 10 + Math.random() * 18;
+      const rad = 10 + trueRandom() * 18;
       b.x = Math.cos(ang) * rad; b.y = 2.0; b.z = Math.sin(ang) * rad;
       b.vx = b.vy = b.vz = 0; b.prevVy = 0; b.fallPeakVy = 0;
       b.hp = 100; b.stamina = 100; b.alive = true; b.inLobby = false;
@@ -224,7 +224,7 @@
     while (bots.length < targetCount) spawnOneBot(false, false);
   }
   initBots();
-  buildMap(MAP_KEYS[Math.floor(Math.random() * MAP_KEYS.length)]);
+  buildMap(MAP_KEYS[Math.floor(trueRandom() * MAP_KEYS.length)]);
 
   function freezeCharacter(ent, dur = 4.0) {
     if (!ent.alive) return;
@@ -247,8 +247,8 @@
     coinsList.length = 0;
     // Scatter 18 gleaming spinning Gold Coins across every map (streets, plazas, rooftops, halls!)
     for (let i = 0; i < 18; i++) {
-      const ang = (i / 18) * Math.PI * 2 + Math.random() * 0.25;
-      const rad = 10 + Math.random() * 58;
+      const ang = (i / 18) * Math.PI * 2 + trueRandom() * 0.25;
+      const rad = 10 + trueRandom() * 58;
       const cx = Math.cos(ang) * rad;
       const cz = Math.sin(ang) * rad;
       const cy = 1.35;
@@ -260,7 +260,7 @@
       coinMesh.position.set(cx, cy, cz);
       coinMesh.castShadow = true;
       scene.add(coinMesh);
-      coinsList.push({ mesh: coinMesh, x: cx, y: cy, z: cz, age: Math.random() * 6 });
+      coinsList.push({ mesh: coinMesh, x: cx, y: cy, z: cz, age: trueRandom() * 6 });
     }
     // Also spawn 4 extra glowing Health Medkits around the map!
     for (let i = 0; i < 4; i++) {
@@ -271,10 +271,10 @@
   function spawnPickup() {
     if (pickups.length >= 5 || !pickupSpots.length) return;
     const types = ['medkit', 'shield', 'speed'];
-    const type = types[Math.floor(Math.random() * types.length)];
+    const type = types[Math.floor(trueRandom() * types.length)];
     const color = type === 'medkit' ? 0x22c55e : type === 'shield' ? 0xfacc15 : 0x06b6d4;
     const mesh = new THREE.Mesh(new THREE.OctahedronGeometry(0.75, 0), new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.45 }));
-    const [x, y, z] = pickupSpots[Math.floor(Math.random() * pickupSpots.length)];
+    const [x, y, z] = pickupSpots[Math.floor(trueRandom() * pickupSpots.length)];
     mesh.position.set(x, y, z); scene.add(mesh);
     pickups.push({ type, x, y, z, mesh, age: 0 });
   }
@@ -317,9 +317,9 @@
   const rainGeo = new THREE.BufferGeometry();
   const rainPositions = new Float32Array(rainCount * 3);
   for (let i = 0; i < rainCount; i++) {
-    rainPositions[i * 3] = (Math.random() - 0.5) * 140;
-    rainPositions[i * 3 + 1] = Math.random() * 50;
-    rainPositions[i * 3 + 2] = (Math.random() - 0.5) * 140;
+    rainPositions[i * 3] = (trueRandom() - 0.5) * 140;
+    rainPositions[i * 3 + 1] = trueRandom() * 50;
+    rainPositions[i * 3 + 2] = (trueRandom() - 0.5) * 140;
   }
   rainGeo.setAttribute('position', new THREE.BufferAttribute(rainPositions, 3));
   const rainMat = new THREE.PointsMaterial({ color: 0x93c5fd, size: 0.38, transparent: true, opacity: 0.85 });
@@ -332,7 +332,7 @@
     const mat = new THREE.MeshBasicMaterial({ color });
     for (let i = 0; i < burstCount; i++) {
       const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); scene.add(m);
-      particles.push({ mesh: m, vx: (Math.random() - 0.5) * speed * 2, vy: Math.random() * speed + 2, vz: (Math.random() - 0.5) * speed * 2, life: 0.45 + Math.random() * 0.55 });
+      particles.push({ mesh: m, vx: (trueRandom() - 0.5) * speed * 2, vy: trueRandom() * speed + 2, vz: (trueRandom() - 0.5) * speed * 2, life: 0.45 + trueRandom() * 0.55 });
     }
   }
 
@@ -541,7 +541,7 @@
     } else if (ent.hp <= 0) {
       ent.alive = false; ent.inLobby = true;
       spawnBurst(ent.x, ent.y + 1.2, ent.z, 0xef4444, 14, 7, 0.32);
-      ent.x = LOBBY_X + (Math.random() - 0.5) * 14; ent.y = LOBBY_Y + 0.6; ent.z = LOBBY_Z + (Math.random() - 0.5) * 10;
+      ent.x = LOBBY_X + (trueRandom() - 0.5) * 14; ent.y = LOBBY_Y + 0.6; ent.z = LOBBY_Z + (trueRandom() - 0.5) * 10;
       ent.vx = ent.vy = ent.vz = 0; ent.hp = 100;
       pushFeed(`💀 ${ent.name} was eliminated!`, 'text-rose-300');
     }
