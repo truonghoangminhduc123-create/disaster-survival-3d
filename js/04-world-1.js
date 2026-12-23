@@ -17,7 +17,19 @@
   let supportCheckTimer = 0;
 
   function clearWorld() {
+    // Dispose per-map materials before detaching the scene graph. Geometry cache
+    // is released separately after every child has been removed.
+    const disposedMaterials = new Set();
+    worldGroup.traverse(obj => {
+      if (!obj.isMesh || !obj.material) return;
+      const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+      for (let i = 0; i < mats.length; i++) {
+        const mat = mats[i];
+        if (mat && !disposedMaterials.has(mat)) { disposedMaterials.add(mat); mat.dispose(); }
+      }
+    });
     while (worldGroup.children.length > 0) worldGroup.remove(worldGroup.children[0]);
+    if (window.clearWorldGeometryCache) window.clearWorldGeometryCache();
     colliders = []; shelters = []; destructibles = [];
     shelterPoints = []; highRoutes = []; pickupSpots = [];
     doors = []; elevators = []; quarantineZones = [];
