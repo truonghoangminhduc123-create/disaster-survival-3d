@@ -5,6 +5,8 @@
 
   function animate(now) {
     rafId = requestAnimationFrame(animate);
+    // Mobile: cap render+logic to ~30fps to ease CPU/GPU
+    if (IS_MOBILE && now - lastTime < 28) { lastTime = now; return; }
     const dt = Math.min(0.05, (now - lastTime) / 1000);
     lastTime = now; const tSec = now * 0.001;
 
