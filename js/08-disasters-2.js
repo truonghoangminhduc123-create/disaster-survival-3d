@@ -360,10 +360,14 @@
         }
       });
       // Sandstorm slowly chips exposed structures
-      const intactSand = destructibles.filter(b => !b.fallen);
-      if (intactSand.length > 0 && trueRandom() < 0.45) {
-        const sb = intactSand[Math.floor(trueRandom() * intactSand.length)];
-        damageBlock(sb, 18 * dt, 0x92400e, { vx: 4, vy: 2, vz: 0 });
+      if (destructibles.length > 0 && trueRandom() < 0.45) {
+        for (let attempt = 0; attempt < 12; attempt++) {
+          const sb = destructibles[Math.floor(trueRandom() * destructibles.length)];
+          if (sb && !sb.fallen) {
+            damageBlock(sb, 18 * dt, 0x92400e, { vx: 4, vy: 2, vz: 0 });
+            break;
+          }
+        }
       }
     } else if (d.id === 'sinkhole') {
       disasterSpawnTimer -= dt;
