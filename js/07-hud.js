@@ -295,12 +295,23 @@
     pushFeed(`💀 Eliminated: ${lastCause}`, 'text-rose-300');
   }
 
-  function deployNewRound() {
+  // buildMap() already prepared the first arena before the title screen appeared.
+  // Reuse it on the first Play click instead of synchronously rebuilding the whole map.
+  let prebuiltMapReady = true;
+
+  function deployNewRound(reusePrebuiltMap = false) {
     hideWinnersOverlay();
-    // ALWAYS pick a DIFFERENT random map every single round!
-    const otherMaps = MAP_KEYS.filter(k => k !== currentMapKey);
-    const nextMap = otherMaps[Math.floor(trueRandom() * otherMaps.length)];
-    buildMap(nextMap);
+    const usePrebuiltMap = reusePrebuiltMap && prebuiltMapReady;
+    let nextMap;
+    if (usePrebuiltMap) {
+      nextMap = currentMapKey;
+      prebuiltMapReady = false;
+    } else {
+      // Every subsequent round still picks a different random map.
+      const otherMaps = MAP_KEYS.filter(k => k !== currentMapKey);
+      nextMap = otherMaps[Math.floor(trueRandom() * otherMaps.length)];
+      buildMap(nextMap);
+    }
     document.querySelectorAll('.js-map-badge').forEach(el => el.textContent = `${MAPS[nextMap].icon} ${MAPS[nextMap].name}`);
 
     clearDisasterEntities();
@@ -348,7 +359,7 @@
     setCameraMode(cameraMode);
     selectTool(0);
     resetToolCharges();
-    deployNewRound();
+    deployNewRound(true);
     updateHUD();
   }
 
