@@ -327,7 +327,7 @@
     currentDisaster = null;
     phase = 'intermission';
     phaseTimer = 4.5;
-    showToast(`${MAPS[nextMap].icon} Round ${roundNum}: ${MAPS[nextMap].name}!`, 'text-emerald-200');
+    showToast(`${MAPS[nextMap].icon} Round ${roundNum}: ${MAPS[nextMap].name}!`, 'text-sky-200');
   }
 
   function startGame() {
@@ -456,11 +456,12 @@
     }
   }
 
+  const _envTmpColor = new THREE.Color();
   function applyEnv(env, lerp = 0.04) {
-    scene.background.lerp(new THREE.Color(env.skyColor), lerp);
-    scene.fog.color.lerp(new THREE.Color(env.fogColor), lerp);
+    _envTmpColor.setHex(env.skyColor); scene.background.lerp(_envTmpColor, lerp);
+    _envTmpColor.setHex(env.fogColor); scene.fog.color.lerp(_envTmpColor, lerp);
     scene.fog.density += (env.fogDensity - scene.fog.density) * lerp;
-    sunLight.color.lerp(new THREE.Color(env.sunColor), lerp);
+    _envTmpColor.setHex(env.sunColor); sunLight.color.lerp(_envTmpColor, lerp);
     sunLight.intensity += (env.sunIntensity - sunLight.intensity) * lerp;
   }
 
@@ -486,4 +487,3 @@
     lightningBolts.forEach(l => scene.remove(l.mesh)); lightningBolts.length = 0;
     lightningTelegraphs.forEach(t => scene.remove(t.ring)); lightningTelegraphs.length = 0;
   }
-
