@@ -1,0 +1,46 @@
+name: PlayCanvas migration checks
+
+on:
+  push:
+    branches: [playcanvas-migration]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  syntax-and-smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check JavaScript syntax
+        shell: bash
+        run: |
+          set -euo pipefail
+          find js playcanvas -type f -name '*.js' -print0 | while IFS= read -r -d '' file; do
+            echo "Checking $file"
+            node --check "$file"
+          done
+      - name: Verify PlayCanvas preview wiring
+        shell: bash
+        run: |
+          set -euo pipefail
+          grep -q 'type="module" src="./main.js"' playcanvas/index.html
+          grep -q 'playcanvas@2.25.0/build/playcanvas.mjs' playcanvas/main.js
+          grep -q 'DEVICETYPE_WEBGL2' playcanvas/main.js
+          echo "PlayCanvas preview entry point and WebGL2 fallback are present."
+      - name: Report production migration boundary
+        shell: bash
+        run: |
+          if grep -q 'three.js/r128/three.min.js' index.html || grep -q 'three.min.js' index.html; then
+            echo "::warning::Production index.html still loads Three.js. This workflow validates the isolated PlayCanvas preview only; it does NOT certify a full gameplay migration."
+          else
+            echo "Production entry point no longer references the legacy Three.js CDN."
+          fi
