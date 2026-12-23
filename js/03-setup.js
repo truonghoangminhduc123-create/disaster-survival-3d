@@ -57,13 +57,13 @@
     const cg = new THREE.Group();
     const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.95, flatShading: true });
     for (let p = 0; p < 4; p++) {
-      const m = new THREE.Mesh(new THREE.BoxGeometry(6 + Math.random() * 6, 2.5 + Math.random() * 2, 4 + Math.random() * 4), mat);
-      m.position.set((p - 1.5) * 4, Math.random() * 1.2, (Math.random() - 0.5) * 2.5);
+      const m = new THREE.Mesh(new THREE.BoxGeometry(6 + trueRandom() * 6, 2.5 + trueRandom() * 2, 4 + trueRandom() * 4), mat);
+      m.position.set((p - 1.5) * 4, trueRandom() * 1.2, (trueRandom() - 0.5) * 2.5);
       cg.add(m);
     }
-    const ang = Math.random() * Math.PI * 2, rad = 35 + Math.random() * 125;
-    cg.position.set(Math.cos(ang) * rad, 52 + Math.random() * 18, Math.sin(ang) * rad);
-    cg.userData = { speed: 2.0 + Math.random() * 2.5, mat };
+    const ang = trueRandom() * Math.PI * 2, rad = 35 + trueRandom() * 125;
+    cg.position.set(Math.cos(ang) * rad, 52 + trueRandom() * 18, Math.sin(ang) * rad);
+    cg.userData = { speed: 2.0 + trueRandom() * 2.5, mat };
     cloudGroup.add(cg); clouds.push(cg);
   }
 
