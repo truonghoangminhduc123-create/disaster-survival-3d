@@ -22,7 +22,7 @@
     return { entity: best, dist: bestD };
   }
 
-  function buildRecursiveNode(nodeId, title, score, meta, children = [], depth = 0, maxDepth = 6) {
+  function buildRecursiveNode(nodeId, title, score, meta, children = [], depth = 0, maxDepth = 7) {
     const out = { id: nodeId, title, score: Math.round(score), meta, depth, chosen: false, children: [] };
     if (depth < maxDepth && children.length > 0) {
       out.children = children.map(c => buildRecursiveNode(c.id, c.title, c.score, c.meta, c.children || [], depth + 1, maxDepth));
@@ -88,7 +88,7 @@
           children: [
             {
               id: 'climb',
-              title: '2.1 Live Recursive Lookahead (Depth 6)',
+              title: '2.1 Live Recursive Lookahead (Depth 7)',
               score: b.lastRecPlan ? Math.max(10, Math.min(100, b.lastRecPlan.bestScore + 50)) : (p.id === 'parkour' ? 90 : 58),
               meta: b.lastRecPlan
                 ? `Nodes: ${b.lastRecPlan.nodes} • Best: ${b.lastRecPlan.reason} (${b.lastRecPlan.bestScore}) • ${b.lastRecPlan.top3.map(t => `${t.reason}:${t.score}`).join(' | ')}`
@@ -133,7 +133,7 @@
               id: 'troll_pick',
               title: '4.1 Situational Tool Selection',
               score: b.toolCooldown <= 0.1 ? 85 : 22,
-              meta: 'Bat / Bomb / Banana only',
+              meta: 'Bat / Bomb / Freeze / Magnet / Banana',
               children: [
                 { id: 'leaf_bat', title: '→ Push Bat Melee (< 5m)', score: (near.entity && near.dist < 5) ? 92 : 20, meta: 'Knockback along facing vector' },
                 { id: 'leaf_bomb', title: '→ Bounce Bomb Mid-Range', score: (near.entity && near.dist >= 5 && near.dist < 18) ? 84 : 26, meta: 'Destroys voxels & launches' },
@@ -142,7 +142,7 @@
             }
           ]
         }
-      ], 0, 6);
+      ], 0, 7);
     root.chosen = true;
     return root;
   }
@@ -461,8 +461,8 @@
     document.querySelectorAll('.js-btn-mute').forEach(b => b.textContent = m ? '🔇' : '🔊');
   }));
   function togglePause() {
-    if (gameState === 'playing') { gameState = 'paused'; elPause.classList.remove('hidden'); }
-    else if (gameState === 'paused') { gameState = 'playing'; elPause.classList.add('hidden'); lastTime = performance.now(); }
+    if (gameState === 'playing') { gameState = 'paused'; elPause.classList.add('hidden'); }
+    else if (gameState === 'paused') { gameState = 'playing'; elPause.classList.remove('hidden'); lastTime = performance.now(); }
   }
   document.querySelectorAll('.js-btn-pause').forEach(btn => bindInstantTap(btn, togglePause));
   bindInstantTap(document.getElementById('btn-resume'), togglePause);
