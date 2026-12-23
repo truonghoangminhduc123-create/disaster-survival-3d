@@ -1,5 +1,7 @@
   // Spatial broadphase for disaster/block interactions. Intact blocks are indexed by
   // their static collider; moving debris is queried from the per-frame fallen list.
+  const activeFireBlocks = [];
+  const activeFireBlockSet = new WeakSet();
   let __disasterIndexFirst = null, __disasterIndexLast = null, __disasterIndexLength = -1;
   let __disasterColliderToBlock = new WeakMap();
   let __disasterUnindexedBlocks = [];
@@ -324,10 +326,10 @@
       if (player.alive && !player.inLobby && !isUnderShelter(player.x, player.y, player.z)) damageEntity(player, 5.5, true, d.cause);
       bots.forEach(b => { if (b.alive && !isUnderShelter(b.x, b.y, b.z)) damageEntity(b, 4.8, false); });
       // Balanced acid corrosion: exposed roofs slowly turn green & thin over ~18-30s instead of evaporating instantly!
-      const intactAcid = destructibles.filter(b => !b.fallen);
-      if (intactAcid.length > 0 && trueRandom() < 0.72) {
-        for (let i = 0; i < Math.min(4, intactAcid.length); i++) {
-          const b = intactAcid[Math.floor(trueRandom() * intactAcid.length)];
+      if (destructibles.length > 0 && trueRandom() < 0.72) {
+        for (let i = 0; i < 4; i++) {
+          const b = destructibles[Math.floor(trueRandom() * destructibles.length)];
+          if (!b || b.fallen) continue;
           const bx = b.mesh.position.x, by = b.mesh.position.y + b.h / 2, bz = b.mesh.position.z;
           if (!isUnderShelter(bx, by + 0.5, bz)) {
             damageBlock(b, 26 * dt, 0x4d7c0f, { vx: (trueRandom()-0.5)*2.5, vy: -1.2, vz: (trueRandom()-0.5)*2.5 });
@@ -429,13 +431,27 @@
       }
     } else if (d.id === 'fire') {
       // Spreading wildfire ignites structures across the map and burns nearby entities!
-      const intactFire = destructibles.filter(b => !b.fallen);
-      if (intactFire.length > 0 && trueRandom() < dt * 5.0) {
-        const target = intactFire[Math.floor(trueRandom() * intactFire.length)];
-        target.onFire = true;
+      // Keep a compact active-fire list. The previous implementation allocated and
+      // scanned a fresh copy of every intact block on every rendered frame.
+      if (destructibles.length && trueRandom() < dt * 5.0) {
+        for (let attempt = 0; attempt < 12; attempt++) {
+          const target = destructibles[Math.floor(trueRandom() * destructibles.length)];
+          if (target && !target.fallen && !target.onFire) {
+            target.onFire = true;
+            if (!activeFireBlockSet.has(target)) {
+              activeFireBlockSet.add(target);
+              activeFireBlocks.push(target);
+            }
+            break;
+          }
+        }
       }
-      intactFire.forEach(b => {
-        if (!b.onFire) return;
+      for (let fi = activeFireBlocks.length - 1; fi >= 0; fi--) {
+        const b = activeFireBlocks[fi];
+        if (!b.mesh || !b.mesh.parent || b.fallen) {
+          activeFireBlocks.splice(fi, 1);
+          continue;
+        }
         damageBlock(b, 14 * dt, 0xea580c, { vx: (trueRandom()-0.5)*4, vy: 4, vz: (trueRandom()-0.5)*4 });
         if (trueRandom() < dt * 2.5) {
           spawnBurst(b.mesh.position.x, b.mesh.position.y + b.h * 0.4, b.mesh.position.z, 0xf97316, 1, 2.5, 0.35);
@@ -444,12 +460,13 @@
         if (player.alive && !player.inLobby && Math.hypot(player.x - bx, player.z - bz) < 4.5 && Math.abs(player.y - b.mesh.position.y) < 3.6) {
           damageEntity(player, 7.5, true, d.cause);
         }
-        bots.forEach(bot => {
+        for (let bi = 0; bi < bots.length; bi++) {
+          const bot = bots[bi];
           if (bot.alive && !bot.inLobby && Math.hypot(bot.x - bx, bot.z - bz) < 4.5 && Math.abs(bot.y - b.mesh.position.y) < 3.6) {
             damageEntity(bot, 6.5, false);
           }
-        });
-      });
+        }
+      }
     } else if (d.id === 'flashflood') {
       // Rapid rising floodwaters across the entire island!
       targetWaterLevel = 10.6;
@@ -463,10 +480,14 @@
         }
       });
       // Erode lower submerged structures gently
-      const subBlocks = destructibles.filter(b => !b.fallen && b.mesh.position.y < waterLevel);
-      if (subBlocks.length > 0 && trueRandom() < 0.4) {
-        const sb = subBlocks[Math.floor(trueRandom() * subBlocks.length)];
-        damageBlock(sb, 16 * dt, 0x1e3a8a, { vx: (trueRandom()-0.5)*3, vy: 1.5, vz: (trueRandom()-0.5)*3 });
+      if (destructibles.length > 0 && trueRandom() < 0.4) {
+        for (let attempt = 0; attempt < 12; attempt++) {
+          const sb = destructibles[Math.floor(trueRandom() * destructibles.length)];
+          if (sb && !sb.fallen && sb.mesh.position.y < waterLevel) {
+            damageBlock(sb, 16 * dt, 0x1e3a8a, { vx: (trueRandom()-0.5)*3, vy: 1.5, vz: (trueRandom()-0.5)*3 });
+            break;
+          }
+        }
       }
     } else if (d.id === 'deadlyvirus') {
       // Contagious Roblox NDS-style Deadly Virus: starts on 1 random entity, spreads when close!
@@ -502,11 +523,13 @@
       if (player.alive && !player.inLobby && !isUnderShelter(player.x, player.y, player.z)) { player.x += 3.6 * dt; damageEntity(player, 11.0, true, d.cause); }
       bots.forEach(b => { if (b.alive && !isUnderShelter(b.x, b.y, b.z)) { b.x += 3.4 * dt; damageEntity(b, 7.5, false); } });
       // Blizzard chips exposed structures
-      const intactBlizz = destructibles.filter(b => !b.fallen);
-      if (intactBlizz.length > 0 && trueRandom() < 0.35) {
-        const bb = intactBlizz[Math.floor(trueRandom() * intactBlizz.length)];
-        if (!isUnderShelter(bb.mesh.position.x, bb.mesh.position.y + 1, bb.mesh.position.z)) {
-          damageBlock(bb, 12 * dt, 0xe2e8f0, { vx: (trueRandom()-0.5)*3, vy: 1.5, vz: (trueRandom()-0.5)*3 });
+      if (destructibles.length > 0 && trueRandom() < 0.35) {
+        for (let attempt = 0; attempt < 12; attempt++) {
+          const bb = destructibles[Math.floor(trueRandom() * destructibles.length)];
+          if (bb && !bb.fallen && !isUnderShelter(bb.mesh.position.x, bb.mesh.position.y + 1, bb.mesh.position.z)) {
+            damageBlock(bb, 12 * dt, 0xe2e8f0, { vx: (trueRandom()-0.5)*3, vy: 1.5, vz: (trueRandom()-0.5)*3 });
+            break;
+          }
         }
       }
     }
