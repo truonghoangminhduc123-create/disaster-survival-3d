@@ -72,18 +72,18 @@
         b.colliderRef.minY = b.mesh.position.y - hh;
         b.colliderRef.maxY = b.mesh.position.y + hh;
       }
-      if (Math.random() < 0.16) spawnBurst(b.mesh.position.x + (Math.random()-0.5)*b.w*0.5, b.mesh.position.y + b.h*0.3, b.mesh.position.z + (Math.random()-0.5)*b.d*0.5, 0x84cc16, 1, 2.0, 0.34);
+      if (trueRandom() < 0.16) spawnBurst(b.mesh.position.x + (trueRandom()-0.5)*b.w*0.5, b.mesh.position.y + b.h*0.3, b.mesh.position.z + (trueRandom()-0.5)*b.d*0.5, 0x84cc16, 1, 2.0, 0.34);
     }
     if (b.hp <= 0) {
       b.fallen = true;
       b.airTime = 0;
       if (b.colliderRef) b.colliderRef.disabled = true;
-      b.vx = launchVel ? launchVel.vx : (Math.random() - 0.5) * 6;
-      b.vy = launchVel ? launchVel.vy : (3 + Math.random() * 5);
-      b.vz = launchVel ? launchVel.vz : (Math.random() - 0.5) * 6;
-      b.rx = (Math.random() - 0.5) * 6;
-      b.ry = (Math.random() - 0.5) * 6;
-      b.rz = (Math.random() - 0.5) * 4;
+      b.vx = launchVel ? launchVel.vx : (trueRandom() - 0.5) * 6;
+      b.vy = launchVel ? launchVel.vy : (3 + trueRandom() * 5);
+      b.vz = launchVel ? launchVel.vz : (trueRandom() - 0.5) * 6;
+      b.rx = (trueRandom() - 0.5) * 6;
+      b.ry = (trueRandom() - 0.5) * 6;
+      b.rz = (trueRandom() - 0.5) * 4;
       spawnBurst(b.mesh.position.x, b.mesh.position.y, b.mesh.position.z, tintHex, 6, 5, 0.25);
     }
   }
