@@ -375,8 +375,9 @@
     if (!wasGrounded && ent.vy < (ent.fallPeakVy || 0)) ent.fallPeakVy = ent.vy;
 
     const prevX = ent.x; ent.x += ent.vx * dt;
-    for (let i = 0; i < colList.length; i++) {
-      const c = colList[i]; if (c.disabled) continue;
+    const _candX = (colList === colliders && window.queryColliderGrid) ? window.queryColliderGrid(ent.x, ent.z, 2.5) : colList;
+    for (let i = 0; i < _candX.length; i++) {
+      const c = _candX[i]; if (c.disabled) continue;
       if (ent.y + height > c.minY + 0.08 && ent.y + 0.25 < c.maxY &&
           ent.x + radius > c.minX && ent.x - radius < c.maxX &&
           ent.z + radius > c.minZ && ent.z - radius < c.maxZ) {
@@ -385,8 +386,9 @@
     }
 
     const prevZ = ent.z; ent.z += ent.vz * dt;
-    for (let i = 0; i < colList.length; i++) {
-      const c = colList[i]; if (c.disabled) continue;
+    const _candZ = (colList === colliders && window.queryColliderGrid) ? window.queryColliderGrid(ent.x, ent.z, 2.5) : colList;
+    for (let i = 0; i < _candZ.length; i++) {
+      const c = _candZ[i]; if (c.disabled) continue;
       if (ent.y + height > c.minY + 0.08 && ent.y + 0.25 < c.maxY &&
           ent.x + radius > c.minX && ent.x - radius < c.maxX &&
           ent.z + radius > c.minZ && ent.z - radius < c.maxZ) {
@@ -395,8 +397,9 @@
     }
 
     ent.y += ent.vy * dt; ent.grounded = false;
-    for (let i = 0; i < colList.length; i++) {
-      const c = colList[i]; if (c.disabled) continue;
+    const _candY = (colList === colliders && window.queryColliderGrid) ? window.queryColliderGrid(ent.x, ent.z, 2.5) : colList;
+    for (let i = 0; i < _candY.length; i++) {
+      const c = _candY[i]; if (c.disabled) continue;
       if (ent.x + radius * 0.85 > c.minX && ent.x - radius * 0.85 < c.maxX &&
           ent.z + radius * 0.85 > c.minZ && ent.z - radius * 0.85 < c.maxZ) {
         if (ent.vy <= 0 && ent.y <= c.maxY && ent.y >= c.minY - 0.5 && ent.y - ent.vy * dt >= c.maxY - 0.6) {
@@ -420,8 +423,9 @@
         };
       }
       const sc = window.__obbScratch;
-      for (let i = 0; i < destructibles.length; i++) {
-        const d = destructibles[i];
+      const __fallenOBB = (window.__fallenList && window.__fallenList.length) ? window.__fallenList : destructibles;
+      for (let i = 0; i < __fallenOBB.length; i++) {
+        const d = __fallenOBB[i];
         if (!d.fallen || !d.mesh) continue;
         const mp = d.mesh.position;
         if (mp.y < -12) continue;
