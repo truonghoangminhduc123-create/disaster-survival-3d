@@ -39,14 +39,13 @@
     });
     const blastRadius = radius + 3.0;
     const blastRadiusSq = blastRadius * blastRadius;
-    for (let i = 0; i < destructibles.length; i++) {
-      const d = destructibles[i];
-      if (d.fallen) continue;
+    const applyBlastToBlock = d => {
+      if (d.fallen) return;
       const dx = d.mesh.position.x - x;
       const dy = d.mesh.position.y - y;
       const dz = d.mesh.position.z - z;
       const distSq = dx * dx + dy * dy + dz * dz;
-      if (distSq >= blastRadiusSq) continue;
+      if (distSq >= blastRadiusSq) return;
       const dist = Math.sqrt(distSq);
       d.fallen = true; if (d.colliderRef) d.colliderRef.disabled = true;
       const mag = Math.max(0.6, Math.hypot(dx, dz));
@@ -55,7 +54,9 @@
       d.vy = 8 + trueRandom() * 12;
       d.vz = (dz / mag) * blast + (trueRandom() - 0.5) * 5;
       d.rx = (trueRandom() - 0.5) * 10; d.ry = (trueRandom() - 0.5) * 10; d.rz = (trueRandom() - 0.5) * 10;
-    }
+    };
+    if (window.forEachNearbyDestructible) window.forEachNearbyDestructible(x, z, blastRadius, applyBlastToBlock);
+    else for (let i = 0; i < destructibles.length; i++) applyBlastToBlock(destructibles[i]);
   }
 
   // Predictive targeting: ~70% of hazards lead RIGHT IN FRONT of a random moving player/bot!
@@ -109,12 +110,14 @@
     lightningBolts.push({ mesh, life: 0.22 });
     lightningFlashAmt = 0.72; shakeAmt = Math.max(shakeAmt, 0.55); sfx.thunder();
     spawnBurst(x, 0.8, z, 0xa855f7, 18, 10, 0.35);
-    destructibles.forEach(d => {
+    const strikeBlock = d => {
       if (!d.fallen && Math.hypot(d.mesh.position.x - x, d.mesh.position.z - z) < 6.0) {
         d.fallen = true; if (d.colliderRef) d.colliderRef.disabled = true;
         d.vx = (trueRandom() - 0.5) * 14; d.vy = 10; d.vz = (trueRandom() - 0.5) * 14; d.rx = 6; d.ry = 6;
       }
-    });
+    };
+    if (window.forEachNearbyDestructible) window.forEachNearbyDestructible(x, z, 6.0, strikeBlock);
+    else for (let i = 0; i < destructibles.length; i++) strikeBlock(destructibles[i]);
     if (player.alive && !player.inLobby && !isUnderShelter(player.x, player.y, player.z) && Math.hypot(player.x - x, player.z - z) < 5.0) damageEntity(player, 30, true, DISASTERS.thunder.cause);
     bots.forEach(b => { if (b.alive && !isUnderShelter(b.x, b.y, b.z) && Math.hypot(b.x - x, b.z - z) < 5.0) damageEntity(b, 30, false); });
   }
