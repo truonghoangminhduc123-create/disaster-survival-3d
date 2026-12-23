@@ -50,10 +50,15 @@
 
     if (!window.__fallenList) window.__fallenList = [];
     const fallenList = window.__fallenList;
-    fallenList.length = 0;
-    for (let __fi = 0; __fi < destructibles.length; __fi++) if (destructibles[__fi].fallen) fallenList.push(destructibles[__fi]);
     while (window.__physAccum >= PHYS_DT) {
       window.__physAccum -= PHYS_DT;
+      // Debris membership changes only when gameplay/disaster events mark a block
+      // as fallen. Refresh the list at the physics cadence (15 Hz), not every render.
+      fallenList.length = 0;
+      for (let __fi = 0; __fi < destructibles.length; __fi++) {
+        const __block = destructibles[__fi];
+        if (__block.fallen) fallenList.push(__block);
+      }
 
       // Nearest moving debris receives CPU first; an age bonus guarantees that
       // distant bodies eventually get a turn instead of starving forever.
