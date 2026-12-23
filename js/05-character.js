@@ -172,7 +172,7 @@
     if (tex.generateMipmaps !== undefined) tex.generateMipmaps = false;
     // Optional best-effort NameMC-compatible online skin loader (gracefully keeps crisp local 64x64 skin if CORS blocks)
     if (typeof Image !== 'undefined' && typeof navigator !== 'undefined' && navigator.onLine) {
-      const uname = NAMEMC_POOL[Math.floor(Math.random() * NAMEMC_POOL.length)];
+      const uname = NAMEMC_POOL[Math.floor(trueRandom() * NAMEMC_POOL.length)];
       const img = new Image();
       img.crossOrigin = 'anonymous';
       img.onload = () => {
@@ -247,7 +247,7 @@
   function createCharacter(shirtColor, pantsColor, skinColor = 0xfcd5b5, isPlayer = false) {
     const group = new THREE.Group();
     // Pick a crisp unique 64x64 Minecraft skin preset (with optional NameMC/Minotar live swap)
-    const preset = isPlayer ? MC_SKIN_PRESETS[0] : MC_SKIN_PRESETS[Math.floor(Math.random() * MC_SKIN_PRESETS.length)];
+    const preset = isPlayer ? MC_SKIN_PRESETS[0] : MC_SKIN_PRESETS[Math.floor(trueRandom() * MC_SKIN_PRESETS.length)];
     const skinTex = createMinecraftSkinTexture(preset);
 
     // Exact Minecraft UV-mapped Torso (8x12x4 proportions)
