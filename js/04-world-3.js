@@ -271,5 +271,5 @@
       highRoutes = [[{x:-58,z:46},{x:-58,z:30}],[{x:-24,z:-54},{x:-48,z:-54}],[{x:24,z:-54},{x:48,z:-54}]];
       pickupSpots = [[0,14.2,-54],[-58,hS+1.2,30],[48,1.8,16],[0,1.5,-14]];
     }
+    if (window.rebuildColliderGrid) window.rebuildColliderGrid();
   }
-
