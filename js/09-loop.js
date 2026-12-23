@@ -3,6 +3,13 @@
   let pointerLockCooldown = false;
   let lastTime = performance.now(), rafId = null;
 
+  // Reusable spatial hash for debris broadphase; buckets are recycled every physics step.
+  const DEBRIS_GRID_SIZE = 8;
+  const DEBRIS_GRID_HALF = 256;
+  const DEBRIS_GRID_DIM = 64;
+  const debrisGrid = Array.from({ length: DEBRIS_GRID_DIM * DEBRIS_GRID_DIM }, () => []);
+  const debrisGridUsed = [];
+
   function animate(now) {
     rafId = requestAnimationFrame(animate);
     // Mobile: cap render+logic to ~30fps to ease CPU/GPU (do not reset lastTime on skip, else frames never render)
@@ -80,32 +87,57 @@
         }
       }
 
-      // Debris-vs-Debris solid separation (original nested loops; spatial hash removed to avoid GC/allocation lag)
+      // Debris-vs-Debris broadphase: test only same/adjacent 8-unit cells.
       const cap = Math.min(fallenList.length, 90);
+      for (let bi = 0; bi < debrisGridUsed.length; bi++) debrisGridUsed[bi].length = 0;
+      debrisGridUsed.length = 0;
+
+      for (let i = 0; i < cap; i++) {
+        const d = fallenList[i];
+        const gx = Math.max(0, Math.min(DEBRIS_GRID_DIM - 1, Math.floor((d.currX + DEBRIS_GRID_HALF) / DEBRIS_GRID_SIZE)));
+        const gz = Math.max(0, Math.min(DEBRIS_GRID_DIM - 1, Math.floor((d.currZ + DEBRIS_GRID_HALF) / DEBRIS_GRID_SIZE)));
+        d.__debrisGX = gx;
+        d.__debrisGZ = gz;
+        const bucket = debrisGrid[gz * DEBRIS_GRID_DIM + gx];
+        if (bucket.length === 0) debrisGridUsed.push(bucket);
+        bucket.push(i);
+      }
+
       for (let i = 0; i < cap; i++) {
         const a = fallenList[i];
         const aRad = Math.min(3.5, Math.max(a.w || 1, a.d || 1) * 0.42);
         const aHh = (a.h || 1) * 0.5;
-        for (let j = i + 1; j < cap; j++) {
-          const b = fallenList[j];
-          const bRad = Math.min(3.5, Math.max(b.w || 1, b.d || 1) * 0.42);
-          const bHh = (b.h || 1) * 0.5;
-          const dx = b.currX - a.currX, dz = b.currZ - a.currZ;
-          const minHoriz = (aRad + bRad) * 0.72;
-          if (Math.abs(dx) > minHoriz || Math.abs(dz) > minHoriz) continue;
-          const dy = b.currY - a.currY;
-          const minVert = aHh + bHh;
-          if (Math.abs(dy) < minVert) {
-            if (Math.abs(dy) > minVert * 0.42) {
-              const pushY = (minVert - Math.abs(dy)) * 0.5;
-              if (dy >= 0) { b.currY += pushY; b.vy = Math.max(0, b.vy * 0.2); }
-              else { a.currY += pushY; a.vy = Math.max(0, a.vy * 0.2); }
-            } else {
-              const dist = Math.max(0.05, Math.hypot(dx, dz));
-              const push = (minHoriz - dist) * 0.35;
-              const nx = dx / dist, nz = dz / dist;
-              a.currX -= nx * push; a.currZ -= nz * push;
-              b.currX += nx * push; b.currZ += nz * push;
+        for (let oz = -1; oz <= 1; oz++) {
+          const gz = a.__debrisGZ + oz;
+          if (gz < 0 || gz >= DEBRIS_GRID_DIM) continue;
+          for (let ox = -1; ox <= 1; ox++) {
+            const gx = a.__debrisGX + ox;
+            if (gx < 0 || gx >= DEBRIS_GRID_DIM) continue;
+            const bucket = debrisGrid[gz * DEBRIS_GRID_DIM + gx];
+            for (let k = 0; k < bucket.length; k++) {
+              const j = bucket[k];
+              if (j <= i) continue;
+              const b = fallenList[j];
+              const bRad = Math.min(3.5, Math.max(b.w || 1, b.d || 1) * 0.42);
+              const bHh = (b.h || 1) * 0.5;
+              const dx = b.currX - a.currX, dz = b.currZ - a.currZ;
+              const minHoriz = (aRad + bRad) * 0.72;
+              if (Math.abs(dx) > minHoriz || Math.abs(dz) > minHoriz) continue;
+              const dy = b.currY - a.currY;
+              const minVert = aHh + bHh;
+              if (Math.abs(dy) < minVert) {
+                if (Math.abs(dy) > minVert * 0.42) {
+                  const pushY = (minVert - Math.abs(dy)) * 0.5;
+                  if (dy >= 0) { b.currY += pushY; b.vy = Math.max(0, b.vy * 0.2); }
+                  else { a.currY += pushY; a.vy = Math.max(0, a.vy * 0.2); }
+                } else {
+                  const dist = Math.max(0.05, Math.hypot(dx, dz));
+                  const push = (minHoriz - dist) * 0.35;
+                  const nx = dx / dist, nz = dz / dist;
+                  a.currX -= nx * push; a.currZ -= nz * push;
+                  b.currX += nx * push; b.currZ += nz * push;
+                }
+              }
             }
           }
         }
