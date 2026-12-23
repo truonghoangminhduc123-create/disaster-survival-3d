@@ -23,6 +23,10 @@
     for (let i = 0; i < colliders.length; i++) {
       const c = colliders[i];
       if (c.disabled || c.fallen) continue;
+      const __cx = (c.minX + c.maxX) * 0.5 - ox;
+      const __cz = (c.minZ + c.maxZ) * 0.5 - oz;
+      const __r = Math.max(c.maxX - c.minX, c.maxZ - c.minZ) * 0.5 + 2;
+      if (__cx * __cx + __cz * __cz > (maxDist + __r) * (maxDist + __r)) continue;
       let tmin = (c.minX - ox) * invX;
       let tmax = (c.maxX - ox) * invX;
       if (tmin > tmax) { const tmp = tmin; tmin = tmax; tmax = tmp; }
