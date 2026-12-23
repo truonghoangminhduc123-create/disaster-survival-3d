@@ -29,7 +29,7 @@
     }
 
     if (typeof window.__physAccum === 'undefined') window.__physAccum = 0;
-    const PHYS_DT = 1 / 15; // Exact 15 TPS physics step
+    const PHYS_DT = 1 / 15;
     window.__physAccum = Math.min(PHYS_DT * 3, window.__physAccum + dt);
 
     const fallenList = destructibles.filter(d => d.fallen);
@@ -281,4 +281,3 @@
   }
 
   // ==================== INPUT & EVENTS ====================
-
