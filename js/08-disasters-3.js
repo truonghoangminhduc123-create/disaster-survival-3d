@@ -137,7 +137,8 @@
     v.legR.rotation.x = lerpNum(v.legR.rotation.x, tLegRRx, blend);
   }
 
-    function predictHazardThreat(bot, x, y, z, tAhead = 0.8) {
+    // === 10X AUTONOMOUS BOT AI BRAIN (PREDICTIVE THREAT MAP + ROOF INTEGRITY + UTILITY GOAP) ===
+  function predictHazardThreat(bot, x, y, z, tAhead = 0.8) {
     let threat = 0;
     for (let i = 0; i < meteors.length; i++) {
       const m = meteors[i];
@@ -293,8 +294,9 @@
     return bestGoal;
   }
 
+  // === REAL A* PATHFINDING (DOORS, WALLS, STAIRS, OBSTACLES) ===
   const ASTAR_CELL = 4.0;
-  const ASTAR_HALF = 22;
+  const ASTAR_HALF = 22; // covers -88m .. +88m in 4m grid cells
 
   function pointHitsWall(wx, wz, refY, activeCols, pad = 0.58) {
     if (Math.abs(wx) > 95 || Math.abs(wz) > 95) return true;
@@ -333,6 +335,7 @@
     let bestScore = -1e9;
     let bestDX = goalDirX, bestDZ = goalDirZ;
     let bestOff = 0;
+
     for (let i = 0; i < offsets.length; i++) {
       const off = offsets[i];
       const ang = baseAngle + off;
@@ -361,12 +364,14 @@
     const wx = gx * ASTAR_CELL;
     const wz = gz * ASTAR_CELL;
     if (Math.abs(wx) > 92 || Math.abs(wz) > 92) return { blocked: true, cost: 999, door: null };
+
     for (let i = 0; i < doors.length; i++) {
       const d = doors[i];
       if (Math.abs(wx - d.x) < 3.4 && Math.abs(wz - d.z) < 3.4 && Math.abs(refY - d.y) < 4.5) {
         return { blocked: false, cost: d.open ? 1.0 : 1.8, door: d };
       }
     }
+
     let highestStep = -999;
     let wallHit = false;
     for (let i = 0; i < activeCols.length; i++) {
@@ -407,7 +412,7 @@
     let bestNode = open[0];
     let bestH = Math.hypot(tx - sx, tz - sz);
     let iterations = 0;
-    const MAX_ITER = isLobby ? 90 : 360;
+    const MAX_ITER = isLobby ? 120 : 480;
 
     while (open.length > 0 && iterations++ < MAX_ITER) {
       let bi = 0;
@@ -490,6 +495,7 @@
     return raw;
   }
 
+  // === BOUNDED RECURSIVE LOOKAHEAD AI PLANNER (ANTI-CLUMP + MULTI-STEP SURVIVAL) ===
   function scorePositionImmediate(bot, x, z, simOffset = 0) {
     let score = 0;
     const clampedX = Math.max(-88, Math.min(88, x));
