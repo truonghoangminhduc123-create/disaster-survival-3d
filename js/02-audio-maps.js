@@ -38,10 +38,10 @@
   const SPECIAL_DISASTER_KEYS = Object.keys(SPECIAL_DISASTERS);
 
   const TOOLS = [
-    { id: 'bat', icon: '🗡️', name: 'Netherite Sword', cooldown: 0.50 },
+    { id: 'bat', icon: '🗡️', name: 'Netherite Sword', cooldown: 5.0 },
     { id: 'bomb', icon: '💣', name: 'Bounce Bomb', cooldown: 1.2 },
     { id: 'freeze', icon: '🧊', name: 'Freeze Ray', cooldown: 0.85 },
     { id: 'magnet', icon: '🧲', name: 'Magnet', cooldown: 1.3 },
-    { id: 'banana', icon: '🍌', name: 'Banana Peel', cooldown: 0.8 }
+    { id: 'banana', icon: '🍌', name: 'Banana Peel', cooldown: 10.0 }
   ];
 

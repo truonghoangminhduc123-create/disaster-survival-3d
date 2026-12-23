@@ -33,6 +33,10 @@
       if (!isPlayerTroll) damageEntity(player, dmg, true, DISASTERS.bombrain.cause);
     }
 
+    if (typeof elevators !== 'undefined') elevators.forEach(el => {
+      if (el.broken) return;
+      if (Math.hypot(el.x - x, el.z - z) < radius + 2.0 && Math.abs((el.y + 2) - y) < radius + 4.0) breakElevator(el);
+    });
     destructibles.forEach(d => {
       if (d.fallen) return;
       const dist = d.mesh.position.distanceTo(new THREE.Vector3(x, y, z));
@@ -40,10 +44,10 @@
         d.fallen = true; if (d.colliderRef) d.colliderRef.disabled = true;
         const dx = d.mesh.position.x - x, dz = d.mesh.position.z - z, mag = Math.max(0.6, Math.hypot(dx, dz));
         const blast = (1 - Math.min(1, dist / (radius + 3.5))) * 20 + 6;
-        d.vx = (dx / mag) * blast + (Math.random() - 0.5) * 5;
-        d.vy = 8 + Math.random() * 12;
-        d.vz = (dz / mag) * blast + (Math.random() - 0.5) * 5;
-        d.rx = (Math.random() - 0.5) * 10; d.ry = (Math.random() - 0.5) * 10; d.rz = (Math.random() - 0.5) * 10;
+        d.vx = (dx / mag) * blast + (trueRandom() - 0.5) * 5;
+        d.vy = 8 + trueRandom() * 12;
+        d.vz = (dz / mag) * blast + (trueRandom() - 0.5) * 5;
+        d.rx = (trueRandom() - 0.5) * 10; d.ry = (trueRandom() - 0.5) * 10; d.rz = (trueRandom() - 0.5) * 10;
       }
     });
   }
@@ -52,14 +56,14 @@
   function pickPredictiveTarget(leadMin = 0.9, leadMax = 1.65, jitter = 3.2, chance = 0.72) {
     const aliveList = bots.filter(b => b.alive && !b.inLobby);
     if (player.alive && !player.inLobby) aliveList.push(player);
-    if (aliveList.length > 0 && Math.random() < chance) {
-      const target = aliveList[Math.floor(Math.random() * aliveList.length)];
-      const lead = leadMin + Math.random() * (leadMax - leadMin);
-      const tx = Math.max(-88, Math.min(88, target.x + (target.vx || 0) * lead + (Math.random() - 0.5) * jitter));
-      const tz = Math.max(-88, Math.min(88, target.z + (target.vz || 0) * lead + (Math.random() - 0.5) * jitter));
+    if (aliveList.length > 0 && trueRandom() < chance) {
+      const target = aliveList[Math.floor(trueRandom() * aliveList.length)];
+      const lead = leadMin + trueRandom() * (leadMax - leadMin);
+      const tx = Math.max(-88, Math.min(88, target.x + (target.vx || 0) * lead + (trueRandom() - 0.5) * jitter));
+      const tz = Math.max(-88, Math.min(88, target.z + (target.vz || 0) * lead + (trueRandom() - 0.5) * jitter));
       return { x: tx, z: tz, predicted: true };
     }
-    return { x: (Math.random() - 0.5) * 165, z: (Math.random() - 0.5) * 165, predicted: false };
+    return { x: (trueRandom() - 0.5) * 165, z: (trueRandom() - 0.5) * 165, predicted: false };
   }
 
   function spawnMeteor(isMagma = false, isHail = false) {
@@ -72,7 +76,7 @@
       ? new THREE.MeshStandardMaterial({ color: 0xe0f2fe, emissive: 0x38bdf8, emissiveIntensity: 0.45, roughness: 0.15 })
       : new THREE.MeshStandardMaterial({ color: 0x451a03, emissive: isMagma ? 0xff4500 : 0xea580c, emissiveIntensity: isMagma ? 1.15 : 0.9 });
     const mesh = new THREE.Mesh(new THREE.DodecahedronGeometry(isHail ? 1.45 : 1.9, 0), bodyMat);
-    const sx = tx + (Math.random() - 0.5) * 20, sz = tz + (Math.random() - 0.5) * 20;
+    const sx = tx + (trueRandom() - 0.5) * 20, sz = tz + (trueRandom() - 0.5) * 20;
     mesh.position.set(sx, 62, sz); scene.add(mesh);
     meteors.push({ mesh, ring, startX: sx, startY: 62, startZ: sz, tx, tz, t: 0, dur: isMagma ? 1.18 : (isHail ? 1.25 : 1.32) });
   }
@@ -102,7 +106,7 @@
     destructibles.forEach(d => {
       if (!d.fallen && Math.hypot(d.mesh.position.x - x, d.mesh.position.z - z) < 6.0) {
         d.fallen = true; if (d.colliderRef) d.colliderRef.disabled = true;
-        d.vx = (Math.random() - 0.5) * 14; d.vy = 10; d.vz = (Math.random() - 0.5) * 14; d.rx = 6; d.ry = 6;
+        d.vx = (trueRandom() - 0.5) * 14; d.vy = 10; d.vz = (trueRandom() - 0.5) * 14; d.rx = 6; d.ry = 6;
       }
     });
     if (player.alive && !player.inLobby && !isUnderShelter(player.x, player.y, player.z) && Math.hypot(player.x - x, player.z - z) < 5.0) damageEntity(player, 30, true, DISASTERS.thunder.cause);
