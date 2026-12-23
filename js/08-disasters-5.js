@@ -92,7 +92,10 @@
       }
 
       b.thinkTimer -= dt;
+      b.planRefreshTimer = Math.max(0, (b.planRefreshTimer || 0) - dt);
       if (b.thinkTimer <= 0) {
+        // Tactical hazard scans remain frequent; the expensive recursive
+        // long-horizon planner is cached separately and refreshed once per second.
         b.thinkTimer = 0.095 + trueRandom() * 0.115;
         let dodging = false;
         for (const m of meteors) {
@@ -201,7 +204,11 @@
             b.targetZ = player.z + Math.sin(b.spreadAngle) * 7.5;
             b.mood = 'team';
           } else {
-            const plan = planBotTargetRecursive(b);
+            if (!b.cachedStrategicPlan || b.planRefreshTimer <= 0) {
+              b.cachedStrategicPlan = planBotTargetRecursive(b);
+              b.planRefreshTimer = 1.0;
+            }
+            const plan = b.cachedStrategicPlan;
             b.targetX = plan.x;
             b.targetZ = plan.z;
             if (currentDisaster && phase !== 'intermission') {
