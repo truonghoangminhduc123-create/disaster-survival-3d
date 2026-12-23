@@ -311,6 +311,7 @@
     const winStepX = Math.max(2.6, w / 4.2);
     const winStepZ = Math.max(2.6, d / 3.2);
     const glassCol = 0x93c5fd;
+    if (!window.IS_MOBILE) {
     // Back wall windows
     for (let gx = -w / 2 + winStepX * 0.6; gx <= w / 2 - winStepX * 0.6; gx += winStepX) {
       for (let gy = floorY + winH * 0.9; gy <= floorY + h - winH * 0.9; gy += winH * 2.0) {
@@ -334,6 +335,7 @@
         addBox(winW, winH, 0.12, cx + gx, gy + winH * 0.5, cz + d / 2 + 0.05, glassCol, { collide: false, emissive: 0x38bdf8, emissiveIntensity: 0.22, roughness: 0.08, metalness: 0.35 });
         addBox(winW + 0.28, winH + 0.22, 0.08, cx + gx, gy + winH * 0.5, cz + d / 2 + 0.12, 0x1e293b, { collide: false });
       }
+    }
     }
     // Corner exterior trim columns
     [[-w/2, -d/2], [w/2, -d/2], [-w/2, d/2], [w/2, d/2]].forEach(([ox, oz]) => {
