@@ -2,6 +2,8 @@
   const _cloudTmpColor = new THREE.Color();
   let pointerLockCooldown = false;
   let lastTime = performance.now(), rafId = null;
+  let hudRefreshAccumulator = 0;
+  let botLabelRefreshAccumulator = 0;
 
   // Reusable spatial hash for debris broadphase; buckets are recycled every physics step.
   const DEBRIS_GRID_SIZE = 8;
@@ -425,9 +427,17 @@
           camera.lookAt(headX, headY - 0.25, headZ);
         }
       }
-      updateHUD();
+      hudRefreshAccumulator += dt;
+      if (hudRefreshAccumulator >= 1 / 15) {
+        hudRefreshAccumulator %= 1 / 15;
+        updateHUD();
+      }
     }
-    updateBotLabels();
+    botLabelRefreshAccumulator += dt;
+    if (botLabelRefreshAccumulator >= 1 / 20) {
+      botLabelRefreshAccumulator %= 1 / 20;
+      updateBotLabels();
+    }
     if (recOpen) { recRefreshTimer -= dt; if (recRefreshTimer <= 0) { recRefreshTimer = 0.25; renderRecursiveInspector(); } }
     renderer.render(scene, camera);
   }
