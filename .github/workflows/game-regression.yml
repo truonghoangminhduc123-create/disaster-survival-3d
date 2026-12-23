@@ -36,6 +36,7 @@ jobs:
           const html = fs.readFileSync('index.html', 'utf8');
           const botAI = fs.readFileSync('js/08-disasters-5.js', 'utf8');
           const planner = fs.readFileSync('js/08-disasters-4.js', 'utf8');
+          const hud = fs.readFileSync('js/07-hud.js', 'utf8');
           const mapSection = maps.split('const MAPS = {')[1]?.split('const MAP_KEYS')[0] || '';
           const disasterSection = maps.split('const DISASTERS = {')[1]?.split('const DISASTER_KEYS')[0] || '';
           const mapCount = (mapSection.match(/^\s{4}[a-zA-Z][a-zA-Z0-9_]*:\s*\{ id:/gm) || []).length;
@@ -51,7 +52,10 @@ jobs:
             ['Strategic AI work is limited to one planner job per idle callback', botAI.includes('One planner job per idle callback')],
             ['Recursive AI look-ahead is bounded to depth 4', planner.includes('evaluateSpotRecursive(bot, c.x, c.z, 0, 4, 0.15, stats)')],
             ['HUD DOM refresh is capped at 15 Hz', loop.includes('hudRefreshAccumulator >= 1 / 15')],
-            ['Bot nameplate projection is capped at 20 Hz', loop.includes('botLabelRefreshAccumulator >= 1 / 20')]          ];
+            ['Bot nameplate projection is capped at 20 Hz', loop.includes('botLabelRefreshAccumulator >= 1 / 20')],
+            ['First Play reuses the prebuilt arena', hud.includes('deployNewRound(true)') && hud.includes('reusePrebuiltMap && prebuiltMapReady')],
+            ['First Play avoids a second synchronous map build', hud.includes('if (usePrebuiltMap)') && hud.includes('buildMap(nextMap)')],
+            ['Coin meshes share one geometry and material', gameplay.includes('COIN_GEOMETRY') && gameplay.includes('COIN_MATERIAL') && gameplay.includes('new THREE.Mesh(COIN_GEOMETRY, COIN_MATERIAL)')]          ];
           for (const [label, ok] of checks) {
             console.log((ok ? 'PASS ' : 'FAIL ') + label);
             if (!ok) process.exitCode = 1;
