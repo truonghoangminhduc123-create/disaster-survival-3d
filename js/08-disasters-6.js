@@ -156,7 +156,8 @@
       const hx = b.w / 2 + 0.35, hz = b.d / 2 + 0.35;
       const bx = b.mesh.position.x, bz = b.mesh.position.z;
       let supported = false;
-      for (const c of colliders) {
+      const __cand = (window.queryColliderGrid) ? window.queryColliderGrid(bx, bz, Math.max(hx, hz) + 1) : colliders;
+      for (const c of __cand) {
         if (c.disabled || c === b.colliderRef) continue;
         if (c.maxY >= bottomY - 1.0 && c.maxY <= bottomY + 0.6) {
           if (bx + hx > c.minX && bx - hx < c.maxX && bz + hz > c.minZ && bz - hz < c.maxZ) {
