@@ -20,8 +20,14 @@
     // Dispose per-map materials before detaching the scene graph. Geometry cache
     // is released separately after every child has been removed.
     const disposedMaterials = new Set();
+    const disposedGeometries = new Set();
     worldGroup.traverse(obj => {
-      if (!obj.isMesh || !obj.material) return;
+      if (!obj.isMesh) return;
+      if (obj.geometry && !disposedGeometries.has(obj.geometry)) {
+        disposedGeometries.add(obj.geometry);
+        obj.geometry.dispose();
+      }
+      if (!obj.material) return;
       const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
       for (let i = 0; i < mats.length; i++) {
         const mat = mats[i];
