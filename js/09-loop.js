@@ -80,49 +80,32 @@
         }
       }
 
-      // Spatial hash: only test nearby debris pairs (keeps exact collision rules, cuts O(n^2) work)
+      // Debris-vs-Debris solid separation (original nested loops; spatial hash removed to avoid GC/allocation lag)
       const cap = Math.min(fallenList.length, 90);
-      const CELL = 7;
-      const grid = new Map();
-      for (let i = 0; i < cap; i++) {
-        const d = fallenList[i];
-        const key = Math.floor(d.currX / CELL) + ',' + Math.floor(d.currZ / CELL);
-        if (!grid.has(key)) grid.set(key, []);
-        grid.get(key).push(i);
-      }
       for (let i = 0; i < cap; i++) {
         const a = fallenList[i];
         const aRad = Math.min(3.5, Math.max(a.w || 1, a.d || 1) * 0.42);
         const aHh = (a.h || 1) * 0.5;
-        const cx = Math.floor(a.currX / CELL), cz = Math.floor(a.currZ / CELL);
-        for (let ox = -1; ox <= 1; ox++) {
-          for (let oz = -1; oz <= 1; oz++) {
-            const bucket = grid.get((cx + ox) + ',' + (cz + oz));
-            if (!bucket) continue;
-            for (let k = 0; k < bucket.length; k++) {
-              const j = bucket[k];
-              if (j <= i) continue;
-              const b = fallenList[j];
-              const bRad = Math.min(3.5, Math.max(b.w || 1, b.d || 1) * 0.42);
-              const bHh = (b.h || 1) * 0.5;
-              const dx = b.currX - a.currX, dz = b.currZ - a.currZ;
-              const minHoriz = (aRad + bRad) * 0.72;
-              if (Math.abs(dx) > minHoriz || Math.abs(dz) > minHoriz) continue;
-              const dy = b.currY - a.currY;
-              const minVert = aHh + bHh;
-              if (Math.abs(dy) < minVert) {
-                if (Math.abs(dy) > minVert * 0.42) {
-                  const pushY = (minVert - Math.abs(dy)) * 0.5;
-                  if (dy >= 0) { b.currY += pushY; b.vy = Math.max(0, b.vy * 0.2); }
-                  else { a.currY += pushY; a.vy = Math.max(0, a.vy * 0.2); }
-                } else {
-                  const dist = Math.max(0.05, Math.hypot(dx, dz));
-                  const push = (minHoriz - dist) * 0.35;
-                  const nx = dx / dist, nz = dz / dist;
-                  a.currX -= nx * push; a.currZ -= nz * push;
-                  b.currX += nx * push; b.currZ += nz * push;
-                }
-              }
+        for (let j = i + 1; j < cap; j++) {
+          const b = fallenList[j];
+          const bRad = Math.min(3.5, Math.max(b.w || 1, b.d || 1) * 0.42);
+          const bHh = (b.h || 1) * 0.5;
+          const dx = b.currX - a.currX, dz = b.currZ - a.currZ;
+          const minHoriz = (aRad + bRad) * 0.72;
+          if (Math.abs(dx) > minHoriz || Math.abs(dz) > minHoriz) continue;
+          const dy = b.currY - a.currY;
+          const minVert = aHh + bHh;
+          if (Math.abs(dy) < minVert) {
+            if (Math.abs(dy) > minVert * 0.42) {
+              const pushY = (minVert - Math.abs(dy)) * 0.5;
+              if (dy >= 0) { b.currY += pushY; b.vy = Math.max(0, b.vy * 0.2); }
+              else { a.currY += pushY; a.vy = Math.max(0, a.vy * 0.2); }
+            } else {
+              const dist = Math.max(0.05, Math.hypot(dx, dz));
+              const push = (minHoriz - dist) * 0.35;
+              const nx = dx / dist, nz = dz / dist;
+              a.currX -= nx * push; a.currZ -= nz * push;
+              b.currX += nx * push; b.currZ += nz * push;
             }
           }
         }
