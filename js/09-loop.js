@@ -1,5 +1,6 @@
   // ==================== MAIN LOOP ====================
   const _cloudTmpColor = new THREE.Color();
+  let pointerLockCooldown = false;
   let lastTime = performance.now(), rafId = null;
 
   function animate(now) {
@@ -150,7 +151,7 @@
       applyEnv(calmEnv, 0.05);
       renderer.render(scene, camera); return;
     }
-    if (gameState === 'paused') { renderer.render(scene, camera); return; }
+    if (gameState === 'paused') { if (document.pointerLockElement === renderer.domElement) try { document.exitPointerLock(); } catch (e) {} renderer.render(scene, camera); return; }
 
     if (gameState === 'playing') {
       phaseTimer -= dt;
@@ -261,6 +262,13 @@
 
         const inFirst = currentCamDist <= 1.25;
         cameraMode = inFirst ? 'first' : (currentCamDist >= 18 ? 'wide' : 'third');
+        if (renderer.domElement.requestPointerLock) {
+          if (inFirst && gameState === 'playing' && !spectating && !pointerLockCooldown && document.pointerLockElement !== renderer.domElement) {
+            try { renderer.domElement.requestPointerLock(); } catch (e) {}
+          } else if (!inFirst && document.pointerLockElement === renderer.domElement) {
+            try { document.exitPointerLock(); } catch (e) {}
+          }
+        }
         player.visual.group.visible = !inFirst && deathTimer <= 0 && (player.alive || player.inLobby);
         elCrosshair.style.display = (inFirst && gameState === 'playing' && !spectating) ? 'block' : 'none';
 
