@@ -30,6 +30,7 @@
     beat.id = 'bonus-heartbeat';
     document.body.appendChild(beat);
 
+    // --- Ambient music (WebAudio, no external files) ---
     const musicBtn = document.createElement('button');
     musicBtn.id = 'bonus-music-btn';
     musicBtn.type = 'button';
@@ -81,6 +82,7 @@
     musicBtn.addEventListener('click', toggleMusic);
     window.addEventListener('keydown', e => { if (e.code === 'KeyM' || e.key === 'm' || e.key === 'M') { e.preventDefault(); toggleMusic(); } });
 
+    // --- FPS meter, combo streak, low-HP heartbeat ---
     let frames = 0, lastFpsT = performance.now(), lastScore = score, combo = 0, comboT = 0, prevNow = performance.now();
     function bonusLoop(now) {
       frames++;
@@ -93,7 +95,7 @@
       const inGame = gameState === 'playing' && !player.inLobby && player.alive;
       if (inGame && diff >= 10) {
         combo += 1; comboT = 8;
-        if (combo >= 2) score += Math.min(40, combo * 5);
+        if (combo >= 2) { score += Math.min(40, combo * 5); lastScore = score; }
       } else if (!inGame) {
         combo = 0; comboT = 0;
       }
