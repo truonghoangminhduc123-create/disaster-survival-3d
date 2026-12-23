@@ -1,3 +1,16 @@
+  function breakElevator(el) {
+    if (!el || el.broken) return;
+    el.broken = true;
+    if (el.colliderRef) el.colliderRef.disabled = true;
+    if (el.col) el.col.disabled = true;
+    if (el.backCol) el.backCol.disabled = true;
+    if (el.leftCol) el.leftCol.disabled = true;
+    if (el.rightCol) el.rightCol.disabled = true;
+    if (el.roofCol) el.roofCol.disabled = true;
+    if (el.doorCol) el.doorCol.disabled = true;
+    if (el.cabin && el.cabin.parent) el.cabin.parent.remove(el.cabin);
+    spawnBurst(el.x, el.y + 2, el.z, 0x94a3b8, 24, 14, 0.45);
+  }
   function triggerElevatorFloor(el, floorIdx) {
     if (!el) return;
     const clamped = Math.max(0, Math.min(el.floors, floorIdx));
@@ -40,6 +53,7 @@
     });
 
     elevators.forEach(el => {
+      if (el.broken) return;
       const targetY = 0.28 + el.targetFloor * el.fh;
       const oldY = el.y;
       const diff = targetY - el.y;
@@ -60,16 +74,12 @@
         const padX = el.w / 2 - 0.45, padZ = el.d / 2 - 0.45;
         [player, ...bots].forEach(ent => {
           if (!ent.alive || ent.inLobby) return;
-          // ONLY carry entities genuinely INSIDE the elevator cabin (prevents wall-edge teleport/clip!)
-          // Carry works BOTH directions: rider feet must sit within the cabin's vertical extent.
           const insideHoriz = Math.abs(ent.x - el.x) < el.w / 2 - 0.1 && Math.abs(ent.z - el.z) < el.d / 2 - 0.1;
           const insideVert = ent.y >= el.y - 0.4 && ent.y <= el.y + 3.9;
           if (insideHoriz && insideVert) {
-            // Glue rider to the cabin floor so gravity cannot desync them on the way DOWN.
             ent.y += dy;
             ent.vy = 0;
             ent.grounded = true;
-            // Clamp rider cleanly inside cabin shaft while moving so nobody clips through walls!
             ent.x = Math.max(el.x - padX, Math.min(el.x + padX, ent.x));
             ent.z = Math.max(el.z - padZ, Math.min(el.z + padZ, ent.z));
           }
@@ -83,14 +93,12 @@
       }
       const targetSlide = el.doorOpen ? 1.0 : 0.0;
       el.doorSlide += (targetSlide - el.doorSlide) * Math.min(1, dt * 7.5);
-      // Retract sliding doors cleanly INSIDE the cabin doorway frame (ZERO wall poking!)
       const dScale = Math.max(0.08, 1.0 - el.doorSlide * 0.9);
       const halfSpan = el.w * 0.25;
       el.doorL.scale.x = dScale;
       el.doorR.scale.x = dScale;
       el.doorL.position.x = -el.w / 2 + halfSpan * dScale;
       el.doorR.position.x = el.w / 2 - halfSpan * dScale;
-      // Solid elevator front door: walk through ONLY when door is open!
       if (el.doorCol) el.doorCol.disabled = (el.doorOpen && el.doorSlide > 0.55);
     });
 
@@ -159,8 +167,8 @@
       if (!supported) {
         b.fallen = true; b.airTime = 0;
         if (b.colliderRef) b.colliderRef.disabled = true;
-        b.vx = (Math.random() - 0.5) * 2.5; b.vy = -2.0; b.vz = (Math.random() - 0.5) * 2.5;
-        b.rx = (Math.random() - 0.5) * 3.0; b.rz = (Math.random() - 0.5) * 3.0;
+        b.vx = (trueRandom() - 0.5) * 2.5; b.vy = -2.0; b.vz = (trueRandom() - 0.5) * 2.5;
+        b.rx = (trueRandom() - 0.5) * 3.0; b.rz = (trueRandom() - 0.5) * 3.0;
         collapsed++;
       }
     }
@@ -257,7 +265,6 @@
           score += 25; scene.remove(p.mesh); pickups.splice(i, 1);
         }
       }
-      // Spin & collect Gold Coins (player & bots!)
       for (let i = coinsList.length - 1; i >= 0; i--) {
         const cn = coinsList[i];
         cn.age += dt;
@@ -302,7 +309,7 @@
         pill.className = 'js-status-pill mt-1.5 text-[10px] font-bold px-2 py-0.5 rounded-full text-center bg-amber-400/30 text-amber-200 border border-amber-300/45';
         pill.textContent = `🛡️ Shield ${player.shieldTime.toFixed(1)}s`;
       } else if (player.speedTime > 0) {
-        pill.className = 'js-status-pill mt-1.5 text-[10px] font-bold px-2 py-0.5 rounded-full text-center bg-cyan-400/30 text-cyan-200 border border-cyan-300/45';
+        pill.className = 'js-status-pill mt-1.5 text-[10px] font-bold px-2 py-0.5 rounded-full text-center bg-cyan-400/30 text-cyan-200 border border-amber-300/45';
         pill.textContent = `⚡ Speed ${player.speedTime.toFixed(1)}s`;
       } else { pill.className = 'js-status-pill hidden'; }
     });
@@ -336,7 +343,7 @@
     } else if (phase === 'lobby_intermission') {
       document.querySelectorAll('.js-banner-icon').forEach(e => e.textContent = '🏢');
       document.querySelectorAll('.js-banner-title').forEach(e => e.textContent = 'LOBBY INTERMISSION');
-      document.querySelectorAll('.js-banner-tip').forEach(e => e.textContent = 'Next map deploys soon!');
+      document.querySelectorAll('.js-banner-tip').forEach(e => e.textContent = 'Next random map deploys soon!');
     }
 
     elVigDamage.style.opacity = String(Math.max(0, damageVignette));
