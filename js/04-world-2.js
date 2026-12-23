@@ -24,6 +24,19 @@
     worldGroup.add(g);
   }
 
+  // Reuse immutable box geometry across map pieces with identical dimensions.
+  // Materials remain per-object because damageBlock tints individual destructibles.
+  const _boxGeometryCache = new Map();
+  function getCachedBoxGeometry(w, h, d) {
+    const key = [w, h, d].map(v => Math.round(v * 1000) / 1000).join('|');
+    let geo = _boxGeometryCache.get(key);
+    if (!geo) {
+      geo = new THREE.BoxGeometry(w, h, d);
+      _boxGeometryCache.set(key, geo);
+    }
+    return geo;
+  }
+
   const _dmgTmpColor = new THREE.Color();
   function damageBlock(b, amount, tintHex = 0x1e293b, launchVel = null) {
     if (!b || b.fallen) return;
@@ -62,7 +75,7 @@
       roughness: opts.roughness !== undefined ? opts.roughness : 0.72,
       metalness: opts.metalness !== undefined ? opts.metalness : 0.1
     });
-    const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+    const mesh = new THREE.Mesh(getCachedBoxGeometry(w, h, d), mat);
     mesh.position.set(x, y, z);
     mesh.castShadow = opts.castShadow !== false;
     mesh.receiveShadow = opts.receiveShadow !== false;
