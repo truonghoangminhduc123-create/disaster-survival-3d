@@ -511,6 +511,7 @@
 
 
   function getArchitecturalTexture(w, h, d, color) {
+    if (window.IS_MOBILE) return null;
     if (w >= 150 && d >= 150) {
       // Terrain ground texture with subtle grid/grain variation
       return makeCanvasTex('terrain_' + color, 256, 256, (ctx, cw, ch) => {
