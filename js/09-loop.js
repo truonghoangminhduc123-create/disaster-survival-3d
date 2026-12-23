@@ -10,6 +10,10 @@
   const debrisGrid = Array.from({ length: DEBRIS_GRID_DIM * DEBRIS_GRID_DIM }, () => []);
   const debrisGridUsed = [];
 
+  // Bounded, distance-prioritized debris integration budget per fixed physics step.
+  const PHYS_BODY_BUDGET = IS_MOBILE ? 180 : 360;
+  const physScheduled = [];
+
   function animate(now) {
     rafId = requestAnimationFrame(animate);
     // Mobile: cap render+logic to ~30fps to ease CPU/GPU (do not reset lastTime on skip, else frames never render)
@@ -50,8 +54,36 @@
     for (let __fi = 0; __fi < destructibles.length; __fi++) if (destructibles[__fi].fallen) fallenList.push(destructibles[__fi]);
     while (window.__physAccum >= PHYS_DT) {
       window.__physAccum -= PHYS_DT;
+
+      // Nearest moving debris receives CPU first; an age bonus guarantees that
+      // distant bodies eventually get a turn instead of starving forever.
+      physScheduled.length = 0;
+      const px = player && Number.isFinite(player.x) ? player.x : 0;
+      const pz = player && Number.isFinite(player.z) ? player.z : 0;
       for (let i = 0; i < fallenList.length; i++) {
         const d = fallenList[i];
+        if (d.__physSleeping && Math.abs(d.vx || 0) < 0.08 &&
+            Math.abs(d.vy || 0) < 0.08 && Math.abs(d.vz || 0) < 0.08 &&
+            Math.abs(d.rx || 0) < 0.05 && Math.abs(d.ry || 0) < 0.05 &&
+            Math.abs(d.rz || 0) < 0.05) continue;
+        const dx = (d.currX !== undefined ? d.currX : d.mesh.position.x) - px;
+        const dz = (d.currZ !== undefined ? d.currZ : d.mesh.position.z) - pz;
+        d.__physPriority = dx * dx + dz * dz;
+        d.__physAge = (d.__physAge || 0) + 1;
+        physScheduled.push(d);
+      }
+      physScheduled.sort((a, b) =>
+        (a.__physPriority - Math.min(90000, a.__physAge * 36)) -
+        (b.__physPriority - Math.min(90000, b.__physAge * 36))
+      );
+      if (physScheduled.length > PHYS_BODY_BUDGET) physScheduled.length = PHYS_BODY_BUDGET;
+      for (let i = 0; i < physScheduled.length; i++) {
+        physScheduled[i].__physAge = 0;
+        physScheduled[i].__physScheduledOrder = i;
+      }
+
+      for (let i = 0; i < physScheduled.length; i++) {
+        const d = physScheduled[i];
         if (d.__physSleeping) {
           // Wake automatically when a disaster applies a new impulse.
           if (Math.abs(d.vx || 0) < 0.08 && Math.abs(d.vy || 0) < 0.08 &&
@@ -104,7 +136,7 @@
       }
 
       // Debris-vs-Debris broadphase: test only same/adjacent 8-unit cells.
-      const cap = Math.min(fallenList.length, 90);
+      const cap = Math.min(physScheduled.length, 90);
       for (let bi = 0; bi < debrisGridUsed.length; bi++) debrisGridUsed[bi].length = 0;
       debrisGridUsed.length = 0;
 
@@ -125,7 +157,7 @@
       window.__fallenSpatialGridHalf = DEBRIS_GRID_HALF;
 
       for (let i = 0; i < cap; i++) {
-        const a = fallenList[i];
+        const a = physScheduled[i];
         const aRad = Math.min(3.5, Math.max(a.w || 1, a.d || 1) * 0.42);
         const aHh = (a.h || 1) * 0.5;
         for (let oz = -1; oz <= 1; oz++) {
@@ -137,7 +169,7 @@
             const bucket = debrisGrid[gz * DEBRIS_GRID_DIM + gx];
             for (let k = 0; k < bucket.length; k++) {
               const b = bucket[k];
-              if (b.__debrisOrder <= i || b.__debrisOrder >= cap) continue;
+              if (b === a || b.__physScheduledOrder === undefined || b.__physScheduledOrder >= cap) continue;
               const bRad = Math.min(3.5, Math.max(b.w || 1, b.d || 1) * 0.42);
               const bHh = (b.h || 1) * 0.5;
               const dx = b.currX - a.currX, dz = b.currZ - a.currZ;
