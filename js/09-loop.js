@@ -52,6 +52,13 @@
       window.__physAccum -= PHYS_DT;
       for (let i = 0; i < fallenList.length; i++) {
         const d = fallenList[i];
+        if (d.__physSleeping) {
+          // Wake automatically when a disaster applies a new impulse.
+          if (Math.abs(d.vx || 0) < 0.08 && Math.abs(d.vy || 0) < 0.08 &&
+              Math.abs(d.vz || 0) < 0.08 && Math.abs(d.rx || 0) < 0.05 &&
+              Math.abs(d.ry || 0) < 0.05 && Math.abs(d.rz || 0) < 0.05) continue;
+          d.__physSleeping = false;
+        }
         if (!d.__physInit) {
           d.__physInit = true;
           d.currX = d.prevX = d.mesh.position.x;
@@ -84,6 +91,15 @@
           } else {
             d.vy = 0; d.vx *= 0.72; d.vz *= 0.72; d.rx *= 0.66; d.ry *= 0.66; d.rz *= 0.66;
           }
+        }
+        // Settled debris no longer needs continuous physics integration.
+        if (d.currY <= floorY + 0.001 &&
+            Math.abs(d.vx) < 0.08 && Math.abs(d.vy) < 0.08 && Math.abs(d.vz) < 0.08 &&
+            Math.abs(d.rx) < 0.05 && Math.abs(d.ry) < 0.05 && Math.abs(d.rz) < 0.05) {
+          d.vx = d.vy = d.vz = d.rx = d.ry = d.rz = 0;
+          d.__physSleeping = true;
+          d.prevX = d.currX; d.prevY = d.currY; d.prevZ = d.currZ;
+          d.prevRx = d.currRx; d.prevRy = d.currRy; d.prevRz = d.currRz;
         }
       }
 
@@ -157,6 +173,12 @@
     for (let i = 0; i < fallenList.length; i++) {
       const d = fallenList[i];
       if (!d.__physInit) continue;
+      if (!d.__shadowDisabled) {
+        d.mesh.castShadow = false;
+        d.mesh.receiveShadow = false;
+        d.__shadowDisabled = true;
+      }
+      if (d.__physSleeping) continue;
       d.mesh.position.set(
         d.prevX + (d.currX - d.prevX) * physAlpha,
         d.prevY + (d.currY - d.prevY) * physAlpha,
