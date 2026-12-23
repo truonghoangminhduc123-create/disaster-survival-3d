@@ -103,7 +103,17 @@
     mesh.position.set(x, y, z);
     mesh.castShadow = true; mesh.receiveShadow = true;
     worldGroup.add(mesh);
-    const entry = { mesh, w, h, d, x, y, z, color, fallen: false, hp: opts.hp || 80, maxHp: opts.hp || 80, colliderRef: null };
+    // Cylinders use a conservative axis-aligned broadphase bound; narrow visual
+    // shape is retained, but players and bots can no longer walk through silos.
+    const entry = {
+      mesh, w, h, d, x, y, z, color, fallen: false,
+      hp: opts.hp || 80, maxHp: opts.hp || 80, disabled: false,
+      minX: x - w / 2, maxX: x + w / 2,
+      minY: y - h / 2, maxY: y + h / 2,
+      minZ: z - d / 2, maxZ: z + d / 2,
+      destructible: true, colliderRef: null
+    };
+    entry.colliderRef = entry;
     colliders.push(entry);
     destructibles.push(entry);
     return entry;
