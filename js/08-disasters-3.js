@@ -174,11 +174,12 @@
         if (dd < 14.0) threat += ((14.0 - dd) / 14.0) * 82;
       }
     }
-    for (let i = 0; i < destructibles.length; i++) {
-      const db = destructibles[i];
-      if (!db.onFire || db.fallen) continue;
-      const dd = Math.hypot(x - db.mesh.position.x, z - db.mesh.position.z);
-      if (dd < 7.5 && Math.abs(y - db.mesh.position.y) < 4.5) threat += ((7.5 - dd) / 7.5) * 64;
+    if (window.forEachNearbyDestructible) {
+      window.forEachNearbyDestructible(x, z, 7.5, db => {
+        if (!db.onFire || db.fallen || Math.abs(y - db.mesh.position.y) >= 4.5) return;
+        const dd = Math.hypot(x - db.mesh.position.x, z - db.mesh.position.z);
+        threat += ((7.5 - dd) / 7.5) * 64;
+      });
     }
     if (currentDisaster && phase === 'active') {
       const did = currentDisaster.id;
@@ -211,15 +212,16 @@
 
   function evaluateShelterIntegrity(sp, bot) {
     let totalRatio = 0, roofCount = 0, onFireCount = 0;
-    for (let i = 0; i < destructibles.length; i++) {
-      const d = destructibles[i];
-      if (d.fallen) continue;
+    const collectRoof = d => {
+      if (d.fallen) return;
       if (Math.abs(d.mesh.position.x - sp.x) < 10 && Math.abs(d.mesh.position.z - sp.z) < 10 && d.mesh.position.y > 3.0) {
         roofCount++;
         totalRatio += Math.max(0, (d.hp ?? 100) / Math.max(1, d.maxHp || 100));
         if (d.onFire) onFireCount++;
       }
-    }
+    };
+    if (window.forEachNearbyDestructible) window.forEachNearbyDestructible(sp.x, sp.z, 14.2, collectRoof);
+    else for (let i = 0; i < destructibles.length; i++) collectRoof(destructibles[i]);
     if (roofCount === 0) return 0.12;
     let avg = totalRatio / roofCount;
     if (onFireCount > 0) avg -= onFireCount * 0.25;
