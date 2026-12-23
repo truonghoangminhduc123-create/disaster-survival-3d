@@ -303,8 +303,13 @@
       const d = doors[i];
       if (Math.abs(wx - d.x) < 2.4 && Math.abs(wz - d.z) < 2.4 && Math.abs(refY - d.y) < 3.8) return false;
     }
-    for (let i = 0; i < activeCols.length; i++) {
-      const c = activeCols[i];
+    // Query only nearby collider cells. Scanning the entire map collider array
+    // for every steering ray was the dominant repeated AI cost.
+    const candidates = (activeCols === colliders && window.queryColliderGrid)
+      ? window.queryColliderGrid(wx, wz, 3.5 + pad)
+      : activeCols;
+    for (let i = 0; i < candidates.length; i++) {
+      const c = candidates[i];
       if (c.disabled || c.minY < -0.5) continue;
       if (wx >= c.minX - pad && wx <= c.maxX + pad && wz >= c.minZ - pad && wz <= c.maxZ + pad) {
         if (c.minY > refY + 2.6) continue;
@@ -373,8 +378,12 @@
 
     let highestStep = -999;
     let wallHit = false;
-    for (let i = 0; i < activeCols.length; i++) {
-      const c = activeCols[i];
+    // A* expands hundreds of cells; use the same spatial broadphase as physics.
+    const candidates = (activeCols === colliders && window.queryColliderGrid)
+      ? window.queryColliderGrid(wx, wz, 4.0)
+      : activeCols;
+    for (let i = 0; i < candidates.length; i++) {
+      const c = candidates[i];
       if (c.disabled || c.minY < -0.5) continue;
       if (wx >= c.minX - 0.65 && wx <= c.maxX + 0.65 && wz >= c.minZ - 0.65 && wz <= c.maxZ + 0.65) {
         if (c.minY > refY + 2.8) continue;
@@ -433,7 +442,9 @@
         if (closed.has(nk)) continue;
         const info = astarCellBlocked(nx, nz, startY, activeCols);
         if (info.blocked && !(nx === tx && nz === tz)) continue;
-        if (!(nx === tx && nz === tz) && lineBlockedByWall(cur.x * ASTAR_CELL, cur.z * ASTAR_CELL, nx * ASTAR_CELL, nz * ASTAR_CELL, startY, activeCols, 0.50)) continue;
+        // astarCellBlocked already tests the full destination footprint. A second
+        // multi-sample raycast here repeated the same map scan for every neighbor.
+        // Keep full line-of-sight checks for final path smoothing only.
         if (typeof window.__curAStarBot !== 'undefined' && window.__curAStarBot && window.__curAStarBot.badCells) {
           const exp = window.__curAStarBot.badCells.get(nk);
           if (exp && exp > performance.now()) continue;
