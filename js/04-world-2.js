@@ -1,4 +1,4 @@
-  function addApartmentBuilding(cx, cz, floors, w, d) {
+  function myTestFunc(cx, cz) {
     const fh = 4.4;
     return fh;
   }
