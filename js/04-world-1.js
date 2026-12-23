@@ -299,6 +299,12 @@
     // Glowing entrance header sign
     addBox(doorW + 1.2, 0.45, 0.35, cx, floorY + doorH + 0.55, cz + d / 2 + 0.38, accentCol, { collide: false, emissive: accentCol, emissiveIntensity: 0.38 });
     addInteractiveDoor(cx, floorY, cz + d / 2, doorW - 0.25, doorH - 0.1, 0.42, 0x78350f, `${label} Door`);
+    // Polished door frame + lintel (non-colliding trim)
+    addBox(0.22, doorH + 0.3, 0.22, cx - doorW / 2 - 0.12, floorY + (doorH + 0.3) / 2, cz + d / 2 + 0.32, 0x1e293b, { collide: false });
+    addBox(0.22, doorH + 0.3, 0.22, cx + doorW / 2 + 0.12, floorY + (doorH + 0.3) / 2, cz + d / 2 + 0.32, 0x1e293b, { collide: false });
+    addBox(doorW + 0.5, 0.32, 0.28, cx, floorY + doorH + 0.16, cz + d / 2 + 0.32, 0x1e293b, { collide: false });
+    // Welcoming awning above entrance
+    addBox(doorW + 1.6, 0.18, 1.1, cx, floorY + doorH + 0.05, cz + d / 2 + 0.7, accentCol, { collide: false });
     // 3b. Exterior window grid + trim (visual depth, non-colliding glass panes)
     const winW = Math.max(1.1, Math.min(2.0, w / 7));
     const winH = Math.max(1.0, Math.min(1.6, h / 4.5));
@@ -335,6 +341,8 @@
     });
     // 4. Roof slab seated strictly flush on top of all 4 walls + parapet lip
     addBox(w + 1.0, 0.72, d + 1.0, cx, floorY + h + 0.36, cz, roofCol);
+    // Roof cornice band for polished exterior silhouette
+    addBox(w + 1.6, 0.22, d + 1.6, cx, floorY + h + 0.82, cz, 0x1e293b, { collide: false });
     // 5. Thematic rooftop landmark crown (zero floating!)
     if (style === 'chapel' || style === 'clinic') {
       addBox(2.4, 2.2, 2.4, cx, floorY + h + 1.82, cz, wallCol);
@@ -357,8 +365,8 @@
   function addRobloxiaHQ(cx, cz) {
     const w = 32, d = 22, floors = 15, fh = 4.2;
     const totalH = floors * fh; // 63 meters tall!
-    // Ground floor enterable grand lobby
-    addBox(w, 0.5, d, cx, 0.25, cz, 0xcbd5e1, { staticBase: true });
+    // Ground floor enterable grand lobby (elevator shaft bay on the left stays OPEN!)
+    addBox(w - 5.2, 0.5, d, cx + 2.6, 0.25, cz, 0xcbd5e1, { staticBase: true });
     addBox(w, fh, 0.85, cx, fh / 2 + 0.2, cz - d / 2, 0x1e293b);
     addBox(0.85, fh, d, cx - w / 2, fh / 2 + 0.2, cz, 0x1e293b);
     addBox(0.85, fh, d, cx + w / 2, fh / 2 + 0.2, cz, 0x1e293b);
