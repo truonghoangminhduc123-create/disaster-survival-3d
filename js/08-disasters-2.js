@@ -3,7 +3,6 @@
     const d = currentDisaster;
 
     if (d.id === 'tsunami') {
-      // REAL giant 3D rolling wave wall sweeping across the island!
       tsunamiWaveGroup.visible = true;
       tsunamiWaveZ += tsunamiWaveDir * 24 * dt;
       if (tsunamiWaveZ > 130) { tsunamiWaveZ = 130; tsunamiWaveDir = -1; tsunamiWaveGroup.rotation.y = Math.PI; }
@@ -25,16 +24,15 @@
       hitWave(player, true);
       bots.forEach(b => hitWave(b, false));
 
-      // Wave wall physically SMASHES lower walls & sweeps debris forward!
       for (let i = 0; i < 8; i++) {
-        const b = destructibles[Math.floor(Math.random() * destructibles.length)];
+        const b = destructibles[Math.floor(trueRandom() * destructibles.length)];
         if (!b || b.fallen) continue;
         const nearWall = Math.abs(b.mesh.position.z - tsunamiWaveZ) < 12 && b.mesh.position.y < 13;
         if (nearWall || b.mesh.position.y < waterLevel - 0.2) {
           damageBlock(b, nearWall ? 180 : 62 * dt * 10, 0x0c4a6e, {
-            vx: (Math.random() - 0.5) * 14,
-            vy: 6 + Math.random() * 8,
-            vz: tsunamiWaveDir * (14 + Math.random() * 10)
+            vx: (trueRandom() - 0.5) * 14,
+            vy: 6 + trueRandom() * 8,
+            vz: tsunamiWaveDir * (14 + trueRandom() * 10)
           });
         }
       }
@@ -43,19 +41,18 @@
       waterMat.color.setHex(0xf97316); waterMat.emissive.setHex(0xea580c); waterMat.emissiveIntensity = 0.85;
       if (player.alive && !player.inLobby && player.y < waterLevel - 0.1) { player.vy = 14.5; damageEntity(player, 28, true, d.cause); }
       bots.forEach(b => { if (b.alive && b.y < waterLevel - 0.1) { b.vy = 14; damageEntity(b, 26, false); } });
-      // Molten lava actively melts submerged foundations and walls!
       for (let i = 0; i < 5; i++) {
-        const b = destructibles[Math.floor(Math.random() * destructibles.length)];
+        const b = destructibles[Math.floor(trueRandom() * destructibles.length)];
         if (b && !b.fallen && b.mesh.position.y < waterLevel + 0.4) {
-          damageBlock(b, 65 * dt * 8, 0x450a0a, { vx: (Math.random()-0.5)*6, vy: 2, vz: (Math.random()-0.5)*6 });
+          damageBlock(b, 65 * dt * 8, 0x450a0a, { vx: (trueRandom()-0.5)*6, vy: 2, vz: (trueRandom()-0.5)*6 });
         }
       }
     } else if (d.id === 'tornado') {
       tornadoGroup.visible = true; tornadoState.angle += dt * 4.5; tornadoGroup.rotation.y = tornadoState.angle;
       const dx = tornadoState.targetX - tornadoState.x, dz = tornadoState.targetZ - tornadoState.z, distT = Math.hypot(dx, dz);
       if (distT < 3.0) {
-        tornadoState.targetX = (Math.random() - 0.5) * 76;
-        tornadoState.targetZ = (Math.random() - 0.5) * 76;
+        tornadoState.targetX = (trueRandom() - 0.5) * 76;
+        tornadoState.targetZ = (trueRandom() - 0.5) * 76;
       } else { tornadoState.x += (dx / distT) * 6.5 * dt; tornadoState.z += (dz / distT) * 6.5 * dt; }
       tornadoGroup.position.set(tornadoState.x, 0, tornadoState.z);
       const pull = (ent, isPlayer) => {
@@ -72,7 +69,7 @@
         const bx = tornadoState.x - b.mesh.position.x, bz = tornadoState.z - b.mesh.position.z, dist = Math.hypot(bx, bz);
         if (!b.fallen && dist < 14.5) {
           b.fallen = true; if (b.colliderRef) b.colliderRef.disabled = true;
-          b.vx = (bx / Math.max(0.5, dist)) * 12; b.vz = (bz / Math.max(0.5, dist)) * 12; b.vy = 13 + Math.random() * 10;
+          b.vx = (bx / Math.max(0.5, dist)) * 12; b.vz = (bz / Math.max(0.5, dist)) * 12; b.vy = 13 + trueRandom() * 10;
           b.rx = 7; b.ry = 7;
         } else if (b.fallen && dist < 12.0 && (b.airTime || 0) < 1.15 && b.mesh.position.y < 14) {
           b.vx += (-bz / Math.max(0.8, dist)) * 14 * dt; b.vz += (bx / Math.max(0.8, dist)) * 14 * dt; b.vy += 12 * dt;
@@ -95,7 +92,7 @@
       suck(player, true); bots.forEach(b => suck(b, false));
       destructibles.forEach(b => {
         const bx = bhState.x - b.mesh.position.x, bz = bhState.z - b.mesh.position.z, dist = Math.hypot(bx, bz);
-        if (!b.fallen && dist < 16.0 && Math.random() < dt * 1.5) {
+        if (!b.fallen && dist < 16.0 && trueRandom() < dt * 1.5) {
           b.fallen = true; if (b.colliderRef) b.colliderRef.disabled = true;
           b.vx = (bx / Math.max(0.8, dist)) * 14; b.vz = (bz / Math.max(0.8, dist)) * 14; b.vy = 11; b.rx = 6; b.ry = 5;
         }
@@ -107,10 +104,10 @@
         sfx.quake();
         const intact = destructibles.filter(b => !b.fallen);
         for (let k = 0; k < Math.min(4, intact.length); k++) {
-          const b = intact.splice(Math.floor(Math.random() * intact.length), 1)[0];
+          const b = intact.splice(Math.floor(trueRandom() * intact.length), 1)[0];
           b.fallen = true; if (b.colliderRef) b.colliderRef.disabled = true;
-          b.vx = (Math.random() - 0.5) * 10; b.vy = 8 + Math.random() * 6; b.vz = (Math.random() - 0.5) * 10;
-          b.rx = (Math.random() - 0.5) * 9; b.ry = (Math.random() - 0.5) * 9;
+          b.vx = (trueRandom() - 0.5) * 10; b.vy = 8 + trueRandom() * 6; b.vz = (trueRandom() - 0.5) * 10;
+          b.rx = (trueRandom() - 0.5) * 9; b.ry = (trueRandom() - 0.5) * 9;
         }
         disasterSpawnTimer = 1.25;
       }
@@ -136,7 +133,7 @@
           const armL = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.95, 0.32), new THREE.MeshStandardMaterial({ color: 0x65a30d }));
           armL.position.set(-0.62, 1.75, 0.45); armL.rotation.x = Math.PI / 2.2; zGroup.add(armL);
           const armR = armL.clone(); armR.position.x = 0.62; zGroup.add(armR);
-          const ang = Math.random() * Math.PI * 2, rad = 28 + Math.random() * 18;
+          const ang = trueRandom() * Math.PI * 2, rad = 28 + trueRandom() * 18;
           const zx = Math.cos(ang) * rad, zz = Math.sin(ang) * rad;
           zGroup.position.set(zx, 0, zz);
           scene.add(zGroup);
@@ -159,7 +156,6 @@
           if (!hitQ) {
             z.x = nx; z.z = nz;
           } else if (z.atkCd <= 0) {
-            // Swarming zombies batter down Quarantine door until it breaks open!
             hitQ.door.hp = (hitQ.door.hp !== undefined ? hitQ.door.hp : 100) - 8;
             spawnBurst(hitQ.door.x, hitQ.door.y + 1.8, hitQ.door.z, 0x10b981, 4, 4, 0.25);
             z.atkCd = 1.1;
@@ -185,18 +181,18 @@
         dome.position.y = 0.8; g.add(dome);
         const beam = new THREE.Mesh(new THREE.ConeGeometry(4.4, 24, 12, 1, true), new THREE.MeshBasicMaterial({ color: 0x4ade80, transparent: true, opacity: 0.22, side: THREE.DoubleSide }));
         beam.position.y = -12; g.add(beam);
-        const ux = (Math.random() - 0.5) * 50, uz = (Math.random() - 0.5) * 50;
+        const ux = (trueRandom() - 0.5) * 50, uz = (trueRandom() - 0.5) * 50;
         g.position.set(ux, 22, uz);
         scene.add(g);
         ufos.push({ group: g, x: ux, z: uz, tx: 0, tz: 0 });
       }
       ufos.forEach(u => {
         const dx = u.tx - u.x, dz = u.tz - u.z, m = Math.hypot(dx, dz);
-        if (m < 2.5) { u.tx = (Math.random() - 0.5) * 70; u.tz = (Math.random() - 0.5) * 70; }
+        if (m < 2.5) { u.tx = (trueRandom() - 0.5) * 70; u.tz = (trueRandom() - 0.5) * 70; }
         else { u.x += (dx / m) * 10 * dt; u.z += (dz / m) * 10 * dt; }
         u.group.position.set(u.x, 22 + Math.sin(performance.now() * 0.004 + u.x) * 1.1, u.z);
         u.group.rotation.y += dt * 1.5;
-        destructibles.forEach(b => { if (!b.fallen && Math.hypot(b.mesh.position.x - u.x, b.mesh.position.z - u.z) < 5.5 && Math.random() < dt * 2.5) damageBlock(b, 180, 0x065f46, { vx: (Math.random()-0.5)*5, vy: 16, vz: (Math.random()-0.5)*5 }); });
+        destructibles.forEach(b => { if (!b.fallen && Math.hypot(b.mesh.position.x - u.x, b.mesh.position.z - u.z) < 5.5 && trueRandom() < dt * 2.5) damageBlock(b, 180, 0x065f46, { vx: (trueRandom()-0.5)*5, vy: 16, vz: (trueRandom()-0.5)*5 }); });
         [player, ...bots].forEach(e => {
           if (!e.alive || e.inLobby) return;
           if (Math.hypot(e.x - u.x, e.z - u.z) < 4.6) {
@@ -208,27 +204,33 @@
     } else if (d.id === 'superstorm') {
       tornadoGroup.visible = true; tornadoState.angle += dt * 5.2; tornadoGroup.rotation.y = tornadoState.angle;
       const dx = tornadoState.targetX - tornadoState.x, dz = tornadoState.targetZ - tornadoState.z, distT = Math.hypot(dx, dz);
-      if (distT < 3.0) { tornadoState.targetX = (Math.random() - 0.5) * 76; tornadoState.targetZ = (Math.random() - 0.5) * 76; }
+      if (distT < 3.0) { tornadoState.targetX = (trueRandom() - 0.5) * 76; tornadoState.targetZ = (trueRandom() - 0.5) * 76; }
       else { tornadoState.x += (dx / distT) * 7.2 * dt; tornadoState.z += (dz / distT) * 7.2 * dt; }
       tornadoGroup.position.set(tornadoState.x, 0, tornadoState.z);
+      destructibles.forEach(b => {
+        const bx = tornadoState.x - b.mesh.position.x, bz = tornadoState.z - b.mesh.position.z, dist = Math.hypot(bx, bz);
+        if (!b.fallen && dist < 16.0 && trueRandom() < dt * 1.8) {
+          b.fallen = true; if (b.colliderRef) b.colliderRef.disabled = true;
+          b.vx = (bx / Math.max(0.5, dist)) * 12; b.vz = (bz / Math.max(0.5, dist)) * 12; b.vy = 13 + trueRandom() * 10;
+          b.rx = 7; b.ry = 7;
+        }
+      });
       disasterSpawnTimer -= dt;
       if (disasterSpawnTimer <= 0) {
-        if (Math.random() < 0.55) spawnMeteor(); else spawnLightningTelegraph();
+        if (trueRandom() < 0.55) spawnMeteor(); else spawnLightningTelegraph();
         disasterSpawnTimer = 1.0;
       }
     } else if (d.id === 'acid') {
       rainSystem.visible = true; rainMat.color.setHex(0x84cc16);
-      // Fair, tense acid damage so players can sprint between shelters
       if (player.alive && !player.inLobby && !isUnderShelter(player.x, player.y, player.z)) damageEntity(player, 5.5, true, d.cause);
       bots.forEach(b => { if (b.alive && !isUnderShelter(b.x, b.y, b.z)) damageEntity(b, 4.8, false); });
-      // Balanced acid corrosion: exposed roofs slowly turn green & thin over ~18-30s instead of evaporating instantly!
       const intactAcid = destructibles.filter(b => !b.fallen);
-      if (intactAcid.length > 0 && Math.random() < 0.72) {
+      if (intactAcid.length > 0 && trueRandom() < 0.72) {
         for (let i = 0; i < Math.min(4, intactAcid.length); i++) {
-          const b = intactAcid[Math.floor(Math.random() * intactAcid.length)];
+          const b = intactAcid[Math.floor(trueRandom() * intactAcid.length)];
           const bx = b.mesh.position.x, by = b.mesh.position.y + b.h / 2, bz = b.mesh.position.z;
           if (!isUnderShelter(bx, by + 0.5, bz)) {
-            damageBlock(b, 26 * dt, 0x4d7c0f, { vx: (Math.random()-0.5)*2.5, vy: -1.2, vz: (Math.random()-0.5)*2.5 });
+            damageBlock(b, 26 * dt, 0x4d7c0f, { vx: (trueRandom()-0.5)*2.5, vy: -1.2, vz: (trueRandom()-0.5)*2.5 });
           }
         }
       }
@@ -237,10 +239,10 @@
       disasterSpawnTimer -= dt;
       if (disasterSpawnTimer <= 0) {
         spawnMeteor(true, false);
-        if (Math.random() < 0.45) spawnMeteor(true, false);
+        if (trueRandom() < 0.45) spawnMeteor(true, false);
         disasterSpawnTimer = 0.62;
       }
-      if (Math.random() < dt * 2.2) shakeAmt = Math.max(shakeAmt, 0.25);
+      if (trueRandom() < dt * 2.2) shakeAmt = Math.max(shakeAmt, 0.25);
     } else if (d.id === 'sandstorm') {
       rainSystem.visible = true; rainMat.color.setHex(0xd97706);
       const windX = Math.sin(performance.now() * 0.0007) * 5.8 + 4.4;
@@ -254,10 +256,9 @@
           damageEntity(b, 5.2, false);
         }
       });
-      // Sandstorm slowly chips exposed structures
       const intactSand = destructibles.filter(b => !b.fallen);
-      if (intactSand.length > 0 && Math.random() < 0.45) {
-        const sb = intactSand[Math.floor(Math.random() * intactSand.length)];
+      if (intactSand.length > 0 && trueRandom() < 0.45) {
+        const sb = intactSand[Math.floor(trueRandom() * intactSand.length)];
         damageBlock(sb, 18 * dt, 0x92400e, { vx: 4, vy: 2, vz: 0 });
       }
     } else if (d.id === 'sinkhole') {
@@ -272,7 +273,7 @@
       disasterSpawnTimer -= dt;
       if (disasterSpawnTimer <= 0) {
         spawnLightningTelegraph(true);
-        if (Math.random() < 0.55) spawnLightningTelegraph(true);
+        if (trueRandom() < 0.55) spawnLightningTelegraph(true);
         disasterSpawnTimer = 0.68;
       }
     } else if (d.id === 'hail') {
@@ -280,17 +281,16 @@
       disasterSpawnTimer -= dt;
       if (disasterSpawnTimer <= 0) {
         spawnMeteor(false, true);
-        if (Math.random() < 0.6) spawnMeteor(false, true);
+        if (trueRandom() < 0.6) spawnMeteor(false, true);
         disasterSpawnTimer = 0.58;
       }
       if (player.alive && !player.inLobby && !isUnderShelter(player.x, player.y, player.z)) damageEntity(player, 4.2, true, d.cause);
     } else if (d.id === 'avalanche') {
-      // Giant snowy boulders rush across the island knocking players off & smashing walls!
       disasterSpawnTimer -= dt;
       if (disasterSpawnTimer <= 0) {
         const bx = -96;
-        const bz = (Math.random() - 0.5) * 140;
-        const size = 3.2 + Math.random() * 2.8;
+        const bz = (trueRandom() - 0.5) * 140;
+        const size = 3.2 + trueRandom() * 2.8;
         const mesh = new THREE.Mesh(
           new THREE.BoxGeometry(size, size, size),
           new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.55 })
@@ -298,7 +298,7 @@
         mesh.position.set(bx, size * 0.5 + 1.2, bz);
         mesh.castShadow = true;
         scene.add(mesh);
-        avalancheBlocks.push({ mesh, x: bx, y: size * 0.5 + 1.2, z: bz, size, vx: 19 + Math.random() * 8, vz: (Math.random() - 0.5) * 4 });
+        avalancheBlocks.push({ mesh, x: bx, y: size * 0.5 + 1.2, z: bz, size, vx: 19 + trueRandom() * 8, vz: (trueRandom() - 0.5) * 4 });
         disasterSpawnTimer = 0.58;
       }
       for (let i = avalancheBlocks.length - 1; i >= 0; i--) {
@@ -306,7 +306,6 @@
         ab.x += ab.vx * dt; ab.z += ab.vz * dt;
         ab.mesh.position.set(ab.x, ab.y + Math.abs(Math.sin(ab.x * 0.2)) * 0.8, ab.z);
         ab.mesh.rotation.z -= dt * 3.8;
-        // Player & bot knockback + damage
         if (player.alive && !player.inLobby && Math.hypot(player.x - ab.x, player.z - ab.z) < ab.size * 0.72 && Math.abs(player.y - ab.y) < ab.size) {
           player.vx += 18; player.vy = Math.max(player.vy, 9);
           damageEntity(player, 18, true, d.cause);
@@ -317,25 +316,23 @@
             damageEntity(b, 16, false);
           }
         });
-        // Smash destructible blocks in avalanche path
         destructibles.forEach(db => {
           if (!db.fallen && Math.hypot(db.mesh.position.x - ab.x, db.mesh.position.z - ab.z) < ab.size * 0.75 && db.mesh.position.y < ab.size + 4) {
-            damageBlock(db, 48 * dt, 0xe2e8f0, { vx: 12, vy: 5, vz: (Math.random()-0.5)*5 });
+            damageBlock(db, 48 * dt, 0xe2e8f0, { vx: 12, vy: 5, vz: (trueRandom()-0.5)*5 });
           }
         });
         if (ab.x > 105) { scene.remove(ab.mesh); avalancheBlocks.splice(i, 1); }
       }
     } else if (d.id === 'fire') {
-      // Spreading wildfire ignites structures across the map and burns nearby entities!
       const intactFire = destructibles.filter(b => !b.fallen);
-      if (intactFire.length > 0 && Math.random() < dt * 5.0) {
-        const target = intactFire[Math.floor(Math.random() * intactFire.length)];
+      if (intactFire.length > 0 && trueRandom() < dt * 5.0) {
+        const target = intactFire[Math.floor(trueRandom() * intactFire.length)];
         target.onFire = true;
       }
       intactFire.forEach(b => {
         if (!b.onFire) return;
-        damageBlock(b, 14 * dt, 0xea580c, { vx: (Math.random()-0.5)*4, vy: 4, vz: (Math.random()-0.5)*4 });
-        if (Math.random() < dt * 2.5) {
+        damageBlock(b, 14 * dt, 0xea580c, { vx: (trueRandom()-0.5)*4, vy: 4, vz: (trueRandom()-0.5)*4 });
+        if (trueRandom() < dt * 2.5) {
           spawnBurst(b.mesh.position.x, b.mesh.position.y + b.h * 0.4, b.mesh.position.z, 0xf97316, 1, 2.5, 0.35);
         }
         const bx = b.mesh.position.x, bz = b.mesh.position.z;
@@ -349,7 +346,6 @@
         });
       });
     } else if (d.id === 'flashflood') {
-      // Rapid rising floodwaters across the entire island!
       targetWaterLevel = 10.6;
       if (player.alive && !player.inLobby && player.y < waterLevel - 0.6) {
         damageEntity(player, 9.0, true, d.cause);
@@ -359,34 +355,29 @@
           damageEntity(b, 8.0, false);
         }
       });
-      // Erode lower submerged structures gently
       const subBlocks = destructibles.filter(b => !b.fallen && b.mesh.position.y < waterLevel);
-      if (subBlocks.length > 0 && Math.random() < 0.4) {
-        const sb = subBlocks[Math.floor(Math.random() * subBlocks.length)];
-        damageBlock(sb, 16 * dt, 0x1e3a8a, { vx: (Math.random()-0.5)*3, vy: 1.5, vz: (Math.random()-0.5)*3 });
+      if (subBlocks.length > 0 && trueRandom() < 0.4) {
+        const sb = subBlocks[Math.floor(trueRandom() * subBlocks.length)];
+        damageBlock(sb, 16 * dt, 0x1e3a8a, { vx: (trueRandom()-0.5)*3, vy: 1.5, vz: (trueRandom()-0.5)*3 });
       }
     } else if (d.id === 'deadlyvirus') {
-      // Contagious Roblox NDS-style Deadly Virus: starts on 1 random entity, spreads when close!
       const allLive = bots.filter(b => b.alive && !b.inLobby);
       if (player.alive && !player.inLobby) allLive.push(player);
       if (infectedSet.size === 0 && allLive.length > 0) {
-        const patientZero = allLive[Math.floor(Math.random() * allLive.length)];
+        const patientZero = allLive[Math.floor(trueRandom() * allLive.length)];
         infectedSet.add(patientZero.name);
         pushFeed(`🦠 ${patientZero.name} is infected! Avoid crowds!`, 'text-lime-300');
       }
       allLive.forEach(ent => {
         if (!infectedSet.has(ent.name)) return;
-        // Emit green infected cough droplets
-        if (Math.random() < dt * 4.5) {
+        if (trueRandom() < dt * 4.5) {
           spawnBurst(ent.x, ent.y + 1.9, ent.z, 0x84cc16, 1, 2.2, 0.35);
         }
-        // Gradual HP drain on infected players
         damageEntity(ent, 3.6, ent === player, d.cause);
-        // Spread to anyone standing within 6.2m!
         allLive.forEach(other => {
           if (other === ent || infectedSet.has(other.name)) return;
           if (Math.hypot(other.x - ent.x, other.z - ent.z) < 6.2 && Math.abs(other.y - ent.y) < 3.0) {
-            if (Math.random() < dt * 0.85) {
+            if (trueRandom() < dt * 0.85) {
               infectedSet.add(other.name);
               if (other === player) showToast('🦠 You caught the Deadly Virus! Avoid others!', 'text-lime-300');
               else pushFeed(`🦠 ${other.name} got infected!`, 'text-lime-300');
@@ -398,6 +389,13 @@
       rainSystem.visible = true; rainMat.color.setHex(0xf8fafc);
       if (player.alive && !player.inLobby && !isUnderShelter(player.x, player.y, player.z)) { player.x += 3.6 * dt; damageEntity(player, 11.0, true, d.cause); }
       bots.forEach(b => { if (b.alive && !isUnderShelter(b.x, b.y, b.z)) { b.x += 3.4 * dt; damageEntity(b, 7.5, false); } });
+      const intactBlizz = destructibles.filter(b => !b.fallen);
+      if (intactBlizz.length > 0 && trueRandom() < 0.35) {
+        const bb = intactBlizz[Math.floor(trueRandom() * intactBlizz.length)];
+        if (!isUnderShelter(bb.mesh.position.x, bb.mesh.position.y + 1, bb.mesh.position.z)) {
+          damageBlock(bb, 12 * dt, 0xe2e8f0, { vx: (trueRandom()-0.5)*3, vy: 1.5, vz: (trueRandom()-0.5)*3 });
+        }
+      }
     }
 
     for (let i = meteors.length - 1; i >= 0; i--) {
@@ -471,7 +469,7 @@
         if (!b.alive || slipped || b.slipTime > 0 || b.frozenTime > 0) return;
         if (bn.ownerBot && b === bn.ownerBot && bn.age < 1.6) return;
         if (Math.hypot(b.x - bn.x, b.z - bn.z) < 1.4 && Math.abs(b.y - bn.y) < 1.6) {
-          b.slipTime = 1.1; b.vy = 13.5; b.vx = (Math.random() - 0.5) * 14; b.vz = (Math.random() - 0.5) * 14;
+          b.slipTime = 1.1; b.vy = 13.5; b.vx = (trueRandom() - 0.5) * 14; b.vz = (trueRandom() - 0.5) * 14;
           slipped = true; sfx.slip();
           if (bn.ownerBot) {
             b.grudgeMap = b.grudgeMap || {};
@@ -489,7 +487,7 @@
       if (!slipped && bn.age > 1.4 && player.alive && !player.inLobby && player.slipTime <= 0 &&
           Math.hypot(player.x - bn.x, player.z - bn.z) < 1.3 && Math.abs(player.y - bn.y) < 1.6) {
         player.slipTime = 0.95; player.vy = 12.5;
-        player.vx = (Math.random() - 0.5) * 12; player.vz = (Math.random() - 0.5) * 12;
+        player.vx = (trueRandom() - 0.5) * 12; player.vz = (trueRandom() - 0.5) * 12;
         slipped = true; sfx.slip();
         showToast('🍌 Oops! You slipped on a banana peel!', 'text-yellow-300');
       }
