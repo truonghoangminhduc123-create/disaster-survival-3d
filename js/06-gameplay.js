@@ -20,17 +20,8 @@
     const invX = Math.abs(dx) > 1e-6 ? 1 / dx : 1e9;
     const invY = Math.abs(dy) > 1e-6 ? 1 / dy : 1e9;
     const invZ = Math.abs(dz) > 1e-6 ? 1 / dz : 1e9;
-    // Query only the collider-grid cells intersecting the camera ray's
-    // bounding square instead of scanning every collider on every rendered frame.
-    const camCandidates = window.queryColliderGrid
-      ? window.queryColliderGrid(
-          ox + dx * maxDist * 0.5,
-          oz + dz * maxDist * 0.5,
-          maxDist * 0.5 + 5
-        )
-      : colliders;
-    for (let i = 0; i < camCandidates.length; i++) {
-      const c = camCandidates[i];
+    for (let i = 0; i < colliders.length; i++) {
+      const c = colliders[i];
       if (c.disabled || c.fallen) continue;
       const __cx = (c.minX + c.maxX) * 0.5 - ox;
       const __cz = (c.minZ + c.maxZ) * 0.5 - oz;
