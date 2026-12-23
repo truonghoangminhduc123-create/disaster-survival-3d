@@ -30,7 +30,6 @@
     beat.id = 'bonus-heartbeat';
     document.body.appendChild(beat);
 
-    // --- Ambient music (WebAudio, no external files) ---
     const musicBtn = document.createElement('button');
     musicBtn.id = 'bonus-music-btn';
     musicBtn.type = 'button';
@@ -80,9 +79,8 @@
       musicBtn.textContent = musicOn ? '♪ Music: ON' : '♪ Music: OFF';
     }
     musicBtn.addEventListener('click', toggleMusic);
-    window.addEventListener('keydown', e => { if (e.code === 'KeyM') toggleMusic(); });
+    window.addEventListener('keydown', e => { if (e.code === 'KeyM' || e.key === 'm' || e.key === 'M') { e.preventDefault(); toggleMusic(); } });
 
-    // --- FPS meter, combo streak, low-HP heartbeat ---
     let frames = 0, lastFpsT = performance.now(), lastScore = score, combo = 0, comboT = 0, prevNow = performance.now();
     function bonusLoop(now) {
       frames++;
