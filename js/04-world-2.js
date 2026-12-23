@@ -36,6 +36,10 @@
     }
     return geo;
   }
+  window.clearWorldGeometryCache = function () {
+    for (const geo of _boxGeometryCache.values()) geo.dispose();
+    _boxGeometryCache.clear();
+  };
 
   const _dmgTmpColor = new THREE.Color();
   function damageBlock(b, amount, tintHex = 0x1e293b, launchVel = null) {
