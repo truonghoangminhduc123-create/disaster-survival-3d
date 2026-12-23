@@ -75,18 +75,18 @@
     } else if (key === 'stadium') {
       for (let tier = 0; tier < 5; tier++) {
         const width = 58 - tier * 5;
-        addBox(width, 1.0, 5, cx, 1.2 + tier * 1.35, cz + 23 - tier * 2.0, tier % 2 ? 0x0f766e : 0x134e4a);
-        addBox(width, 1.0, 5, cx, 1.2 + tier * 1.35, cz - 23 + tier * 2.0, tier % 2 ? 0x0f766e : 0x134e4a);
+        addBox(width, 1.0, 5, cx, 1.2 + tier * 1.35, cz + 27 - tier * 2.0, tier % 2 ? 0x0f766e : 0x134e4a);
+        addBox(width, 1.0, 5, cx, 1.2 + tier * 1.35, cz - 27 + tier * 2.0, tier % 2 ? 0x0f766e : 0x134e4a);
       }
       addBox(52, 0.4, 30, cx, 0.25, cz, 0x16a34a, { collide: false });
       addBox(1, 12, 1, cx - 30, 6, cz, 0x334155);
       addBox(1, 12, 1, cx + 30, 6, cz, 0x334155);
     } else if (key === 'spaceport') {
-      addBox(58, 1.2, 58, cx, 0.6, cz - 35, 0x334155);
-      addCylinder(9, 34, 9, cx, 17, cz - 35, 0xe2e8f0, { hp: 260 });
-      addCylinder(12, 5, 12, cx, 32, cz - 35, p.accent, { hp: 180 });
-      addBox(3, 12, 3, cx, 41, cz - 35, 0xe2e8f0);
-      for (let i = 0; i < 4; i++) addBox(2, 8, 2, cx + (i - 1.5) * 4, 5, cz - 35, 0x64748b);
+      addBox(58, 1.2, 58, cx + 54, 0.6, cz - 35, 0x334155);
+      addCylinder(9, 34, 9, cx + 54, 17, cz - 35, 0xe2e8f0, { hp: 260 });
+      addCylinder(12, 5, 12, cx + 54, 32, cz - 35, p.accent, { hp: 180 });
+      addBox(3, 12, 3, cx + 54, 41, cz - 35, 0xe2e8f0);
+      for (let i = 0; i < 4; i++) addBox(2, 8, 2, cx + 54 + (i - 1.5) * 4, 5, cz - 35, 0x64748b);
       addBox(80, 0.6, 8, cx, 0.3, cz + 42, 0x334155);
     }
   }
