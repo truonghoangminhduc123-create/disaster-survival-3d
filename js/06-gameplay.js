@@ -424,8 +424,31 @@
       }
       const sc = window.__obbScratch;
       const __fallenOBB = (window.__fallenList && window.__fallenList.length) ? window.__fallenList : destructibles;
-      for (let i = 0; i < __fallenOBB.length; i++) {
-        const d = __fallenOBB[i];
+      const __obbCandidates = window.__obbCandidates || (window.__obbCandidates = []);
+      __obbCandidates.length = 0;
+      const __obbGrid = window.__fallenSpatialGrid;
+      const __obbGridDim = window.__fallenSpatialGridDim || 0;
+      const __obbCellSize = window.__fallenSpatialGridSize || 0;
+      const __obbGridHalf = window.__fallenSpatialGridHalf || 0;
+      if (__obbGrid && __obbGridDim > 0 && __obbCellSize > 0) {
+        const gx = Math.max(0, Math.min(__obbGridDim - 1, Math.floor((ent.x + __obbGridHalf) / __obbCellSize)));
+        const gz = Math.max(0, Math.min(__obbGridDim - 1, Math.floor((ent.z + __obbGridHalf) / __obbCellSize)));
+        // A 3-cell margin covers the largest destructible pieces plus entity radius.
+        for (let oz = -3; oz <= 3; oz++) {
+          const cz = gz + oz;
+          if (cz < 0 || cz >= __obbGridDim) continue;
+          for (let ox = -3; ox <= 3; ox++) {
+            const cx = gx + ox;
+            if (cx < 0 || cx >= __obbGridDim) continue;
+            const bucket = __obbGrid[cz * __obbGridDim + cx];
+            for (let k = 0; k < bucket.length; k++) __obbCandidates.push(bucket[k]);
+          }
+        }
+      } else {
+        for (let i = 0; i < __fallenOBB.length; i++) __obbCandidates.push(__fallenOBB[i]);
+      }
+      for (let i = 0; i < __obbCandidates.length; i++) {
+        const d = __obbCandidates[i];
         if (!d.fallen || !d.mesh) continue;
         const mp = d.mesh.position;
         if (mp.y < -12) continue;
@@ -442,9 +465,8 @@
 
         sc.invQ.copy(d.mesh.quaternion).invert();
         // Test 2 capsule sample points: feet (for smooth slope/ramp walking) and torso (for wall blocking)
-        const sampleOffsets = [0.36, height * 0.55];
-        for (let sIdx = 0; sIdx < sampleOffsets.length; sIdx++) {
-          const syOff = sampleOffsets[sIdx];
+        for (let sIdx = 0; sIdx < 2; sIdx++) {
+          const syOff = sIdx === 0 ? 0.36 : height * 0.55;
           sc.localP.set(ent.x - mp.x, (ent.y + syOff) - mp.y, ent.z - mp.z).applyQuaternion(sc.invQ);
           const padR = sIdx === 0 ? radius * 0.72 : radius * 0.92;
           const padH = sIdx === 0 ? 0.36 : 0.42;
