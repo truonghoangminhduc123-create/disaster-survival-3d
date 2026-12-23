@@ -61,8 +61,14 @@
         [player, ...bots].forEach(ent => {
           if (!ent.alive || ent.inLobby) return;
           // ONLY carry entities genuinely INSIDE the elevator cabin (prevents wall-edge teleport/clip!)
-          if (Math.abs(ent.x - el.x) < el.w / 2 - 0.1 && Math.abs(ent.z - el.z) < el.d / 2 - 0.1 && Math.abs(ent.y - oldY) < 1.15) {
+          // Carry works BOTH directions: rider feet must sit within the cabin's vertical extent.
+          const insideHoriz = Math.abs(ent.x - el.x) < el.w / 2 - 0.1 && Math.abs(ent.z - el.z) < el.d / 2 - 0.1;
+          const insideVert = ent.y >= el.y - 0.4 && ent.y <= el.y + 3.9;
+          if (insideHoriz && insideVert) {
+            // Glue rider to the cabin floor so gravity cannot desync them on the way DOWN.
             ent.y += dy;
+            ent.vy = 0;
+            ent.grounded = true;
             // Clamp rider cleanly inside cabin shaft while moving so nobody clips through walls!
             ent.x = Math.max(el.x - padX, Math.min(el.x + padX, ent.x));
             ent.z = Math.max(el.z - padZ, Math.min(el.z + padZ, ent.z));
@@ -330,7 +336,7 @@
     } else if (phase === 'lobby_intermission') {
       document.querySelectorAll('.js-banner-icon').forEach(e => e.textContent = '🏢');
       document.querySelectorAll('.js-banner-title').forEach(e => e.textContent = 'LOBBY INTERMISSION');
-      document.querySelectorAll('.js-banner-tip').forEach(e => e.textContent = 'Next random map deploys soon!');
+      document.querySelectorAll('.js-banner-tip').forEach(e => e.textContent = 'Next map deploys soon!');
     }
 
     elVigDamage.style.opacity = String(Math.max(0, damageVignette));
