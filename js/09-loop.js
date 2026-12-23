@@ -1,4 +1,5 @@
   // ==================== MAIN LOOP ====================
+  const _cloudTmpColor = new THREE.Color();
   let lastTime = performance.now(), rafId = null;
 
   function animate(now) {
@@ -15,10 +16,11 @@
     }
     waterGeo.attributes.position.needsUpdate = true;
 
+    const _cloudTarget = phase === 'active' && currentDisaster ? 0x64748b : 0xffffff;
     clouds.forEach(c => {
       c.position.x += c.userData.speed * (phase === 'active' && currentDisaster ? 3.2 : 1.0) * dt;
       if (c.position.x > 160) c.position.x = -160;
-      c.userData.mat.color.lerp(new THREE.Color(phase === 'active' && currentDisaster ? 0x64748b : 0xffffff), 0.02);
+      _cloudTmpColor.setHex(_cloudTarget); c.userData.mat.color.lerp(_cloudTmpColor, 0.02);
     });
 
     for (let i = particles.length - 1; i >= 0; i--) {
