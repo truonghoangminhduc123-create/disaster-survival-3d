@@ -459,4 +459,5 @@
     if (rafId) cancelAnimationFrame(rafId);
     lastTime = performance.now();
     animate(lastTime);
+    if (window.__hideLoadingScreen) window.__hideLoadingScreen();
   });
