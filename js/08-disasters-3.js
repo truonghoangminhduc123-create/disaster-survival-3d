@@ -294,9 +294,8 @@
     return bestGoal;
   }
 
-  // === REAL A* PATHFINDING (DOORS, WALLS, STAIRS, OBSTACLES) ===
   const ASTAR_CELL = 4.0;
-  const ASTAR_HALF = 22; // covers -88m .. +88m in 4m grid cells
+  const ASTAR_HALF = 22;
 
   function pointHitsWall(wx, wz, refY, activeCols, pad = 0.58) {
     if (Math.abs(wx) > 95 || Math.abs(wz) > 95) return true;
@@ -493,86 +492,6 @@
       return smooth;
     }
     return raw;
-  }
-
-  // === BOUNDED RECURSIVE LOOKAHEAD AI PLANNER (ANTI-CLUMP + MULTI-STEP SURVIVAL) ===
-  function scorePositionImmediate(bot, x, z, simOffset = 0) {
-    let score = 0;
-    const clampedX = Math.max(-88, Math.min(88, x));
-    const clampedZ = Math.max(-88, Math.min(88, z));
-    const edgeDist = Math.max(Math.abs(clampedX), Math.abs(clampedZ));
-    if (edgeDist > 72) score -= (edgeDist - 72) * 3.5;
-
-    let nearbyCount = 0;
-    for (let i = 0; i < bots.length; i++) {
-      const o = bots[i];
-      if (o === bot || !o.alive || o.inLobby !== bot.inLobby) continue;
-      const d = Math.hypot(o.x - clampedX, o.z - clampedZ);
-      if (d < 4.5) { score -= 24 * (1 - d / 4.5); nearbyCount++; }
-      else if (d < 8.5) { score -= 9 * (1 - d / 8.5); }
-    }
-    if (!bot.inLobby && !player.inLobby && player.alive && !bot.isAlly) {
-      const pd = Math.hypot(player.x - clampedX, player.z - clampedZ);
-      if (bot.boycott && pd < 16) score -= (16 - pd) * 3.8;
-      else if (pd < 3.6) score -= 14;
-    }
-
-    for (let i = 0; i < meteors.length; i++) {
-      const m = meteors[i];
-      const dd = Math.hypot(clampedX - m.tx, clampedZ - m.tz);
-      if (dd < 11) score -= (11 - dd) * 14;
-    }
-    for (let i = 0; i < lightningTelegraphs.length; i++) {
-      const t = lightningTelegraphs[i];
-      const dd = Math.hypot(clampedX - t.x, clampedZ - t.z);
-      if (dd < 10.5) score -= (10.5 - dd) * 13;
-    }
-    for (let i = 0; i < disasterBombs.length; i++) {
-      const db = disasterBombs[i];
-      const dd = Math.hypot(clampedX - db.x, clampedZ - db.z);
-      if (dd < 12) score -= (12 - dd) * 14;
-    }
-    for (let i = 0; i < ufos.length; i++) {
-      const u = ufos[i];
-      const dd = Math.hypot(clampedX - u.x, clampedZ - u.z);
-      if (dd < 11) score -= (11 - dd) * 15;
-    }
-    if (currentDisaster && phase !== 'intermission') {
-      const did = currentDisaster.id;
-      if (did === 'tornado') {
-        const tx = tornadoState.x + Math.sign(tornadoState.targetX - tornadoState.x) * 4.5 * simOffset;
-        const tz = tornadoState.z + Math.sign(tornadoState.targetZ - tornadoState.z) * 4.5 * simOffset;
-        const td = Math.hypot(clampedX - tx, clampedZ - tz);
-        score += Math.min(35, td * 1.1) - (td < 14 ? (14 - td) * 8 : 0);
-      } else if (did === 'blackhole') {
-        const bd = Math.hypot(clampedX - bhState.x, clampedZ - bhState.z);
-        score += Math.min(36, bd * 1.0) - (bd < 18 ? (18 - bd) * 7 : 0);
-      } else if (did === 'zombie') {
-        for (let i = 0; i < zombies.length; i++) {
-          const zmb = zombies[i];
-          const zd = Math.hypot(clampedX - zmb.x, clampedZ - zmb.z);
-          if (zd < 16) score -= (16 - zd) * 5.2;
-        }
-        if (quarantineZones.length > 0) {
-          const q = quarantineZones[0];
-          if (clampedX > q.minX && clampedX < q.maxX && clampedZ > q.minZ && clampedZ < q.maxZ) score += 26;
-        }
-      } else if (['acid', 'blizzard', 'thunder'].includes(did)) {
-        if (isUnderShelter(clampedX, Math.max(0.5, bot.y), clampedZ)) score += 48;
-        else score -= 34;
-      } else if (did === 'tsunami' || did === 'lava') {
-        for (let i = 0; i < highRoutes.length; i++) {
-          const r = highRoutes[i];
-          const last = r[r.length - 1];
-          const hd = Math.hypot(clampedX - last.x, clampedZ - last.z);
-          if (hd < 18) score += (18 - hd) * 2.1;
-        }
-      }
-    }
-
-    const moveD = Math.hypot(clampedX - bot.x, clampedZ - bot.z);
-    score -= moveD * 0.22;
-    return { score, nearbyCount };
   }
 
   function evaluateSpotRecursive(bot, x, z, depth, maxDepth, simOffset, stats) {
