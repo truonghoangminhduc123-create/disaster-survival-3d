@@ -28,7 +28,6 @@
       if (pt.life <= 0) { scene.remove(pt.mesh); particles.splice(i, 1); }
     }
 
-    // === 15 TPS FIXED-TIMESTEP DEBRIS PHYSICS + SMOOTH VISUAL INTERPOLATION ===
     if (typeof window.__physAccum === 'undefined') window.__physAccum = 0;
     const PHYS_DT = 1 / 15; // Exact 15 TPS physics step
     window.__physAccum = Math.min(PHYS_DT * 3, window.__physAccum + dt);
@@ -73,7 +72,6 @@
         }
       }
 
-      // Debris-vs-Debris solid separation so falling meshes stack & NEVER clip through each other!
       const cap = Math.min(fallenList.length, 90);
       for (let i = 0; i < cap; i++) {
         const a = fallenList[i];
@@ -90,7 +88,6 @@
           const minVert = aHh + bHh;
           if (Math.abs(dy) < minVert) {
             if (Math.abs(dy) > minVert * 0.42) {
-              // Stack vertically instead of passing through!
               const pushY = (minVert - Math.abs(dy)) * 0.5;
               if (dy >= 0) { b.currY += pushY; b.vy = Math.max(0, b.vy * 0.2); }
               else { a.currY += pushY; a.vy = Math.max(0, a.vy * 0.2); }
@@ -105,14 +102,12 @@
         }
       }
 
-      // Keep legacy AABB colliderRef DISABLED on fallen/tilted debris (collision uses TRUE OBB in resolveEntityPhysics!)
       for (let i = 0; i < fallenList.length; i++) {
         const d = fallenList[i];
         if (d.colliderRef) d.colliderRef.disabled = true;
       }
     }
 
-    // Smooth visual interpolation between previous & current 15 TPS physics tick (butter-smooth 60fps!)
     const physAlpha = Math.max(0, Math.min(1, window.__physAccum / PHYS_DT));
     for (let i = 0; i < fallenList.length; i++) {
       const d = fallenList[i];
@@ -135,9 +130,9 @@
       for (let i = 0; i < rainCount; i++) {
         rArr[i * 3 + 1] -= (isSnow ? 12 : 34) * dt; rArr[i * 3] -= (isSnow ? -6 : 4) * dt;
         if (rArr[i * 3 + 1] < 0) {
-          rArr[i * 3 + 1] = 46 + Math.random() * 10;
-          rArr[i * 3] = (Math.random() - 0.5) * 130;
-          rArr[i * 3 + 2] = (Math.random() - 0.5) * 130;
+          rArr[i * 3 + 1] = 46 + trueRandom() * 10;
+          rArr[i * 3] = (trueRandom() - 0.5) * 130;
+          rArr[i * 3 + 2] = (trueRandom() - 0.5) * 130;
         }
       }
       rainGeo.attributes.position.needsUpdate = true;
@@ -147,7 +142,6 @@
     const calmEnv = { skyColor: baseMapCfg.sky, fogColor: baseMapCfg.fog, fogDensity: 0.0036, sunColor: baseMapCfg.sun, sunIntensity: 1.15 };
 
     if (gameState === 'title') {
-      // Showcase the 3D Lobby Tower overlooking the massive arena!
       menuOrbitAngle += dt * 0.16;
       camera.position.set(LOBBY_X + Math.sin(menuOrbitAngle) * 34, LOBBY_Y + 14, LOBBY_Z + Math.cos(menuOrbitAngle) * 30);
       camera.lookAt(0, 6, 10);
@@ -161,12 +155,11 @@
       if (phase === 'intermission') {
         applyEnv(calmEnv, 0.03);
         if (phaseTimer <= 0) {
-          // ALWAYS random disaster!
           if (roundNum % 3 === 0) {
-            currentDisaster = SPECIAL_DISASTERS[SPECIAL_DISASTER_KEYS[Math.floor(Math.random() * SPECIAL_DISASTER_KEYS.length)]];
+            currentDisaster = SPECIAL_DISASTERS[SPECIAL_DISASTER_KEYS[Math.floor(trueRandom() * SPECIAL_DISASTER_KEYS.length)]];
             pushFeed(`⚠️ SPECIAL DISASTER (Round ${roundNum}): ${currentDisaster.icon} ${currentDisaster.name}!`, 'text-fuchsia-300');
           } else {
-            currentDisaster = DISASTERS[DISASTER_KEYS[Math.floor(Math.random() * DISASTER_KEYS.length)]];
+            currentDisaster = DISASTERS[DISASTER_KEYS[Math.floor(trueRandom() * DISASTER_KEYS.length)]];
           }
           phase = 'warning'; phaseTimer = 15.0; sfx.warning();
           showToast(`${currentDisaster.icon} ${currentDisaster.name} INCOMING!`, 'text-rose-200');
@@ -182,7 +175,6 @@
       } else if (phase === 'active') {
         applyEnv(currentDisaster, 0.04); updateDisaster(dt);
         const botsAlive = bots.filter(b => b.alive).length;
-        // End early if EVERYONE (player & all bots) died!
         if (phaseTimer <= 0 || (!player.alive && botsAlive === 0)) {
           const endedDisaster = currentDisaster;
           phase = 'survived'; phaseTimer = 5.0; clearDisasterEntities();
@@ -209,7 +201,6 @@
         if (elWinnersProgress) elWinnersProgress.style.width = `${Math.max(0, Math.min(100, (phaseTimer / 5.0) * 100))}%`;
         if (phaseTimer <= 0) {
           hideWinnersOverlay();
-          // Return player & bots to the Lobby Tower for a 5-second intermission before the next map!
           clearDeathPieces(); deathTimer = 0;
           player.inLobby = true; player.alive = true; player.hp = 100;
           player.x = LOBBY_X; player.y = LOBBY_Y + 0.5; player.z = LOBBY_Z - 3;
@@ -217,9 +208,9 @@
           player.visual.group.visible = cameraMode !== 'first';
           bots.forEach(b => {
             b.inLobby = true; b.alive = true; b.hp = 100;
-            b.x = LOBBY_X + (Math.random() - 0.5) * 18;
+            b.x = LOBBY_X + (trueRandom() - 0.5) * 18;
             b.y = LOBBY_Y + 0.6;
-            b.z = LOBBY_Z + (Math.random() - 0.5) * 12;
+            b.z = LOBBY_Z + (trueRandom() - 0.5) * 12;
             b.vx = b.vy = b.vz = 0;
           });
           phase = 'lobby_intermission'; phaseTimer = 5.0;
@@ -234,17 +225,16 @@
       }
 
       updateDeathPieces(dt); updateInteractives(dt); updateStructuralSupport(dt); updatePlayer(dt); updateTrollObjects(dt); updateBots(dt); resolveEntityCollisions();
-      // Natural server-like player join/leave churn (max 20 players)
       serverChurnTimer -= dt;
       if (serverChurnTimer <= 0) {
-        serverChurnTimer = 7 + Math.random() * 8;
-        if (bots.length < MAX_PLAYERS - 1 && Math.random() < 0.62) spawnOneBot(true, true);
+        serverChurnTimer = 7 + trueRandom() * 8;
+        if (bots.length < MAX_PLAYERS - 1 && trueRandom() < 0.85) spawnOneBot(true, true);
         else if (bots.length > 6) removeOneBot(true);
       }
       damageVignette = Math.max(0, damageVignette - dt * 2.1);
       lightningFlashAmt = Math.max(0, lightningFlashAmt - dt * 3.5);
       shakeAmt = Math.max(0, shakeAmt - dt * 1.8);
-      const sx = (Math.random() - 0.5) * shakeAmt, sy = (Math.random() - 0.5) * shakeAmt;
+      const sx = (trueRandom() - 0.5) * shakeAmt, sy = (trueRandom() - 0.5) * shakeAmt;
 
       if (spectating) {
         const aliveBot = bots.find(b => b.alive);
@@ -256,7 +246,6 @@
           camera.lookAt(0, 4, 0);
         }
       } else {
-        // Unified Roblox-style continuous camera zoom: zoom all the way in (camDist <= 1.2) for First-Person!
         const headX = player.x, headY = player.y + 2.1, headZ = player.z;
         const cosP = Math.cos(camPitch);
         const dirX = Math.sin(camYaw) * cosP;
@@ -292,3 +281,4 @@
   }
 
   // ==================== INPUT & EVENTS ====================
+
