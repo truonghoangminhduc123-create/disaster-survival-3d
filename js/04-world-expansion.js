@@ -47,7 +47,7 @@
     } else if (key === 'jungle') {
       for (let i = 0; i < 8; i++) {
         const a = i * Math.PI / 4;
-        addTree(cx + Math.cos(a) * 62, cz + Math.sin(a) * 62, 0x78350f, 0x15803d, 2.2);
+        addTree(cx + Math.cos(a) * 82, cz + Math.sin(a) * 82, 0x78350f, 0x15803d, 2.2);
       }
       addBox(48, 0.8, 4, cx, 8, cz + 24, 0x92400e);
       addFenceLine(cx - 22, cz + 22, cx + 22, cz + 22, 8.4, 10, 0x78350f, 1.2);
