@@ -48,8 +48,8 @@
     } else {
       // Intermission / calm: wander naturally across different town landmarks!
       for (let i = 0; i < 5; i++) {
-        const a = bot.spreadAngle + i * 1.25 + (Math.random() - 0.5) * 0.4;
-        const r = 14 + Math.random() * 42;
+        const a = bot.spreadAngle + i * 1.25 + (trueRandom() - 0.5) * 0.4;
+        const r = 14 + trueRandom() * 42;
         candidates.push({ x: Math.cos(a) * r, z: Math.sin(a) * r, reason: 'Explore town' });
       }
     }
@@ -60,7 +60,7 @@
     const evaluated = [];
     for (let i = 0; i < candidates.length; i++) {
       const c = candidates[i];
-      const res = evaluateSpotRecursive(bot, c.x, c.z, 0, 6, 0.15, stats);
+      const res = evaluateSpotRecursive(bot, c.x, c.z, 0, 7, 0.15, stats);
       evaluated.push({ reason: c.reason, score: Math.round(res.total), crowd: res.nearbyCount });
       if (res.total > bestScore) {
         bestScore = res.total;
@@ -70,7 +70,7 @@
     evaluated.sort((a, b) => b.score - a.score);
     bot.lastRecPlan = {
       bestScore: Math.round(bestScore),
-      depth: 6,
+      depth: 7,
       nodes: stats.nodes,
       reason: best.reason,
       top3: evaluated.slice(0, 3)
