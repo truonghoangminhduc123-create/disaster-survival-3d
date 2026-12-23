@@ -51,7 +51,16 @@
     if (!window.__fallenList) window.__fallenList = [];
     const fallenList = window.__fallenList;
     fallenList.length = 0;
-    for (let __fi = 0; __fi < destructibles.length; __fi++) if (destructibles[__fi].fallen) fallenList.push(destructibles[__fi]);
+    // Keep oversized fallen pieces in a side list: their collision influence
+    // radius can exceed the local 5x5 spatial-grid neighborhood.
+    const largeFallenList = window.__largeFallenDebris || (window.__largeFallenDebris = []);
+    largeFallenList.length = 0;
+    for (let __fi = 0; __fi < destructibles.length; __fi++) {
+      const __debris = destructibles[__fi];
+      if (!__debris.fallen) continue;
+      fallenList.push(__debris);
+      if (Math.max(__debris.w || 0, __debris.d || 0) > 12) largeFallenList.push(__debris);
+    }
     while (window.__physAccum >= PHYS_DT) {
       window.__physAccum -= PHYS_DT;
 
