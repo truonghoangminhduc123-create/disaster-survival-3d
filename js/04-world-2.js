@@ -87,20 +87,16 @@
     const isTerrainBase = (w >= 150 && d >= 150 && y < 0);
     const isDynamicBlock = !isTerrainBase && opts.collide !== false;
     const baseHp = (w > 12 || d > 12) ? 160 : (h > 4 ? 130 : 95);
-    let colliderEntry = null;
     if (opts.collide !== false) {
-      colliderEntry = { minX: x - w / 2, maxX: x + w / 2, minY: y - h / 2, maxY: y + h / 2, minZ: z - d / 2, maxZ: z + d / 2, mesh, destructible: isDynamicBlock, disabled: false };
-      colliders.push(colliderEntry);
+      colliders.push({ minX: x - w / 2, maxX: x + w / 2, minY: y - h / 2, maxY: y + h / 2, minZ: z - d / 2, maxZ: z + d / 2, mesh, destructible: isDynamicBlock, disabled: false });
     }
     if (isDynamicBlock) {
-      const block = {
+      destructibles.push({
         mesh, w, h, d, color, origPos: mesh.position.clone(), origRot: mesh.rotation.clone(),
         vx: 0, vy: 0, vz: 0, rx: 0, ry: 0, rz: 0, fallen: false, bounces: 0,
         hp: baseHp, maxHp: baseHp,
-        colliderRef: colliderEntry
-      };
-      if (colliderEntry) colliderEntry.destructibleRef = block;
-      destructibles.push(block);
+        colliderRef: colliders[colliders.length - 1]
+      });
     }
     return mesh;
   }
@@ -122,7 +118,6 @@
       destructible: true, colliderRef: null
     };
     entry.colliderRef = entry;
-    entry.destructibleRef = entry;
     colliders.push(entry);
     destructibles.push(entry);
     return entry;
