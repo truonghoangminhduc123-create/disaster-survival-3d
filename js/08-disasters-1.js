@@ -37,19 +37,25 @@
       if (el.broken) return;
       if (Math.hypot(el.x - x, el.z - z) < radius + 2.0 && Math.abs((el.y + 2) - y) < radius + 4.0) breakElevator(el);
     });
-    destructibles.forEach(d => {
-      if (d.fallen) return;
-      const dist = d.mesh.position.distanceTo(new THREE.Vector3(x, y, z));
-      if (dist < radius + 3.0) {
-        d.fallen = true; if (d.colliderRef) d.colliderRef.disabled = true;
-        const dx = d.mesh.position.x - x, dz = d.mesh.position.z - z, mag = Math.max(0.6, Math.hypot(dx, dz));
-        const blast = (1 - Math.min(1, dist / (radius + 3.5))) * 20 + 6;
-        d.vx = (dx / mag) * blast + (trueRandom() - 0.5) * 5;
-        d.vy = 8 + trueRandom() * 12;
-        d.vz = (dz / mag) * blast + (trueRandom() - 0.5) * 5;
-        d.rx = (trueRandom() - 0.5) * 10; d.ry = (trueRandom() - 0.5) * 10; d.rz = (trueRandom() - 0.5) * 10;
-      }
-    });
+    const blastRadius = radius + 3.0;
+    const blastRadiusSq = blastRadius * blastRadius;
+    for (let i = 0; i < destructibles.length; i++) {
+      const d = destructibles[i];
+      if (d.fallen) continue;
+      const dx = d.mesh.position.x - x;
+      const dy = d.mesh.position.y - y;
+      const dz = d.mesh.position.z - z;
+      const distSq = dx * dx + dy * dy + dz * dz;
+      if (distSq >= blastRadiusSq) continue;
+      const dist = Math.sqrt(distSq);
+      d.fallen = true; if (d.colliderRef) d.colliderRef.disabled = true;
+      const mag = Math.max(0.6, Math.hypot(dx, dz));
+      const blast = (1 - Math.min(1, dist / (radius + 3.5))) * 20 + 6;
+      d.vx = (dx / mag) * blast + (trueRandom() - 0.5) * 5;
+      d.vy = 8 + trueRandom() * 12;
+      d.vz = (dz / mag) * blast + (trueRandom() - 0.5) * 5;
+      d.rx = (trueRandom() - 0.5) * 10; d.ry = (trueRandom() - 0.5) * 10; d.rz = (trueRandom() - 0.5) * 10;
+    }
   }
 
   // Predictive targeting: ~70% of hazards lead RIGHT IN FRONT of a random moving player/bot!
