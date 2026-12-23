@@ -17,7 +17,7 @@
   renderer.setPixelRatio(IS_MOBILE ? 1 : Math.min(window.devicePixelRatio || 1, 2));
   renderer.setSize(window.innerWidth, window.innerHeight);
   renderer.shadowMap.enabled = !IS_MOBILE;
-  if (!IS_MOBILE) renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  if (!IS_MOBILE) renderer.shadowMap.type = THREE.PCFShadowMap;
   container.appendChild(renderer.domElement);
 
   const hemiLight = new THREE.HemisphereLight(0xdbeafe, 0x3f6212, 0.72);
@@ -26,7 +26,7 @@
   const sunLight = new THREE.DirectionalLight(0xfff5db, 1.15);
   sunLight.position.set(70, 110, 55);
   sunLight.castShadow = !IS_MOBILE;
-  if (!IS_MOBILE) { sunLight.shadow.mapSize.width = 2048; sunLight.shadow.mapSize.height = 2048; }
+  if (!IS_MOBILE) { sunLight.shadow.mapSize.width = 1024; sunLight.shadow.mapSize.height = 1024; }
   sunLight.shadow.camera.near = 10;
   sunLight.shadow.camera.far = 360;
   const sd = 128;
@@ -44,7 +44,7 @@
   });
   const waterMesh = new THREE.Mesh(waterGeo, waterMat);
   waterMesh.position.y = -2.2;
-  waterMesh.receiveShadow = true;
+  waterMesh.receiveShadow = false;
   scene.add(waterMesh);
   const waterBasePos = waterGeo.attributes.position.array.slice();
   let waterLevel = -2.2;
