@@ -150,9 +150,7 @@
   function checkStructuralSupport() {
     let collapsed = 0;
     for (const b of destructibles) {
-      // Stop immediately once this support pass reaches its collapse budget.
-      if (collapsed >= 12) break;
-      if (b.fallen) continue;
+      if (b.fallen || collapsed >= 12) continue;
       const bottomY = b.mesh.position.y - b.h / 2;
       if (bottomY <= 0.85) continue;
       const hx = b.w / 2 + 0.35, hz = b.d / 2 + 0.35;
