@@ -3,6 +3,7 @@
     const d = currentDisaster;
 
     if (d.id === 'tsunami') {
+      // REAL giant 3D rolling wave wall sweeping across the island!
       tsunamiWaveGroup.visible = true;
       tsunamiWaveZ += tsunamiWaveDir * 24 * dt;
       if (tsunamiWaveZ > 130) { tsunamiWaveZ = 130; tsunamiWaveDir = -1; tsunamiWaveGroup.rotation.y = Math.PI; }
@@ -10,6 +11,7 @@
       tsunamiWaveGroup.position.set(0, Math.sin(performance.now() * 0.004) * 0.9, tsunamiWaveZ);
 
       targetWaterLevel = 11.8; waterMat.color.setHex(0x0369a1);
+      if (typeof elevators !== 'undefined') elevators.forEach(el => { if (!el.broken && waterLevel > el.y + 0.5) breakElevator(el); });
       const hitWave = (ent, isPlayer) => {
         if (!ent.alive || (isPlayer && ent.inLobby)) return;
         const inWall = Math.abs(ent.z - tsunamiWaveZ) < 9.5 && ent.y < 14.5;
@@ -24,6 +26,7 @@
       hitWave(player, true);
       bots.forEach(b => hitWave(b, false));
 
+      // Wave wall physically SMASHES lower walls & sweeps debris forward!
       for (let i = 0; i < 8; i++) {
         const b = destructibles[Math.floor(trueRandom() * destructibles.length)];
         if (!b || b.fallen) continue;
@@ -38,9 +41,11 @@
       }
     } else if (d.id === 'lava') {
       targetWaterLevel = 6.2;
-      waterMat.color.setHex(0xf97316); waterMat.emissive.setHex(0xea580c); waterMat.emissiveIntensity = 0.85;
+      waterMat.color.setHex(0xf97316);
+      if (typeof elevators !== 'undefined') elevators.forEach(el => { if (!el.broken && waterLevel > el.y + 0.5) breakElevator(el); }); waterMat.emissive.setHex(0xea580c); waterMat.emissiveIntensity = 0.85;
       if (player.alive && !player.inLobby && player.y < waterLevel - 0.1) { player.vy = 14.5; damageEntity(player, 28, true, d.cause); }
       bots.forEach(b => { if (b.alive && b.y < waterLevel - 0.1) { b.vy = 14; damageEntity(b, 26, false); } });
+      // Molten lava actively melts submerged foundations and walls!
       for (let i = 0; i < 5; i++) {
         const b = destructibles[Math.floor(trueRandom() * destructibles.length)];
         if (b && !b.fallen && b.mesh.position.y < waterLevel + 0.4) {
@@ -156,6 +161,7 @@
           if (!hitQ) {
             z.x = nx; z.z = nz;
           } else if (z.atkCd <= 0) {
+            // Swarming zombies batter down Quarantine door until it breaks open!
             hitQ.door.hp = (hitQ.door.hp !== undefined ? hitQ.door.hp : 100) - 8;
             spawnBurst(hitQ.door.x, hitQ.door.y + 1.8, hitQ.door.z, 0x10b981, 4, 4, 0.25);
             z.atkCd = 1.1;
@@ -207,6 +213,7 @@
       if (distT < 3.0) { tornadoState.targetX = (trueRandom() - 0.5) * 76; tornadoState.targetZ = (trueRandom() - 0.5) * 76; }
       else { tornadoState.x += (dx / distT) * 7.2 * dt; tornadoState.z += (dz / distT) * 7.2 * dt; }
       tornadoGroup.position.set(tornadoState.x, 0, tornadoState.z);
+      // Superstorm also tears apart structures near the vortex
       destructibles.forEach(b => {
         const bx = tornadoState.x - b.mesh.position.x, bz = tornadoState.z - b.mesh.position.z, dist = Math.hypot(bx, bz);
         if (!b.fallen && dist < 16.0 && trueRandom() < dt * 1.8) {
@@ -222,8 +229,10 @@
       }
     } else if (d.id === 'acid') {
       rainSystem.visible = true; rainMat.color.setHex(0x84cc16);
+      // Fair, tense acid damage so players can sprint between shelters
       if (player.alive && !player.inLobby && !isUnderShelter(player.x, player.y, player.z)) damageEntity(player, 5.5, true, d.cause);
       bots.forEach(b => { if (b.alive && !isUnderShelter(b.x, b.y, b.z)) damageEntity(b, 4.8, false); });
+      // Balanced acid corrosion: exposed roofs slowly turn green & thin over ~18-30s instead of evaporating instantly!
       const intactAcid = destructibles.filter(b => !b.fallen);
       if (intactAcid.length > 0 && trueRandom() < 0.72) {
         for (let i = 0; i < Math.min(4, intactAcid.length); i++) {
@@ -256,6 +265,7 @@
           damageEntity(b, 5.2, false);
         }
       });
+      // Sandstorm slowly chips exposed structures
       const intactSand = destructibles.filter(b => !b.fallen);
       if (intactSand.length > 0 && trueRandom() < 0.45) {
         const sb = intactSand[Math.floor(trueRandom() * intactSand.length)];
@@ -286,6 +296,7 @@
       }
       if (player.alive && !player.inLobby && !isUnderShelter(player.x, player.y, player.z)) damageEntity(player, 4.2, true, d.cause);
     } else if (d.id === 'avalanche') {
+      // Giant snowy boulders rush across the island knocking players off & smashing walls!
       disasterSpawnTimer -= dt;
       if (disasterSpawnTimer <= 0) {
         const bx = -96;
@@ -306,6 +317,7 @@
         ab.x += ab.vx * dt; ab.z += ab.vz * dt;
         ab.mesh.position.set(ab.x, ab.y + Math.abs(Math.sin(ab.x * 0.2)) * 0.8, ab.z);
         ab.mesh.rotation.z -= dt * 3.8;
+        // Player & bot knockback + damage
         if (player.alive && !player.inLobby && Math.hypot(player.x - ab.x, player.z - ab.z) < ab.size * 0.72 && Math.abs(player.y - ab.y) < ab.size) {
           player.vx += 18; player.vy = Math.max(player.vy, 9);
           damageEntity(player, 18, true, d.cause);
@@ -316,6 +328,7 @@
             damageEntity(b, 16, false);
           }
         });
+        // Smash destructible blocks in avalanche path
         destructibles.forEach(db => {
           if (!db.fallen && Math.hypot(db.mesh.position.x - ab.x, db.mesh.position.z - ab.z) < ab.size * 0.75 && db.mesh.position.y < ab.size + 4) {
             damageBlock(db, 48 * dt, 0xe2e8f0, { vx: 12, vy: 5, vz: (trueRandom()-0.5)*5 });
@@ -324,6 +337,7 @@
         if (ab.x > 105) { scene.remove(ab.mesh); avalancheBlocks.splice(i, 1); }
       }
     } else if (d.id === 'fire') {
+      // Spreading wildfire ignites structures across the map and burns nearby entities!
       const intactFire = destructibles.filter(b => !b.fallen);
       if (intactFire.length > 0 && trueRandom() < dt * 5.0) {
         const target = intactFire[Math.floor(trueRandom() * intactFire.length)];
@@ -346,7 +360,9 @@
         });
       });
     } else if (d.id === 'flashflood') {
+      // Rapid rising floodwaters across the entire island!
       targetWaterLevel = 10.6;
+      if (typeof elevators !== 'undefined') elevators.forEach(el => { if (!el.broken && waterLevel > el.y + 0.5) breakElevator(el); });
       if (player.alive && !player.inLobby && player.y < waterLevel - 0.6) {
         damageEntity(player, 9.0, true, d.cause);
       }
@@ -355,12 +371,14 @@
           damageEntity(b, 8.0, false);
         }
       });
+      // Erode lower submerged structures gently
       const subBlocks = destructibles.filter(b => !b.fallen && b.mesh.position.y < waterLevel);
       if (subBlocks.length > 0 && trueRandom() < 0.4) {
         const sb = subBlocks[Math.floor(trueRandom() * subBlocks.length)];
         damageBlock(sb, 16 * dt, 0x1e3a8a, { vx: (trueRandom()-0.5)*3, vy: 1.5, vz: (trueRandom()-0.5)*3 });
       }
     } else if (d.id === 'deadlyvirus') {
+      // Contagious Roblox NDS-style Deadly Virus: starts on 1 random entity, spreads when close!
       const allLive = bots.filter(b => b.alive && !b.inLobby);
       if (player.alive && !player.inLobby) allLive.push(player);
       if (infectedSet.size === 0 && allLive.length > 0) {
@@ -370,10 +388,13 @@
       }
       allLive.forEach(ent => {
         if (!infectedSet.has(ent.name)) return;
+        // Emit green infected cough droplets
         if (trueRandom() < dt * 4.5) {
           spawnBurst(ent.x, ent.y + 1.9, ent.z, 0x84cc16, 1, 2.2, 0.35);
         }
+        // Gradual HP drain on infected players
         damageEntity(ent, 3.6, ent === player, d.cause);
+        // Spread to anyone standing within 6.2m!
         allLive.forEach(other => {
           if (other === ent || infectedSet.has(other.name)) return;
           if (Math.hypot(other.x - ent.x, other.z - ent.z) < 6.2 && Math.abs(other.y - ent.y) < 3.0) {
@@ -389,6 +410,7 @@
       rainSystem.visible = true; rainMat.color.setHex(0xf8fafc);
       if (player.alive && !player.inLobby && !isUnderShelter(player.x, player.y, player.z)) { player.x += 3.6 * dt; damageEntity(player, 11.0, true, d.cause); }
       bots.forEach(b => { if (b.alive && !isUnderShelter(b.x, b.y, b.z)) { b.x += 3.4 * dt; damageEntity(b, 7.5, false); } });
+      // Blizzard chips exposed structures
       const intactBlizz = destructibles.filter(b => !b.fallen);
       if (intactBlizz.length > 0 && trueRandom() < 0.35) {
         const bb = intactBlizz[Math.floor(trueRandom() * intactBlizz.length)];
