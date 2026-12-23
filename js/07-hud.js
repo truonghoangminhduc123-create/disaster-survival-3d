@@ -24,6 +24,7 @@
   const elWinnersIcon = document.getElementById('winners-icon');
   const elWinnersScrollHint = document.getElementById('winners-scroll-hint');
 
+  // Ensure scrolling the winners list never drags/rotates the 3D camera
   if (elWinnersList) {
     ['touchstart', 'touchmove', 'touchend', 'pointerdown', 'wheel'].forEach(ev => {
       elWinnersList.addEventListener(ev, e => { e.stopPropagation(); }, { passive: ev !== 'wheel' ? true : true });
@@ -184,11 +185,13 @@
       ].forEach(item => {
         if (item.node) sources.push(item);
       });
+      // Hide intact character immediately so only the detached UV parts scatter!
       vis.group.visible = false;
     }
 
     if (sources.length > 0) {
       sources.forEach(({ node, hh, ox }) => {
+        // Clone BOTH Layer-1 base UV mesh AND attached Layer-2 skin overlay (hat/jacket/sleeve/pants)!
         const cloned = node.clone(true);
         node.getWorldPosition(wPos);
         node.getWorldQuaternion(wQuat);
@@ -199,6 +202,7 @@
         cloned.traverse(c => {
           if (c.isMesh && c.material) {
             c.visible = true;
+            // Keep overlay layers from casting self-shadow onto inner skin
             if (c !== cloned) { c.castShadow = false; c.receiveShadow = false; }
           }
         });
@@ -216,6 +220,7 @@
         });
       });
     } else {
+      // Fallback only if entity visual missing
       [
         { w: 0.76, h: 0.76, d: 0.76, oy: 2.22, ox: 0,    col: 0xfcd5b5 },
         { w: 0.86, h: 1.05, d: 0.46, oy: 1.32, ox: 0,    col: 0x2563eb }
@@ -283,15 +288,16 @@
     sfx.lose();
     saveBest(score);
     player.alive = false;
-    player.visual.group.visible = false;
+    player.visual.group.visible = false; // Hide intact body while Roblox parts scatter!
     spawnRobloxDeathParts(player);
-    deathTimer = 2.0;
+    deathTimer = 2.0; // Watch shattered body for 2 seconds before moving camera & player to Lobby!
     showToast('💀 OOF! Respawning in Lobby in 2s...', 'text-rose-200');
     pushFeed(`💀 Eliminated: ${lastCause}`, 'text-rose-300');
   }
 
   function deployNewRound() {
     hideWinnersOverlay();
+    // ALWAYS pick a DIFFERENT random map every single round!
     const otherMaps = MAP_KEYS.filter(k => k !== currentMapKey);
     const nextMap = otherMaps[Math.floor(trueRandom() * otherMaps.length)];
     buildMap(nextMap);
@@ -304,7 +310,9 @@
     spawnPickup(); spawnPickup(); spawnPickup();
     spawnCoinsAndHealth();
 
+    // Persist all bot emotions before refreshing positions for the new round
     bots.forEach(b => saveBotMemory(b));
+    // Teleport player from 3D Lobby Tower down into the new map!
     player.alive = true;
     player.inLobby = false;
     player.hp = 100; player.stamina = 100;
@@ -327,7 +335,7 @@
     currentDisaster = null;
     phase = 'intermission';
     phaseTimer = 4.5;
-    showToast(`${MAPS[nextMap].icon} Round ${roundNum}: ${MAPS[nextMap].name}!`, 'text-sky-200');
+    showToast(`${MAPS[nextMap].icon} Round ${roundNum}: ${MAPS[nextMap].name}!`, 'text-emerald-200');
   }
 
   function startGame() {
@@ -459,8 +467,10 @@
   const _envTmpColor = new THREE.Color();
   function applyEnv(env, lerp = 0.04) {
     _envTmpColor.setHex(env.skyColor); scene.background.lerp(_envTmpColor, lerp);
-    _envTmpColor.setHex(env.fogColor); scene.fog.color.lerp(_envTmpColor, lerp);
-    scene.fog.density += (env.fogDensity - scene.fog.density) * lerp;
+    if (scene.fog) {
+      _envTmpColor.setHex(env.fogColor); scene.fog.color.lerp(_envTmpColor, lerp);
+      scene.fog.density += (env.fogDensity - scene.fog.density) * lerp;
+    }
     _envTmpColor.setHex(env.sunColor); sunLight.color.lerp(_envTmpColor, lerp);
     sunLight.intensity += (env.sunIntensity - sunLight.intensity) * lerp;
   }
@@ -487,3 +497,4 @@
     lightningBolts.forEach(l => scene.remove(l.mesh)); lightningBolts.length = 0;
     lightningTelegraphs.forEach(t => scene.remove(t.ring)); lightningTelegraphs.length = 0;
   }
+
