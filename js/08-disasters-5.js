@@ -1,4 +1,6 @@
   function updateBots(dt) {
+    // Spread expensive A* rebuilds across frames to prevent synchronized CPU spikes.
+    let pathJobsThisFrame = 0;
     bots.forEach(b => {
       if (!b.alive && !b.inLobby) {
         if (b.labelEl) b.labelEl.style.display = 'none';
@@ -322,13 +324,16 @@
       b.pathCd = Math.max(0, (b.pathCd || 0) - dt);
       const goalMoved = Math.hypot(b.targetX - (b.lastGoalX || 0), b.targetZ - (b.lastGoalZ || 0)) > 5.0;
       const needPath = !b.path || b.path.length === 0 || b.pathIdx >= b.path.length || (goalMoved && b.pathCd <= 0);
-      if (needPath && b.pathCd <= 0) {
+      if (needPath && b.pathCd <= 0 && pathJobsThisFrame < 1) {
+        pathJobsThisFrame++;
         window.__curAStarBot = b;
         b.path = findPathAStar(b.x, b.y, b.z, b.targetX, b.targetZ, b.inLobby);
         window.__curAStarBot = null;
         b.pathIdx = 0;
         b.lastGoalX = b.targetX; b.lastGoalZ = b.targetZ;
-        b.pathCd = b.inLobby ? 1.0 : 0.50 + trueRandom() * 0.25;
+        b.pathCd = b.inLobby ? 1.4 : 0.85 + trueRandom() * 0.30;
+      } else if (needPath && b.pathCd <= 0) {
+        b.pathCd = 0.06;
       }
       if (!b.inLobby && b.alive) {
         for (let di = 0; di < doors.length; di++) {
@@ -419,8 +424,16 @@
         if (currentDisaster && ['acid', 'blizzard', 'thunder'].includes(currentDisaster.id) && !isUnderShelter(b.x, b.y, b.z) && shelterPoints.length) {
           b.mood = 'panic';
         }
-        const steer = computeSmartWallAvoidance(b, dirX, dirZ);
-        dirX = steer.x; dirZ = steer.z;
+        // Wall probes scan many colliders; reuse the result for a short interval.
+        b.wallAvoidTimer = (b.wallAvoidTimer || 0) - dt;
+        if (b.wallAvoidTimer <= 0 || !Number.isFinite(b.wallAvoidX) || !Number.isFinite(b.wallAvoidZ)) {
+          const steer = computeSmartWallAvoidance(b, dirX, dirZ);
+          b.wallAvoidX = steer.x;
+          b.wallAvoidZ = steer.z;
+          b.wallAvoidTimer = 0.10;
+        }
+        dirX = b.wallAvoidX;
+        dirZ = b.wallAvoidZ;
         let sepX = 0, sepZ = 0;
         for (let oi = 0; oi < bots.length; oi++) {
           const o = bots[oi];
