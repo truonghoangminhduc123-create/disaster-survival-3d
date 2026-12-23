@@ -330,12 +330,42 @@
   const rainSystem = new THREE.Points(rainGeo, rainMat);
   rainSystem.visible = false; scene.add(rainSystem);
 
+  // Reuse particle meshes, geometry and materials instead of allocating on every explosion.
+  const PARTICLE_POOL_LIMIT = IS_MOBILE ? 100 : 360;
+  const particleMeshPool = [];
+  const particleGeometryCache = new Map();
+  const particleMaterialCache = new Map();
+  let particleMeshCount = 0;
+
   function spawnBurst(x, y, z, color, count = 16, speed = 9, size = 0.35) {
-    const burstCount = IS_MOBILE ? Math.max(2, Math.round(count * 0.2)) : count;
-    const geo = new THREE.BoxGeometry(size, size, size);
-    const mat = new THREE.MeshBasicMaterial({ color });
+    const burstCount = Math.min(
+      PARTICLE_POOL_LIMIT - particles.length,
+      IS_MOBILE ? Math.max(2, Math.round(count * 0.2)) : count
+    );
+    if (burstCount <= 0) return;
+    const sizeKey = Math.round(size * 100);
+    let geo = particleGeometryCache.get(sizeKey);
+    if (!geo) {
+      geo = new THREE.BoxGeometry(size, size, size);
+      particleGeometryCache.set(sizeKey, geo);
+    }
+    const colorKey = color >>> 0;
+    let mat = particleMaterialCache.get(colorKey);
+    if (!mat) {
+      mat = new THREE.MeshBasicMaterial({ color: colorKey });
+      particleMaterialCache.set(colorKey, mat);
+    }
     for (let i = 0; i < burstCount; i++) {
-      const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); scene.add(m);
+      let m = particleMeshPool.pop();
+      if (!m && particleMeshCount < PARTICLE_POOL_LIMIT) {
+        m = new THREE.Mesh(geo, mat);
+        m.castShadow = false; m.receiveShadow = false;
+        particleMeshCount++;
+      }
+      if (!m) break;
+      m.geometry = geo; m.material = mat; m.visible = true;
+      m.position.set(x, y, z); m.scale.setScalar(1);
+      if (!m.parent) scene.add(m);
       particles.push({ mesh: m, vx: (trueRandom() - 0.5) * speed * 2, vy: trueRandom() * speed + 2, vz: (trueRandom() - 0.5) * speed * 2, life: 0.45 + trueRandom() * 0.55 });
     }
   }
