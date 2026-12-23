@@ -384,24 +384,25 @@
       if (dist > 0.9) {
         let dirX = dx / dist, dirZ = dz / dist;
         if (!b.inLobby && destructibles.length > 0) {
-          for (let fi = 0; fi < destructibles.length; fi++) {
-            const fd = destructibles[fi];
-            if (!fd.fallen || (fd.vy || 0) >= -3.5) continue;
+          let avoidedFallingDebris = false;
+          const avoidDebris = fd => {
+            if (avoidedFallingDebris || !fd.fallen || (fd.vy || 0) >= -3.5) return;
             const mp = fd.mesh.position;
-            if (mp.y > b.y + 1.5 && mp.y < b.y + 22) {
-              const fdx = b.x - mp.x, fdz = b.z - mp.z;
-              const fdist = Math.hypot(fdx, fdz);
-              if (fdist < Math.max(3.8, (fd.w || 2) * 0.65)) {
-                const fm = Math.max(0.2, fdist);
-                dirX += (fdx / fm) * 1.45;
-                dirZ += (fdz / fm) * 1.45;
-                const nm = Math.max(0.1, Math.hypot(dirX, dirZ));
-                dirX /= nm; dirZ /= nm;
-                b.mood = 'panic';
-                break;
-              }
+            if (mp.y <= b.y + 1.5 || mp.y >= b.y + 22) return;
+            const fdx = b.x - mp.x, fdz = b.z - mp.z;
+            const fdist = Math.hypot(fdx, fdz);
+            if (fdist < Math.max(3.8, (fd.w || 2) * 0.65)) {
+              const fm = Math.max(0.2, fdist);
+              dirX += (fdx / fm) * 1.45;
+              dirZ += (fdz / fm) * 1.45;
+              const nm = Math.max(0.1, Math.hypot(dirX, dirZ));
+              dirX /= nm; dirZ /= nm;
+              b.mood = 'panic';
+              avoidedFallingDebris = true;
             }
-          }
+          };
+          if (window.forEachNearbyDestructible) window.forEachNearbyDestructible(b.x, b.z, 20, avoidDebris);
+          else for (let fi = 0; fi < destructibles.length; fi++) avoidDebris(destructibles[fi]);
         }
         b.stuckTimer = (b.stuckTimer || 0) + dt;
         if (b.stuckTimer > 0.32) {
