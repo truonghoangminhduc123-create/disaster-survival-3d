@@ -45,8 +45,12 @@
   const camera = new THREE.PerspectiveCamera(64, window.innerWidth / window.innerHeight, 0.2, IS_MOBILE ? 200 : 700);
   const _RendererCtor = (typeof THREE.WebGPURenderer === 'function') ? THREE.WebGPURenderer : THREE.WebGLRenderer;
   const renderer = new _RendererCtor({ antialias: !IS_MOBILE, powerPreference: 'high-performance' });
-  renderer.setPixelRatio(IS_MOBILE ? 0.7 : Math.min(window.devicePixelRatio || 1, 2));
+  // High-end filmic response without paying for excessive 2x/3x device pixels.
+  renderer.setPixelRatio(IS_MOBILE ? 0.7 : Math.min(window.devicePixelRatio || 1, 1.5));
   renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.outputEncoding = THREE.sRGBEncoding;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.12;
   renderer.shadowMap.enabled = !IS_MOBILE;
   if (!IS_MOBILE) renderer.shadowMap.type = THREE.PCFShadowMap;
   container.appendChild(renderer.domElement);
