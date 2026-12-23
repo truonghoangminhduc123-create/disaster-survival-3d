@@ -244,6 +244,8 @@
   // ==================== OBJECTS & DISASTERS ====================
   const pickups = [], projectiles = [], bananas = [], disasterBombs = [], meteors = [], lightningBolts = [], lightningTelegraphs = [], particles = [];
   const coinsList = [];
+  const COIN_GEOMETRY = new THREE.CylinderGeometry(0.55, 0.55, 0.16, 12);
+  const COIN_MATERIAL = new THREE.MeshStandardMaterial({ color: 0xfbbf24, emissive: 0xd97706, emissiveIntensity: 0.48, metalness: 0.85, roughness: 0.18 });
   let playerCoins = 0;
 
   function spawnCoinsAndHealth() {
@@ -256,10 +258,7 @@
       const cx = Math.cos(ang) * rad;
       const cz = Math.sin(ang) * rad;
       const cy = 1.35;
-      const coinMesh = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.55, 0.55, 0.16, 12),
-        new THREE.MeshStandardMaterial({ color: 0xfbbf24, emissive: 0xd97706, emissiveIntensity: 0.48, metalness: 0.85, roughness: 0.18 })
-      );
+      const coinMesh = new THREE.Mesh(COIN_GEOMETRY, COIN_MATERIAL);
       coinMesh.rotation.z = Math.PI / 2;
       coinMesh.position.set(cx, cy, cz);
       coinMesh.castShadow = true;
