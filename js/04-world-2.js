@@ -37,7 +37,7 @@
     return geo;
   }
   window.clearWorldGeometryCache = function () {
-    for (const geo of _boxGeometryCache.values()) geo.dispose();
+    // Geometry is disposed while traversing the outgoing map scene.
     _boxGeometryCache.clear();
   };
 
