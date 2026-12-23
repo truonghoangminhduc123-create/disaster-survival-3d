@@ -24,7 +24,6 @@
   const elWinnersIcon = document.getElementById('winners-icon');
   const elWinnersScrollHint = document.getElementById('winners-scroll-hint');
 
-  // Ensure scrolling the winners list never drags/rotates the 3D camera
   if (elWinnersList) {
     ['touchstart', 'touchmove', 'touchend', 'pointerdown', 'wheel'].forEach(ev => {
       elWinnersList.addEventListener(ev, e => { e.stopPropagation(); }, { passive: ev !== 'wheel' ? true : true });
@@ -111,9 +110,10 @@
   }
 
 
-  const toolCharges = { bat: 1, bomb: 1, freeze: 1, magnet: 1, banana: 1 };
+  const MAX_TOOL_CHARGES = { bat: 999, bomb: 1, freeze: 3, magnet: 2, banana: 999 };
+  const toolCharges = { bat: 999, bomb: 1, freeze: 3, magnet: 2, banana: 999 };
   function resetToolCharges() {
-    TOOLS.forEach(t => { toolCharges[t.id] = 1; });
+    TOOLS.forEach(t => { toolCharges[t.id] = MAX_TOOL_CHARGES[t.id] || 1; });
     updateToolChargesUI();
   }
   function updateToolChargesUI() {
@@ -131,7 +131,7 @@
         btn.appendChild(badge);
       }
       if (left > 0) {
-        badge.textContent = '1';
+        badge.textContent = (left >= 999) ? '∞' : String(left);
         badge.style.background = 'rgba(16,185,129,0.35)';
         badge.style.color = '#a7f3d0';
         badge.style.border = '1px solid rgba(52,211,153,0.55)';
@@ -184,13 +184,11 @@
       ].forEach(item => {
         if (item.node) sources.push(item);
       });
-      // Hide intact character immediately so only the detached UV parts scatter!
       vis.group.visible = false;
     }
 
     if (sources.length > 0) {
       sources.forEach(({ node, hh, ox }) => {
-        // Clone BOTH Layer-1 base UV mesh AND attached Layer-2 skin overlay (hat/jacket/sleeve/pants)!
         const cloned = node.clone(true);
         node.getWorldPosition(wPos);
         node.getWorldQuaternion(wQuat);
@@ -201,25 +199,23 @@
         cloned.traverse(c => {
           if (c.isMesh && c.material) {
             c.visible = true;
-            // Keep overlay layers from casting self-shadow onto inner skin
             if (c !== cloned) { c.castShadow = false; c.receiveShadow = false; }
           }
         });
         scene.add(cloned);
         deathPieces.push({
           mesh: cloned,
-          vx: (Math.random() - 0.5) * 11 + ox * 4.5 + (ent.vx || 0) * 0.25,
-          vy: 5.2 + Math.random() * 7.8,
-          vz: (Math.random() - 0.5) * 11 + (ent.vz || 0) * 0.25,
-          rx: (Math.random() - 0.5) * 11,
-          ry: (Math.random() - 0.5) * 11,
-          rz: (Math.random() - 0.5) * 11,
+          vx: (trueRandom() - 0.5) * 11 + ox * 4.5 + (ent.vx || 0) * 0.25,
+          vy: 5.2 + trueRandom() * 7.8,
+          vz: (trueRandom() - 0.5) * 11 + (ent.vz || 0) * 0.25,
+          rx: (trueRandom() - 0.5) * 11,
+          ry: (trueRandom() - 0.5) * 11,
+          rz: (trueRandom() - 0.5) * 11,
           hh,
           groundY: Math.max(0, ent.y || 0)
         });
       });
     } else {
-      // Fallback only if entity visual missing
       [
         { w: 0.76, h: 0.76, d: 0.76, oy: 2.22, ox: 0,    col: 0xfcd5b5 },
         { w: 0.86, h: 1.05, d: 0.46, oy: 1.32, ox: 0,    col: 0x2563eb }
@@ -232,8 +228,8 @@
         scene.add(m);
         deathPieces.push({
           mesh: m,
-          vx: (Math.random() - 0.5) * 14, vy: 5.5 + Math.random() * 8.0, vz: (Math.random() - 0.5) * 14,
-          rx: (Math.random() - 0.5) * 12, ry: (Math.random() - 0.5) * 12, rz: (Math.random() - 0.5) * 12,
+          vx: (trueRandom() - 0.5) * 14, vy: 5.5 + trueRandom() * 8.0, vz: (trueRandom() - 0.5) * 14,
+          rx: (trueRandom() - 0.5) * 12, ry: (trueRandom() - 0.5) * 12, rz: (trueRandom() - 0.5) * 12,
           hh: pt.h * 0.5
         });
       });
@@ -287,18 +283,17 @@
     sfx.lose();
     saveBest(score);
     player.alive = false;
-    player.visual.group.visible = false; // Hide intact body while Roblox parts scatter!
+    player.visual.group.visible = false;
     spawnRobloxDeathParts(player);
-    deathTimer = 2.0; // Watch shattered body for 2 seconds before moving camera & player to Lobby!
+    deathTimer = 2.0;
     showToast('💀 OOF! Respawning in Lobby in 2s...', 'text-rose-200');
     pushFeed(`💀 Eliminated: ${lastCause}`, 'text-rose-300');
   }
 
   function deployNewRound() {
     hideWinnersOverlay();
-    // ALWAYS pick a DIFFERENT random map every single round!
     const otherMaps = MAP_KEYS.filter(k => k !== currentMapKey);
-    const nextMap = otherMaps[Math.floor(Math.random() * otherMaps.length)];
+    const nextMap = otherMaps[Math.floor(trueRandom() * otherMaps.length)];
     buildMap(nextMap);
     document.querySelectorAll('.js-map-badge').forEach(el => el.textContent = `${MAPS[nextMap].icon} ${MAPS[nextMap].name}`);
 
@@ -309,9 +304,7 @@
     spawnPickup(); spawnPickup(); spawnPickup();
     spawnCoinsAndHealth();
 
-    // Persist all bot emotions before refreshing positions for the new round
     bots.forEach(b => saveBotMemory(b));
-    // Teleport player from 3D Lobby Tower down into the new map!
     player.alive = true;
     player.inLobby = false;
     player.hp = 100; player.stamina = 100;
@@ -324,7 +317,7 @@
     elWaitBanner.classList.add('hidden');
     initBots();
     bots.forEach(b => {
-      b.toolsLeft = { bat: 1, bomb: 1, freeze: 1, magnet: 1, banana: 1 };
+      b.toolsLeft = { bat: 999, bomb: 1, freeze: 3, magnet: 2, banana: 999 };
       b.stamina = 100;
       b.path = []; b.pathIdx = 0; b.pathCd = 0;
       if (!b.grudgeMap) b.grudgeMap = {};
@@ -376,7 +369,7 @@
       toolCooldown = 0.25;
       return;
     }
-    toolCharges[tool.id] = 0;
+    if (tool.id !== 'bat' && tool.id !== 'banana') toolCharges[tool.id] -= 1;
     updateToolChargesUI();
     toolCooldown = tool.cooldown;
     const dir = new THREE.Vector3(
