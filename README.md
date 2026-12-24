@@ -34,3 +34,5 @@ All 3D objects are PlayCanvas entities. Gameplay systems are purpose-built JavaS
 
 
 > Engine migration: the legacy Three.js/Tailwind implementation was replaced on `main` by the PlayCanvas-native rebuild. The previous game files are no longer part of the main branch tree.
+
+The engine loader retries through a secondary CDN if the primary PlayCanvas module host is unreachable, and startup failures are surfaced in the loading screen.
