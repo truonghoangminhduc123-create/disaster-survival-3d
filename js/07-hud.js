@@ -295,9 +295,9 @@
     pushFeed(`💀 Eliminated: ${lastCause}`, 'text-rose-300');
   }
 
-  // buildMap() already prepared the first arena before the title screen appeared.
-  // Reuse it on the first Play click instead of synchronously rebuilding the whole map.
-  let prebuiltMapReady = true;
+  // No arena is built during title-screen initialization; the first Play must build one.
+  // Keep this false so deployNewRound(true) takes the normal buildMap path on first join.
+  let prebuiltMapReady = false;
 
   function deployNewRound(reusePrebuiltMap = false) {
     hideWinnersOverlay();
