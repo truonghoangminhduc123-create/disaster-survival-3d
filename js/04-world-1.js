@@ -128,49 +128,51 @@
     const railCol = 0x334155;
     const railMat = new THREE.MeshStandardMaterial({ color: railCol, metalness: 0.55, roughness: 0.35 });
     const stringerLen = Math.hypot(runTotal, absH);
-    const slopeAng = Math.atan2(height, runTotal);
+    const reverse = dir.endsWith('-reverse');
+    const axis = dir.startsWith('z') ? 'z' : 'x';
+    const signedSlope = Math.atan2(height, runTotal) * (reverse ? -1 : 1);
 
     for (let i = 0; i < steps; i++) {
       const stepTop = yStart + stepH * (i + 1);
       const stepThick = Math.max(0.32, Math.abs(stepH) + 0.08);
       const sy = stepTop - stepThick * 0.5;
-      const offset = -runTotal / 2 + stepRun * (i + 0.5);
-      if (dir === 'z') {
+      const offset = (reverse ? 1 : -1) * (runTotal / 2 - stepRun * (i + 0.5));
+      if (axis === 'z') {
         addBox(width, stepThick, stepRun + 0.12, x, sy, z + offset, color, { stairStep: true });
         // Crisp dark front nosing strip so every stair edge reads unmistakably!
-        addBox(width + 0.04, 0.07, 0.10, x, stepTop - 0.02, z + offset - stepRun * 0.46, nosingCol, { collide: false });
+        addBox(width + 0.04, 0.07, 0.10, x, stepTop - 0.02, z + offset + (reverse ? 1 : -1) * stepRun * 0.46, nosingCol, { collide: false });
       } else {
         addBox(stepRun + 0.12, stepThick, width, x + offset, sy, z, color, { stairStep: true });
-        addBox(0.10, 0.07, width + 0.04, x + offset - stepRun * 0.46, stepTop - 0.02, z, nosingCol, { collide: false });
+        addBox(0.10, 0.07, width + 0.04, x + offset + (reverse ? 1 : -1) * stepRun * 0.46, stepTop - 0.02, z, nosingCol, { collide: false });
       }
       // Vertical balusters every 2 steps on both sides
       if (i % 2 === 0 || i === steps - 1) {
         [-width / 2 + 0.08, width / 2 - 0.08].forEach(side => {
-          if (dir === 'z') addBox(0.10, 1.0, 0.10, x + side, stepTop + 0.5, z + offset, railCol, { collide: false });
+          if (axis === 'z') addBox(0.10, 1.0, 0.10, x + side, stepTop + 0.5, z + offset, railCol, { collide: false });
           else addBox(0.10, 1.0, 0.10, x + offset, stepTop + 0.5, z + side, railCol, { collide: false });
         });
       }
     }
     // Twin sloped structural stringers + twin raised handrails aligned mathematically to slope!
     [-width / 2 + 0.08, width / 2 - 0.08].forEach(side => {
-      const sGeo = (dir === 'z')
+      const sGeo = (axis === 'z')
         ? new THREE.BoxGeometry(0.18, 0.28, stringerLen)
         : new THREE.BoxGeometry(stringerLen, 0.28, 0.18);
       const sMesh = new THREE.Mesh(sGeo, railMat);
-      const hGeo = (dir === 'z')
+      const hGeo = (axis === 'z')
         ? new THREE.BoxGeometry(0.11, 0.11, stringerLen + 0.2)
         : new THREE.BoxGeometry(stringerLen + 0.2, 0.11, 0.11);
       const hMesh = new THREE.Mesh(hGeo, railMat);
-      if (dir === 'z') {
+      if (axis === 'z') {
         sMesh.position.set(x + side, (yStart + yEnd) * 0.5 - 0.12, z);
-        sMesh.rotation.x = -slopeAng;
+        sMesh.rotation.x = -signedSlope;
         hMesh.position.set(x + side, (yStart + yEnd) * 0.5 + 1.0, z);
-        hMesh.rotation.x = -slopeAng;
+        hMesh.rotation.x = -signedSlope;
       } else {
         sMesh.position.set(x, (yStart + yEnd) * 0.5 - 0.12, z + side);
-        sMesh.rotation.z = slopeAng;
+        sMesh.rotation.z = signedSlope;
         hMesh.position.set(x, (yStart + yEnd) * 0.5 + 1.0, z + side);
-        hMesh.rotation.z = slopeAng;
+        hMesh.rotation.z = signedSlope;
       }
       worldGroup.add(sMesh, hMesh);
     });
@@ -359,7 +361,9 @@
     const totalH = floors * fh; // 63 meters tall!
     // Ground floor enterable grand lobby; leave the elevator shaft open from the very first floor.
     const elevX = cx - w / 2 + 3.0, elevZ = cz;
-    addFloorWithOpening(w, 0.5, d, cx, 0.25, cz, elevX, elevZ, 5.8, 5.8, 0xcbd5e1);
+    const stairX = cx + 8.5;
+    const hqOpenings = [{ x: elevX, z: elevZ, w: 5.8, d: 5.8 }, { x: stairX, z: cz, w: 7.4, d: 4.4 }];
+    addFloorWithOpenings(w, 0.5, d, cx, 0.25, cz, hqOpenings, 0xcbd5e1);
     addBox(w, fh, 0.85, cx, fh / 2 + 0.2, cz - d / 2, 0x1e293b);
     addBox(0.85, fh, d, cx - w / 2, fh / 2 + 0.2, cz, 0x1e293b);
     addBox(0.85, fh, d, cx + w / 2, fh / 2 + 0.2, cz, 0x1e293b);
@@ -374,8 +378,8 @@
     // Upper 14 floors with alternating slate/blue-glass curtain bands & real interior stairs!
     for (let f = 1; f < floors; f++) {
       const fy = f * fh;
-      // Floor slab leaving rear-left corner open for elevator shaft + stairs
-      addBox(w - 5.2, 0.55, d, cx + 2.6, fy + 0.25, cz, (f % 3 === 0) ? 0x0f172a : 0x334155);
+      // Full structural floor with aligned elevator and stairwell apertures on every level.
+      addFloorWithOpenings(w, 0.55, d, cx, fy + 0.25, cz, hqOpenings, (f % 3 === 0) ? 0x0f172a : 0x334155);
       // Exterior glass curtain bands around the skyscraper
       const glassCol = (f % 2 === 0) ? 0x38bdf8 : 0x0284c7;
       addBox(w + 0.4, 2.4, 0.45, cx, fy + 2.1, cz - d / 2, glassCol, { collide: false });
@@ -386,13 +390,14 @@
       [[-w/2+0.6,-d/2+0.6],[w/2-0.6,-d/2+0.6],[-w/2+0.6,d/2-0.6],[w/2-0.6,d/2-0.6]].forEach(([ox,oz]) => {
         addBox(1.5, fh, 1.5, cx + ox, fy + fh / 2, cz + oz, 0x0f172a);
       });
-      // Real climbable interior staircase flight connecting floor f-1 -> floor f!
-      if (f <= 6) {
-        addStaircaseFlight(cx + 8.5, cz - 2.0 + (f % 2 === 0 ? 1.5 : -1.5), (f - 1) * fh + 0.3, fy + 0.3, 'x', 3.4, 0x94a3b8);
-      }
+      // Continuous switchback stairs: each landing meets the next flight at the same end.
+      addStaircaseFlight(stairX, cz, (f - 1) * fh + 0.3, fy + 0.3, f % 2 === 0 ? 'x-reverse' : 'x', 3.4, 0x94a3b8);
     }
+    // Final flight connects the highest occupied floor to the rooftop landing.
+    addStaircaseFlight(stairX, cz, (floors - 1) * fh + 0.3, totalH + 0.3, 'x', 3.4, 0x94a3b8);
     // Rooftop crown, helipad ring & glowing red aviation beacon (~69m high!)
-    addBox(w + 1.4, 1.1, d + 1.4, cx, totalH + 0.55, cz, 0x0f172a);
+    // Rooftop helipad remains walkable around the lift and stairwell exits.
+    addFloorWithOpenings(w + 1.4, 1.1, d + 1.4, cx, totalH + 0.55, cz, hqOpenings, 0x0f172a);
     addBox(10.0, 0.25, 10.0, cx + 4, totalH + 1.15, cz, 0xfbbf24, { collide: false });
     addBox(1.2, 7.5, 1.2, cx, totalH + 4.8, cz, 0x475569);
     addBox(2.0, 2.0, 2.0, cx, totalH + 8.8, cz, 0xef4444, { collide: false, emissive: 0xef4444, emissiveIntensity: 0.9 });
