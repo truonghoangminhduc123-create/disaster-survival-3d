@@ -87,11 +87,11 @@ function updateBots(dt){
     tx=rnd(-39,39);tz=rnd(-39,39);
    }
    // Flood, tsunami and lava: prefer the nearest known elevated platform.
-   if(['tsunami','flashflood','lava','avalanche'].includes(event)&&b.y>2.5){tx=b.x;tz=b.z;}
+   if(['tsunami','flashflood','lava','avalanche'].includes(event)&&b.y>3.9){tx=b.x;tz=b.z;}
    else if(['tsunami','flashflood','lava','avalanche'].includes(event)&&world.stairways?.length){
     let best=null,score=-Infinity;
-    for(const route of world.stairways){const first=route[0],last=route[route.length-1];const d=Math.hypot(first.x-b.x,first.z-b.z);const s=last.y*2.2-d;if(s>score){score=s;best=route;}}
-    if(best){b.route=best;b.routeIndex=0;tx=best[0].x;tz=best[0].z;}
+    for(const route of world.stairways){const last=route[route.length-1];let index=route.findIndex(p=>p.y>=b.y-.12);if(index<0)index=route.length-1;const first=route[index];const d=Math.hypot(first.x-b.x,first.z-b.z);const s=last.y*2.2-d;if(s>score){score=s;best={route,index};}}
+    if(best){b.route=best.route;b.routeIndex=best.index;tx=best.route[best.index].x;tz=best.route[best.index].z;}
    }
    b.target={x:tx,z:tz};
    b.path=[];b.pathIndex=0;
@@ -99,7 +99,7 @@ function updateBots(dt){
   let tx=b.target.x,tz=b.target.z;
   if(b.route?.length){while(b.routeIndex<b.route.length&&Math.hypot(b.route[b.routeIndex].x-b.x,b.route[b.routeIndex].z-b.z)<.72)b.routeIndex++;if(b.routeIndex<b.route.length){tx=b.route[b.routeIndex].x;tz=b.route[b.routeIndex].z;}else{b.route=null;b.target=null;b.think=rnd(1.2,2.0);continue;}}
   const dx=tx-b.x,dz=tz-b.z,d=Math.hypot(dx,dz);
-  if(d<2.5){b.target=null;b.think=rnd(1.2,2.0);b.vx*=.5;b.vz*=.5;continue;}
+  if(d<(b.route?.length?.72:2.5)){b.target=null;b.think=rnd(1.2,2.0);b.vx*=.5;b.vz*=.5;continue;}
   const speed=disasters.phase==='warning'?6.6:5.2;
   b.yaw=Math.atan2(dx,dz);
   b.vx+=dx/(d||1)*speed*dt*5;
@@ -109,7 +109,7 @@ function updateBots(dt){
 }
 const clampActorSpeed=(v,max)=>Math.max(-max,Math.min(max,v));
 function updatePlayer(dt){if(!player.alive)return;const forward=new pc.Vec3(Math.sin(lookYaw),0,Math.cos(lookYaw)),right=new pc.Vec3(forward.z,0,-forward.x);let x=touchMove.x*right.x+touchMove.z*forward.x,z=touchMove.x*right.z+touchMove.z*forward.z;if(keys.has('KeyW')){x+=forward.x;z+=forward.z;}if(keys.has('KeyS')){x-=forward.x;z-=forward.z;}if(keys.has('KeyD')){x+=right.x;z+=right.z;}if(keys.has('KeyA')){x-=right.x;z-=right.z;}const len=Math.hypot(x,z);if(len>0){x/=Math.max(1,len);z/=Math.max(1,len);const speed=(keys.has('ShiftLeft')||keys.has('ShiftRight'))?11:7.2;player.vx+=x*speed*dt*8;player.vz+=z*speed*dt*8;}if(jumpRequested&&(player.grounded||player.y<=.04)){player.vy=8.2;player.grounded=false;}jumpRequested=false;player.yaw=lookYaw;if(keys.has('Mouse0')&&!mouseToolConsumed){mouseToolConsumed=true;useTool();}player.fireCooldown=Math.max(0,player.fireCooldown-dt);}
-function update(dt){if(!world)return;dt=Math.min(dt,.033);if(toastClock>0){toastClock-=dt;if(toastClock<=0)ui.toast.classList.remove('show');}if(gameMode!=='playing'){if(gameMode==='menu'){camera.setPosition(0,13,37);camera.lookAt(0,2,0);}return;}elapsed+=dt;roundClock-=dt;updatePlayer(dt);updateBots(dt);for(const a of actors)updateActorMotion(a,dt,world);combat.update(dt);updateTraps(dt);disasters.update(dt);positionCamera(dt);ui.timer.textContent=formatTime(roundClock);ui.health.textContent=String(Math.max(0,Math.ceil(player.hp)));ui.healthFill.style.width=Math.max(0,player.hp)+'%';ui.healthState.textContent=player.hp>65?'STABLE':player.hp>30?'WOUNDED':'CRITICAL';ui.healthFill.style.background=player.hp>65?'#65d6b1':player.hp>30?'#f2c36d':'#f06b68';if(roundClock<=0)endRound();}
+function update(dt){if(!world)return;dt=Math.min(dt,.033);if(toastClock>0){toastClock-=dt;if(toastClock<=0)ui.toast.classList.remove('show');}if(gameMode!=='playing'){if(gameMode==='menu'){camera.setPosition(0,13,37);camera.lookAt(0,2,0);}return;}elapsed+=dt;roundClock-=dt;updatePlayer(dt);updateBots(dt);for(const a of actors){updateActorMotion(a,dt,world);if(a.alive&&a.y<-8)combat.damage(null,a,1000);}combat.update(dt);updateTraps(dt);disasters.update(dt);positionCamera(dt);ui.timer.textContent=formatTime(roundClock);ui.health.textContent=String(Math.max(0,Math.ceil(player.hp)));ui.healthFill.style.width=Math.max(0,player.hp)+'%';ui.healthState.textContent=player.hp>65?'STABLE':player.hp>30?'WOUNDED':'CRITICAL';ui.healthFill.style.background=player.hp>65?'#65d6b1':player.hp>30?'#f2c36d':'#f06b68';if(roundClock<=0)endRound();}
 function resetTools(){toolCharges=[1,1,1,1,1];bananaTraps.forEach(t=>t.entity.destroy());bananaTraps=[];chooseTool(0);}
 ui.mapSelect?.addEventListener('change',()=>{if(gameMode==='menu'&&world)world.build(ui.mapSelect.value);});
 ui.play.addEventListener('click',startRound);ui.again.addEventListener('click',startRound);ui.menuBtn.addEventListener('click',()=>{ui.result.classList.add('hidden');ui.menu.classList.remove('hidden');gameMode='menu';});ui.how.addEventListener('click',()=>ui.howPanel.classList.toggle('hidden'));
