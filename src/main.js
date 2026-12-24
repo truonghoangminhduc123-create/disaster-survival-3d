@@ -1,9 +1,9 @@
-import { pc } from './engine.js?v=20261224b';
-import { BOT_COUNT,MAPS,ROUND_SECONDS,WEAPONS } from './game/config.js?v=20261224b';
-import { World } from './game/world.js?v=20261224b';
-import { ActorFactory,updateActorMotion } from './game/actors.js?v=20261224b';
-import { Combat } from './game/combat.js?v=20261224b';
-import { DisasterSystem } from './game/disasters.js?v=20261224b';
+import { pc } from './engine.js?v=20261224c';
+import { BOT_COUNT,MAPS,ROUND_SECONDS,WEAPONS } from './game/config.js?v=20261224c';
+import { World } from './game/world.js?v=20261224c';
+import { ActorFactory,updateActorMotion } from './game/actors.js?v=20261224c';
+import { Combat } from './game/combat.js?v=20261224c';
+import { DisasterSystem } from './game/disasters.js?v=20261224c';
 const $=id=>document.getElementById(id),canvas=$('application-canvas');
 const ui={loading:$('loading-screen'),loadingStatus:$('loading-status'),menu:$('main-menu'),hud:$('hud'),result:$('result-screen'),play:$('play-button'),again:$('again-button'),menuBtn:$('menu-button'),how:$('how-button'),howPanel:$('how-panel'),mapSelect:$('map-select'),round:$('round-number'),disaster:$('disaster-name'),hint:$('disaster-hint'),timer:$('round-timer'),health:$('health-value'),healthFill:$('health-fill'),healthState:$('health-state'),weapon:$('weapon-name'),ammo:$('weapon-ammo'),alive:$('alive-count'),toast:$('toast'),feed:$('kill-feed'),vignette:$('damage-vignette'),center:$('center-message'),crosshair:$('crosshair')};
 let app,world,factory,player,bots=[],actors=[],combat,disasters,camera,round=0,roundClock=ROUND_SECONDS,kills=0,weaponIndex=0,gameMode='menu',toastClock=0,elapsed=0,mouseLocked=false,lookYaw=0,lookPitch=-.22,shotCooldown=0,keys=new Set(),lastTime=0,touchMove={x:0,z:0},touchLook=null;
