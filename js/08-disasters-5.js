@@ -291,7 +291,7 @@
               // Inside cabin: stay centered & immediately send elevator straight to TOP safe floor!
               b.targetX = bestEl.x; b.targetZ = bestEl.z;
               b.mood = 'panic';
-              if (bestEl.targetFloor < bestEl.floors && !elMoving) {
+              if (bestEl.targetFloor < bestEl.floors && !elMoving && !elevatorOccupiedByOther(bestEl, b)) {
                 bestEl.targetFloor = bestEl.floors;
                 bestEl.doorOpen = false;
                 b.interactAnim = 0.35;
