@@ -47,6 +47,7 @@ export class World {
  }
  clear(){for(const c of [...this.root.children])c.destroy();this.colliders=[];this.destructibles=[];this.shelters=[];this.platforms=[];}
  floorHeightAt(x,z,oldY,nextY){let floor=0;for(const p of this.platforms){if(Math.abs(x-p.x)<=p.hx-.25&&Math.abs(z-p.z)<=p.hz-.25&&oldY>=p.height-.08&&nextY<=p.height+.03&&p.height>=floor)floor=p.height;}return floor;}
+ rayBlockDistance(sx,sy,sz,tx,ty,tz){const dx=tx-sx,dy=ty-sy,dz=tz-sz,len=Math.hypot(dx,dy,dz),steps=Math.max(1,Math.ceil(len/.45));for(let i=1;i<=steps;i++){const t=i/steps,x=sx+dx*t,y=sy+dy*t,z=sz+dz*t;if(this.isBlocked(x,z,.08,y))return len*t;}return Infinity;}
  isBlocked(x,z,r=.7,y=0){for(const c of this.colliders){if(y>c.y+c.hy+1.8||y+2<c.y-c.hy)continue;if(Math.abs(x-c.x)<c.hx+r&&Math.abs(z-c.z)<c.hz+r)return true;}return false;}
  shelterFor(x,z){let best=this.shelters[0],bd=Infinity;for(const p of this.shelters){const d=(p[0]-x)**2+(p[2]-z)**2;if(d<bd){bd=d;best=p;}}return best;}
  damageStructure(x,z,amount){for(const d of this.destructibles){if(!d.entity.enabled)continue;const p=d.entity.getPosition();if(Math.hypot(p.x-x,p.z-z)<5){d.hp-=amount;if(d.hp<=0){d.entity.destroy();this.colliders=this.colliders.filter(c=>c.entity!==d.entity);}return true;}}return false;}
