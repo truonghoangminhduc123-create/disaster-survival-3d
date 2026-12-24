@@ -228,6 +228,14 @@
         }
       }
 
+      // Elevator call panels are only usable from the landing. Never redirect a cabin with riders aboard.
+      const elevatorOccupiedByOther = (el, caller) => [player, ...bots].some(ent => ent && ent !== caller && ent.alive && !ent.inLobby &&
+        Math.abs(ent.x - el.x) < el.w / 2 - 0.12 && Math.abs(ent.z - el.z) < el.d / 2 - 0.12 && Math.abs(ent.y - el.y) < 1.35);
+      const botAtElevatorLanding = (el, bot) => {
+        const panelX = el.x, panelZ = el.z + el.d / 2 + 0.85;
+        const floorY = 0.28 + Math.round((bot.y - 0.28) / el.fh) * el.fh;
+        return Math.hypot(bot.x - panelX, bot.z - panelZ) <= 2.8 && Math.abs(bot.y - floorY) <= 1.35;
+      };
       // === BOT MAP INTERACTION (Doors, Quarantine Sealing & Elevators) ===
       if (!b.inLobby && b.alive && b.interactCd <= 0) {
         // 1. Open closed hinged doors when approaching them
@@ -298,7 +306,7 @@
                 } else {
                   // Cabin is on another floor — PUSH THE CALL BUTTON & wait by doorway!
                   b.targetX = bestEl.x; b.targetZ = bestEl.z + bestEl.d / 2 + 1.9;
-                  if (Math.abs(bestEl.targetFloor - botFloor) > 0 && b.interactCd <= 0) {
+                  if (Math.abs(bestEl.targetFloor - botFloor) > 0 && b.interactCd <= 0 && botAtElevatorLanding(bestEl, b) && !elevatorOccupiedByOther(bestEl, b)) {
                     bestEl.targetFloor = botFloor;
                     bestEl.doorOpen = false;
                     b.interactAnim = 0.35;
@@ -322,7 +330,7 @@
           const moving = Math.abs((0.28 + el.targetFloor * el.fh) - el.y) > 0.25;
           if (inCab) {
             b.targetX = el.x; b.targetZ = el.z;
-            if (!moving && el.doorOpen && b.interactCd <= 0) {
+            if (!moving && el.doorOpen && b.interactCd <= 0 && !elevatorOccupiedByOther(el, b)) {
               if (highDanger || (b.personality && (b.personality.id === 'parkour' || b.personality.id === 'coward'))) {
                 const wantFloor = isRiseHazard
                   ? el.floors
@@ -336,7 +344,7 @@
               }
             }
             break;
-          } else if (!isRiseHazard && !moving && Math.hypot(b.x - el.x, b.z - el.z) < 6.5 && Math.abs(b.y - el.y) < 2.2) {
+          } else if (!isRiseHazard && !moving && botAtElevatorLanding(el, b) && !elevatorOccupiedByOther(el, b)) {
             const wantRide = highDanger || (b.personality && b.personality.id === 'parkour');
             if (wantRide && el.doorOpen) {
               b.targetX = el.x; b.targetZ = el.z;
