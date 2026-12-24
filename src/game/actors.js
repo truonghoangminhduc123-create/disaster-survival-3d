@@ -21,9 +21,9 @@ function skinImage(username){
  skinCache.set(key,promise);return promise;
 }
 export class ActorFactory{
- constructor(app,world){this.app=app;this.world=world;this.matCache=new Map();}
+ constructor(app,world){this.app=app;this.world=world;this.matCache=new Map();this.textureIds=new WeakMap();this.nextTextureId=1;}
  material(hex,texture=null){
-  const key=hex+':'+(texture?'skin':'plain');if(this.matCache.has(key))return this.matCache.get(key);
+  let textureKey='plain';if(texture){if(!this.textureIds.has(texture))this.textureIds.set(texture,this.nextTextureId++);textureKey='skin-'+this.textureIds.get(texture);}const key=hex+':'+textureKey;if(this.matCache.has(key))return this.matCache.get(key);
   const m=new pc.StandardMaterial();m.diffuse=new pc.Color(((hex>>16)&255)/255,((hex>>8)&255)/255,(hex&255)/255);
   if(texture){m.diffuseMap=texture;m.diffuseMapTiling.set(1,1);m.diffuseMapOffset.set(0,0);m.diffuseMap.minFilter=pc.FILTER_NEAREST;m.diffuseMap.magFilter=pc.FILTER_NEAREST;}
   m.metalness=0;m.gloss=.12;m.useLighting=true;m.update();this.matCache.set(key,m);return m;
@@ -35,7 +35,6 @@ export class ActorFactory{
  create(name,isPlayer=false,index=0){
   const root=new pc.Entity(name);this.app.root.addChild(root);
   const username=isPlayer?(localStorage.getItem('nds_mc_username')||'Notch'):BOT_SKINS[index%BOT_SKINS.length];
-  const skin={head:null,hat:null,torso:null,arm:null,leg:null};
   const fallback=isPlayer?0x65d8e5:[0x55c6d5,0xe6a35c,0x9e8be8,0x7fc58d,0xe47778,0x82a9db,0xd2c16d,0x69b8a7,0xc38eae,0x9aa8b7,0xe28b59][index%11];
   const head=this.part(root,'Minecraft head',[0,2.05,0],[.72,.72,.72],0xe2bd9e);
   const torso=this.part(root,'Minecraft torso',[0,1.28,0],[.72,.78,.36],fallback);
