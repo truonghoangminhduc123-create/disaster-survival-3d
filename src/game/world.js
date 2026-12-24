@@ -27,14 +27,14 @@ export class World {
  }
  building(x,y,z,type,accent,base){const width=type==='tower'?15:type==='warehouse'?19:18,depth=type==='tower'?15:type==='warehouse'?15:17,height=type==='tower'?14:type==='warehouse'?8:10;const wall=base===0xc4d7e4?0xddebf1:0x7a8994;
  // Four walls with a front doorway; interior floor and roof; stair-like ledges on tower.
- this.box(type+' interior floor',[x,.3,z],[width,.6,depth],0x5a6872,{breakable:true,hp:250});
+ this.box(type+' interior floor',[x,.3,z],[width,.6,depth],0x5a6872,{solid:false,breakable:true,hp:250});
  this.box(type+' rear wall',[x,height/2,z-depth/2],[width,height,1],wall,{breakable:true,hp:180});
  this.box(type+' left wall',[x-width/2,height/2,z],[1,height,depth],wall,{breakable:true,hp:180});
  this.box(type+' right wall',[x+width/2,height/2,z],[1,height,depth],wall,{breakable:true,hp:180});
  this.box(type+' front left',[x-width*.31,height/2,z+depth/2],[width*.38,height,1],wall,{breakable:true,hp:160});
  this.box(type+' front right',[x+width*.31,height/2,z+depth/2],[width*.38,height,1],wall,{breakable:true,hp:160});
- this.box(type+' roof',[x,height+.2,z],[width+1,.6,depth+1],accent,{breakable:true,hp:220});
- if(type==='tower'){for(let f=1;f<4;f++)this.box('Tower balcony',[x,height*f/4,z],[width+3,.45,depth+3],accent,{breakable:true,hp:130});}
+ this.box(type+' roof',[x,height+.2,z],[width+1,.6,depth+1],accent,{solid:false,breakable:true,hp:220});
+ if(type==='tower'){for(let f=1;f<4;f++)this.box('Tower balcony',[x,height*f/4,z],[width+3,.45,depth+3],accent,{solid:false,breakable:true,hp:130});}
  if(type==='warehouse'){for(let k=-1;k<=1;k++)this.box('Warehouse beam',[x+k*5,height-1,z],[.5,1,depth-1],accent,{solid:false});}
  this.shelters.push([x,1,z]);
  }

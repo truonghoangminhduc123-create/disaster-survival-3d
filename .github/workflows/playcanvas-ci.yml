@@ -1,0 +1,32 @@
+name: PlayCanvas game checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Validate JavaScript modules
+        run: |
+          for file in src/main.js src/game/*.js; do
+            node --input-type=module --check < "$file"
+          done
+      - name: Verify PlayCanvas-only renderer and game content
+        run: |
+          ! grep -R "three\.js\|THREE\." -n index.html src
+          grep -q "playcanvas@2.10.3/build/playcanvas.mjs" src/main.js
+          grep -q "BOT_COUNT = 11" src/game/config.js
+          grep -q "14 ARENAS" index.html
+          grep -q "22 DISASTERS" index.html
+          test -s css/game.css
