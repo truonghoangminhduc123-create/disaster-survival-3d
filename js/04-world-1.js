@@ -117,12 +117,12 @@
   }
 
   // === STRICT 3D ARCHITECTURAL STAIRCASE (SOLID TREADS + NOSING + SLOPED STRINGERS + HANDRAILS) ===
-  function addStaircaseFlight(x, z, yStart, yEnd, dir = 'z', width = 3.2, color = 0x94a3b8) {
+  function addStaircaseFlight(x, z, yStart, yEnd, dir = 'z', width = 3.2, color = 0x94a3b8, runLength = null) {
     const height = yEnd - yStart;
     const absH = Math.abs(height);
     const steps = Math.max(6, Math.ceil(absH / 0.42)); // <= 0.42m per step for effortless auto-step!
     const stepH = height / steps;
-    const runTotal = Math.max(4.4, absH * 1.48);
+    const runTotal = runLength || Math.max(4.4, absH * 1.48);
     const stepRun = runTotal / steps;
     const nosingCol = 0x1e293b;
     const railCol = 0x334155;
@@ -176,6 +176,32 @@
       }
       worldGroup.add(sMesh, hMesh);
     });
+  }
+
+
+  // A real U-shaped switchback stair: two separate parallel half-flights and a full-width mid-landing.
+  // axis='z' fits the wide/narrow HQ shaft; axis='x' fits the long/narrow apartment and prison shafts.
+  function addSwitchbackStaircase(x, z, yStart, yEnd, axis = 'z', width = 3.2, color = 0x94a3b8, runLength = 4.0) {
+    const midY = (yStart + yEnd) * 0.5;
+    const laneOffset = (width + 0.4) * 0.5;
+    const landingSpan = width * 2 + 0.4;
+    const landingDepth = 0.82;
+    const addLanding = (y, along) => {
+      if (axis === 'z') addBox(landingSpan, 0.18, landingDepth, x, y - 0.08, z + along, color);
+      else addBox(landingDepth, 0.18, landingSpan, x + along, y - 0.08, z, color);
+    };
+    // Shared lower/upper landing at the negative end of the shaft.
+    addLanding(yStart, -runLength * 0.5 + landingDepth * 0.5);
+    addLanding(yEnd, -runLength * 0.5 + landingDepth * 0.5);
+    // Mid-storey landing joins the two flights at the positive end.
+    addLanding(midY, runLength * 0.5 - landingDepth * 0.5);
+    if (axis === 'z') {
+      addStaircaseFlight(x - laneOffset, z, yStart, midY, 'z', width, color, runLength);
+      addStaircaseFlight(x + laneOffset, z, midY, yEnd, 'z-reverse', width, color, runLength);
+    } else {
+      addStaircaseFlight(x, z - laneOffset, yStart, midY, 'x', width, color, runLength);
+      addStaircaseFlight(x, z + laneOffset, midY, yEnd, 'x-reverse', width, color, runLength);
+    }
   }
 
   // === RICH INTERIOR FURNITURE ENGINE (ALL PROPS GROUNDED STRICTLY AT floorY!) ===
@@ -391,10 +417,10 @@
         addBox(1.5, fh, 1.5, cx + ox, fy + fh / 2, cz + oz, 0x0f172a);
       });
       // Continuous switchback stairs: each landing meets the next flight at the same end.
-      addStaircaseFlight(stairX, cz, (f - 1) * fh + 0.525, fy + 0.525, f % 2 === 0 ? 'x-reverse' : 'x', 3.4, 0x94a3b8);
+      addSwitchbackStaircase(stairX, cz, (f - 1) * fh + 0.525, fy + 0.525, 'z', 3.2, 0x94a3b8, 4.0);
     }
     // Final flight connects the highest occupied floor to the rooftop landing.
-    addStaircaseFlight(stairX, cz, (floors - 1) * fh + 0.525, totalH + 0.52, 'x', 3.4, 0x94a3b8);
+    addSwitchbackStaircase(stairX, cz, (floors - 1) * fh + 0.525, totalH + 0.52, 'z', 3.2, 0x94a3b8, 4.0);
     // Rooftop crown, helipad ring & glowing red aviation beacon (~69m high!)
     // Rooftop helipad remains walkable around the lift and stairwell exits.
     addFloorWithOpenings(w + 1.4, 0.55, d + 1.4, cx, totalH + 0.245, cz, hqOpenings, 0x0f172a);
