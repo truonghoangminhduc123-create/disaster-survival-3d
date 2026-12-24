@@ -136,11 +136,11 @@
       const sy = stepTop - stepThick * 0.5;
       const offset = -runTotal / 2 + stepRun * (i + 0.5);
       if (dir === 'z') {
-        addBox(width, stepThick, stepRun + 0.12, x, sy, z + offset, color);
+        addBox(width, stepThick, stepRun + 0.12, x, sy, z + offset, color, { stairStep: true });
         // Crisp dark front nosing strip so every stair edge reads unmistakably!
         addBox(width + 0.04, 0.07, 0.10, x, stepTop - 0.02, z + offset - stepRun * 0.46, nosingCol, { collide: false });
       } else {
-        addBox(stepRun + 0.12, stepThick, width, x + offset, sy, z, color);
+        addBox(stepRun + 0.12, stepThick, width, x + offset, sy, z, color, { stairStep: true });
         addBox(0.10, 0.07, width + 0.04, x + offset - stepRun * 0.46, stepTop - 0.02, z, nosingCol, { collide: false });
       }
       // Vertical balusters every 2 steps on both sides
