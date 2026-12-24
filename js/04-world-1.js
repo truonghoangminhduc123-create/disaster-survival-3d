@@ -179,29 +179,11 @@
   }
 
 
-  // A real U-shaped switchback stair: two separate parallel half-flights and a full-width mid-landing.
-  // axis='z' fits the wide/narrow HQ shaft; axis='x' fits the long/narrow apartment and prison shafts.
+  // Straight-through stair stack: every storey uses the SAME run direction.
+  // Do not reverse alternate flights or create a U-shaped switchback.
+  // axis='z' fits the HQ shaft; axis='x' fits the apartment and prison shafts.
   function addSwitchbackStaircase(x, z, yStart, yEnd, axis = 'z', width = 3.2, color = 0x94a3b8, runLength = 4.0) {
-    const midY = (yStart + yEnd) * 0.5;
-    const laneOffset = (width + 0.4) * 0.5;
-    const landingSpan = width * 2 + 0.4;
-    const landingDepth = 0.82;
-    const addLanding = (y, along) => {
-      if (axis === 'z') addBox(landingSpan, 0.18, landingDepth, x, y - 0.08, z + along, color);
-      else addBox(landingDepth, 0.18, landingSpan, x + along, y - 0.08, z, color);
-    };
-    // Shared lower/upper landing at the negative end of the shaft.
-    addLanding(yStart, -runLength * 0.5 + landingDepth * 0.5);
-    addLanding(yEnd, -runLength * 0.5 + landingDepth * 0.5);
-    // Mid-storey landing joins the two flights at the positive end.
-    addLanding(midY, runLength * 0.5 - landingDepth * 0.5);
-    if (axis === 'z') {
-      addStaircaseFlight(x - laneOffset, z, yStart, midY, 'z', width, color, runLength);
-      addStaircaseFlight(x + laneOffset, z, midY, yEnd, 'z-reverse', width, color, runLength);
-    } else {
-      addStaircaseFlight(x, z - laneOffset, yStart, midY, 'x', width, color, runLength);
-      addStaircaseFlight(x, z + laneOffset, midY, yEnd, 'x-reverse', width, color, runLength);
-    }
+    addStaircaseFlight(x, z, yStart, yEnd, axis, width, color, runLength);
   }
 
   // === RICH INTERIOR FURNITURE ENGINE (ALL PROPS GROUNDED STRICTLY AT floorY!) ===
