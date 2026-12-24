@@ -27,11 +27,48 @@ function onDisaster(d,phase){if(!d){ui.disaster.textContent='CALM BEFORE THE STO
 function formatTime(s){const n=Math.max(0,Math.floor(s));return String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0');}
 function aimPoint(){const f=camera.forward;return {x:player.x+f.x*55,y:player.y+1.4+f.y*55,z:player.z+f.z*55};}
 function fire(a=player){if(gameMode!=='playing'||!a.alive)return;const f=camera.forward;const t={x:a.x+f.x*60,y:a.y+1.4+f.y*60,z:a.z+f.z*60};if(combat.fire(a,t.x,t.y,t.z,a===player?weaponIndex:0)&&a===player){ui.crosshair.style.transform='translate(-50%,-50%) scale(1.35)';setTimeout(()=>ui.crosshair.style.transform='translate(-50%,-50%) scale(1)',80);}}
-function updateBots(dt){for(const b of bots){if(!b.alive)continue;b.think-=dt;b.fireCooldown=Math.max(0,b.fireCooldown-dt);if(b.think<=0){b.think=rnd(.7,1.15);const candidates=actors.filter(a=>a!==b&&a.alive);let nearest=null,nearestDistance=Infinity;for(const candidate of candidates){const d=Math.hypot(candidate.x-b.x,candidate.z-b.z);if(d<nearestDistance){nearest=candidate;nearestDistance=d;}}if(nearest&&nearestDistance<52&&Math.random()<.86)b.target=nearest;else{const s=world.shelterFor(b.x,b.z);b.target={x:s[0]+rnd(-4,4),z:s[2]+rnd(-4,4)};}b.strafe=Math.random()<.5?-1:1;b.path=world.findPath(b.x,b.z,b.target.x,b.target.z,b.y);b.pathIndex=0;}
- const t=b.target;if(!t)continue;if(t.root&&!t.alive){b.target=null;b.path=[];continue;}const dx=(t.x??0)-b.x,dz=(t.z??0)-b.z,d=Math.hypot(dx,dz)||1;const targetActor=!!t.root&&t!==b;let moveX=dx,moveZ=dz;while(b.path?.length&&b.pathIndex<b.path.length&&Math.hypot(b.path[b.pathIndex].x-b.x,b.path[b.pathIndex].z-b.z)<2.4)b.pathIndex++;if(b.path?.length&&b.pathIndex<b.path.length){moveX=b.path[b.pathIndex].x-b.x;moveZ=b.path[b.pathIndex].z-b.z;}const moveLen=Math.hypot(moveX,moveZ)||1;
- if(targetActor&&d<42){b.yaw=Math.atan2(dx,dz);if(d>13){b.vx+=moveX/moveLen*dt*10;b.vz+=moveZ/moveLen*dt*10;}else{b.vx+=-dz/d*b.strafe*dt*5.5;b.vz+=dx/d*b.strafe*dt*5.5;}if(d<34&&b.fireCooldown<=0){const spread=d>24?2.1:d>14?1.35:.8;combat.fire(b,t.x+rnd(-spread,spread),t.y+1.05+rnd(-.35,.35),t.z+rnd(-spread,spread),0);}}
- else{b.yaw=Math.atan2(moveX,moveZ);if(d>2.2){b.vx+=moveX/moveLen*dt*7.5;b.vz+=moveZ/moveLen*dt*7.5;}else if(!targetActor)b.target=null;}
- b.vx=Math.max(-7.5,Math.min(7.5,b.vx));b.vz=Math.max(-7.5,Math.min(7.5,b.vz));}}
+function updateBots(dt){
+ // Survival AI: bots seek shelter and react to the active environmental event.
+ // They do not hunt, aim at, or shoot other contestants.
+ for(const b of bots){
+  if(!b.alive)continue;
+  b.think-=dt;
+  if(b.think<=0||!b.target){
+   b.think=rnd(.45,.8);
+   const shelter=world.shelterFor(b.x,b.z);
+   const event=disasters.current?.id;
+   let tx=shelter[0]+rnd(-2.2,2.2),tz=shelter[2]+rnd(-2.2,2.2);
+   // During calm periods, spread out and explore instead of clustering.
+   if(disasters.phase==='calm'&&Math.random()<.32){
+    tx=rnd(-39,39);tz=rnd(-39,39);
+   }
+   // Flood, tsunami and lava: prefer the nearest known elevated platform.
+   if(['tsunami','flashflood','lava','avalanche'].includes(event)){
+    let best=null,score=-Infinity;
+    for(const p of world.platforms){
+     const d=Math.hypot(p.x-b.x,p.z-b.z);
+     const s=p.height*3-d;
+     if(s>score){score=s;best=p;}
+    }
+    if(best){tx=best.x+rnd(-best.hx*.35,best.hx*.35);tz=best.z+rnd(-best.hz*.35,best.hz*.35);}
+   }
+   b.target={x:tx,z:tz};
+   b.path=world.findPath(b.x,b.z,tx,tz,b.y);
+   b.pathIndex=0;
+  }
+  let tx=b.target.x,tz=b.target.z;
+  while(b.path?.length&&b.pathIndex<b.path.length&&Math.hypot(b.path[b.pathIndex].x-b.x,b.path[b.pathIndex].z-b.z)<2.2)b.pathIndex++;
+  if(b.path?.length&&b.pathIndex<b.path.length){tx=b.path[b.pathIndex].x;tz=b.path[b.pathIndex].z;}
+  const dx=tx-b.x,dz=tz-b.z,d=Math.hypot(dx,dz);
+  if(d<2.5){b.target=null;b.vx*=.5;b.vz*=.5;continue;}
+  const speed=disasters.phase==='warning'?8.2:6.4;
+  b.yaw=Math.atan2(dx,dz);
+  b.vx+=dx/(d||1)*speed*dt*7;
+  b.vz+=dz/(d||1)*speed*dt*7;
+  b.vx=clampActorSpeed(b.vx,7.5);b.vz=clampActorSpeed(b.vz,7.5);
+ }
+}
+const clampActorSpeed=(v,max)=>Math.max(-max,Math.min(max,v));
 function updatePlayer(dt){if(!player.alive)return;const forward=new pc.Vec3(Math.sin(lookYaw),0,Math.cos(lookYaw)),right=new pc.Vec3(forward.z,0,-forward.x);let x=touchMove.x*right.x+touchMove.z*forward.x,z=touchMove.x*right.z+touchMove.z*forward.z;if(keys.has('KeyW')){x+=forward.x;z+=forward.z;}if(keys.has('KeyS')){x-=forward.x;z-=forward.z;}if(keys.has('KeyD')){x+=right.x;z+=right.z;}if(keys.has('KeyA')){x-=right.x;z-=right.z;}const len=Math.hypot(x,z);if(len>0){x/=Math.max(1,len);z/=Math.max(1,len);const speed=(keys.has('ShiftLeft')||keys.has('ShiftRight'))?11:7.2;player.vx+=x*speed*dt*8;player.vz+=z*speed*dt*8;}if(keys.has('Space')&&player.y<=.03)player.vy=9.5;player.yaw=lookYaw;if(keys.has('Mouse0'))fire();player.fireCooldown=Math.max(0,player.fireCooldown-dt);}
 function update(dt){if(!world)return;dt=Math.min(dt,.05);if(toastClock>0){toastClock-=dt;if(toastClock<=0)ui.toast.classList.remove('show');}if(gameMode!=='playing'){if(gameMode==='menu'){camera.setPosition(0,13,37);camera.lookAt(0,2,0);}return;}elapsed+=dt;roundClock-=dt;updatePlayer(dt);updateBots(dt);for(const a of actors)updateActorMotion(a,dt,world);combat.update(dt);disasters.update(dt);positionCamera(dt);ui.timer.textContent=formatTime(roundClock);ui.health.textContent=String(Math.max(0,Math.ceil(player.hp)));ui.healthFill.style.width=Math.max(0,player.hp)+'%';ui.healthState.textContent=player.hp>65?'STABLE':player.hp>30?'WOUNDED':'CRITICAL';ui.healthFill.style.background=player.hp>65?'#65d6b1':player.hp>30?'#f2c36d':'#f06b68';if(roundClock<=0)endRound();}
 function chooseWeapon(i){weaponIndex=Math.max(0,Math.min(3,i));ui.weapon.textContent=WEAPONS[weaponIndex].name;ui.ammo.textContent='∞  ·  '+(weaponIndex+1);document.querySelectorAll('[data-weapon]').forEach(b=>b.classList.toggle('selected',Number(b.dataset.weapon)===weaponIndex));}
