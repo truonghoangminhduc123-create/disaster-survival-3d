@@ -8,8 +8,6 @@ on:
       - 'js/**'
       - 'tailwind.config.js'
       - 'css/tailwind.input.css'
-    paths-ignore:
-      - 'css/tailwind.generated.css'
 
 permissions:
   contents: write
