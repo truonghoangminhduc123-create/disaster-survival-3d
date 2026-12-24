@@ -5,6 +5,7 @@ export class World {
  constructor(app){this.app=app;this.root=new pc.Entity('World');app.root.addChild(this.root);this.colliders=[];this.destructibles=[];this.shelters=[];this.platforms=[];this.map=null;this.materials={};}
  mat(hex,metalness=0,roughness=.82){const key=hex+':'+metalness;if(this.materials[key])return this.materials[key];const m=new pc.StandardMaterial();m.diffuse=new pc.Color(((hex>>16)&255)/255,((hex>>8)&255)/255,(hex&255)/255);m.metalness=metalness;m.gloss=1-roughness;m.useMetalness=true;m.update();this.materials[key]=m;return m;}
  box(name,pos,scale,color,opts={}){const e=new pc.Entity(name);e.addComponent('render',{type:'box',material:this.mat(color,opts.metalness||0,opts.roughness||.82),castShadows:opts.shadow!==false,receiveShadows:true});e.setPosition(...pos);e.setLocalScale(...scale);this.root.addChild(e);if(opts.solid!==false)this.colliders.push({x:pos[0],y:pos[1],z:pos[2],hx:scale[0]/2,hz:scale[2]/2,hy:scale[1]/2,entity:e});if(opts.breakable)this.destructibles.push({entity:e,hp:opts.hp||100,maxHp:opts.hp||100});if(opts.platform)this.platforms.push({x:pos[0],z:pos[2],hx:scale[0]/2,hz:scale[2]/2,height:pos[1]+scale[1]/2});return e;}
+ cylinder(name,pos,scale,color,opts={}){const e=new pc.Entity(name);e.addComponent('render',{type:'cylinder',material:this.mat(color,opts.metalness||0,opts.roughness||.7),castShadows:opts.shadow!==false});e.setPosition(...pos);e.setLocalScale(...scale);this.root.addChild(e);if(opts.solid!==false)this.colliders.push({x:pos[0],y:pos[1],z:pos[2],hx:scale[0]/2,hz:scale[2]/2,hy:scale[1]/2,entity:e});return e;}
  sphere(name,pos,scale,color){const e=new pc.Entity(name);e.addComponent('render',{type:'sphere',material:this.mat(color,.08,.4)});e.setPosition(...pos);e.setLocalScale(...scale);this.root.addChild(e);return e;}
  build(key){this.clear();this.map=MAPS.find(m=>m.id===key)||MAPS[0];const m=this.map;const ground=m.ground,accent=m.accent;
  this.box('Island foundation',[0,-1.2,0],[118,2,118],ground,{solid:false});this.platforms=[{x:0,z:0,hx:58,hz:58,height:0}];
@@ -23,7 +24,8 @@ export class World {
  // Smaller cover, ramps, containers and watch platforms
  for(let i=0;i<22;i++){const x=rnd(-48,48),z=rnd(-48,48);if(Math.abs(x)<15&&Math.abs(z)<15)continue;const w=rnd(2.5,6),h=rnd(1.5,5);this.box('Cover / supply structure',[x,h/2,z],[w,h,rnd(2.5,6)],i%3===0?accent:0x586675,{breakable:true,hp:85});}
  for(let i=0;i<10;i++){const x=rnd(-45,45),z=rnd(-45,45);if(Math.abs(x)<16&&Math.abs(z)<16)continue;this.box('Palm / tree trunk',[x,2.1,z],[.65,4.2,.65],0x62452e,{solid:false});const crown=this.sphere('Tree canopy',[x,4.8,z],[3.4,3.1,3.4],m.theme==='snow'?0xd8edf5:0x2c8053);}
- this.shelters=[[-23,2,-18],[24,2,-19],[-2,2,25],[0,1,0]];
+ this.shelters=[[-23,2,-18],[24,2,-19],[-2,2,25],[0,1,0]];\n this.buildLandmarks(m);
+
  }
  building(x,y,z,type,accent,base){const width=type==='tower'?15:type==='warehouse'?19:18,depth=type==='tower'?15:type==='warehouse'?15:17,height=type==='tower'?14:type==='warehouse'?8:10;const wall=base===0xc4d7e4?0xddebf1:0x7a8994;
  // Four walls with a front doorway; interior floor and roof; stair-like ledges on tower.
@@ -44,6 +46,19 @@ export class World {
  if(type==='tower'){for(let f=1;f<4;f++)this.box('Tower balcony',[x,height*f/4,z],[width+3,.45,depth+3],accent,{solid:false,breakable:true,hp:130});}
  if(type==='warehouse'){for(let k=-1;k<=1;k++)this.box('Warehouse beam',[x+k*5,height-1,z],[.5,1,depth-1],accent,{solid:false});}
  this.shelters.push([x,1,z]);
+ }
+ buildLandmarks(m){const deco=(name,x,y,z,sx,sy,sz,color)=>this.box(name,[x,y,z],[sx,sy,sz],color,{solid:false,shadow:true});const edge=[-43,-29,29,43];
+ if(m.id==='airport'){deco('Runway',0,.03,0,94,.08,17,0x242f3a);for(let z=-7;z<=7;z+=4)deco('Runway centerline',0,.09,z,2,.025,.45,0xe5e9e8);deco('Terminal',0,3,-35,42,6,12,0x8396a1);deco('Control tower',18,9,-31,5,18,5,0x6b7f8c);this.cylinder('Radar mast',[18,20,-31],[.18,4,.18],0x9ec6d2,{solid:false});deco('Aircraft fuselage',-25,2,9,17,1.4,2.2,0xdde7eb);this.sphere('Aircraft nose',[-34,2,9],[2,1.2,1.2],0xdde7eb);}
+ else if(m.id==='harbor'){for(let z=-42;z<=42;z+=14)deco('Pier',-43,.3,z,12,.6,8,0x7a6958);for(let x of [-39,-24,24,39]){deco('Harbor crane mast',x,10,-35,1.2,20,1.2,0xd5a15d);deco('Harbor crane boom',x+5,19,-35,12,1,1,0xd5a15d);}deco('Cargo ship hull',0,1,43,30,2,9,0x354b5c);}
+ else if(m.id==='volcano'){this.cylinder('Caldera rim',[0,1.5,-2],[25,3,25],0x4a3934,{solid:false});this.cylinder('Lava core',[0,1.2,-2],[12,1.1,12],0xff512e,{solid:false});for(let i=0;i<10;i++){const a=i*Math.PI/5,x=Math.cos(a)*31,z=Math.sin(a)*31;this.box('Basalt spire',[x,5,z],[4,10,4],0x54443e,{solid:false});}}
+ else if(m.id==='desert'||m.id==='canyon'){for(let i=0;i<12;i++){const x=(i%4-1.5)*22,z=-43+Math.floor(i/4)*42;this.box('Sandstone mesa',[x,7,z],[8,14,7],i%2?0xb9784f:0x9a5c42,{solid:false});}for(let i=0;i<8;i++){const x=rnd(-43,43),z=rnd(-43,43);this.cylinder('Cactus trunk',[x,2,z],[.7,4,.7],0x397b55,{solid:false});this.cylinder('Cactus arm',[x+1,2.2,z],[.45,1.8,.45],0x397b55,{solid:false});}}
+ else if(m.id==='snow'){for(let i=0;i<18;i++){const x=rnd(-48,48),z=rnd(-48,48);if(Math.abs(x)<17&&Math.abs(z)<17)continue;this.cylinder('Pine trunk',[x,2,z],[.45,4,.45],0x594632,{solid:false});for(let j=0;j<3;j++)this.cylinder('Pine canopy',[x,4+j*1.2,z],[3.8-j*.8,2.1,3.8-j*.8],0x9fc9d4,{solid:false});}}
+ else if(m.id==='castle'){for(const x of [-35,35])for(const z of [-35,35]){this.box('Citadel tower',[x,7,z],[7,14,7],0x9b9c91,{solid:false});this.cylinder('Tower crown',[x,15,z],[5,3,5],0x596b70,{solid:false});}deco('Castle wall north',0,5,-39,72,10,3,0x8b928b);deco('Castle wall south',0,5,39,72,10,3,0x8b928b);}
+ else if(m.id==='spaceport'){this.cylinder('Launch pad',[0,.2,-34],[24,.4,24],0x566579,{solid:false});this.cylinder('Launch tower',[0,12,-34],[4,24,4],0x9aaebd,{solid:false});for(let i=0;i<8;i++){const a=i*Math.PI/4,x=Math.cos(a)*38,z=Math.sin(a)*38;this.cylinder('Landing beacon',[x,4,z],[.35,8,.35],0x65dce9,{solid:false});}}
+ else if(m.id==='industrial'){for(let i=0;i<5;i++){const x=-38+i*19;this.cylinder('Industrial storage tank',[x,5,-38],[9,10,9],0x77838b,{solid:false});this.cylinder('Tank cap',[x,10,-38],[9,.5,9],0xd3a65d,{solid:false});}for(let z=-24;z<=24;z+=12)deco('Pipe rack',-43,5,z,2,10,52,0x7c8991);}
+ else if(m.id==='stadium'){this.cylinder('Stadium field',[0,.12,0],[42,.24,42],0x3e8a68,{solid:false});for(let r=25;r<45;r+=5)this.cylinder('Stadium seating ring',[0,1+r*.08,0],[r*2,.5,r*2],0x697d8a,{solid:false});}
+ else if(m.id==='megacity'||m.id==='city'){for(let i=0;i<12;i++){const a=i*Math.PI/6,x=Math.cos(a)*48,z=Math.sin(a)*48,h=12+(i%4)*5;deco('City skyline tower',x,h/2,z,7,h,7,i%2?0x566b80:0x394b60);deco('Tower light',x,h+1,z,.5,.5,.5,0x69d9e7);}}
+ else if(m.id==='jungle'||m.id==='tropical'){for(let i=0;i<12;i++){const x=rnd(-48,48),z=rnd(-48,48);if(Math.abs(x)<17&&Math.abs(z)<17)continue;this.cylinder('Palm trunk',[x,4,z],[.7,8,.7],0x684b31,{solid:false});for(let j=0;j<5;j++){const a=j*Math.PI*2/5;this.box('Palm frond',[x+Math.cos(a)*2,8,z+Math.sin(a)*2],[.25,.18,5],0x2d8758,{solid:false}).setEulerAngles(0,-a*180/Math.PI,28);}}}
  }
  clear(){for(const c of [...this.root.children])c.destroy();this.colliders=[];this.destructibles=[];this.shelters=[];this.platforms=[];}
  floorHeightAt(x,z,oldY,nextY){let floor=0;for(const p of this.platforms){if(Math.abs(x-p.x)<=p.hx-.25&&Math.abs(z-p.z)<=p.hz-.25&&oldY>=p.height-.08&&nextY<=p.height+.03&&p.height>=floor)floor=p.height;}return floor;}
