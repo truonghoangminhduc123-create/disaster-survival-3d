@@ -39,4 +39,9 @@ jobs:
           grep -q 'camYaw -= movedCam.dx' js/10-ai-inspector.js
           grep -q 'joystick-base' js/10-ai-inspector.js
           grep -q 'js/11-upgrades.js' index.html
+          grep -q 'function addFloorWithOpening' js/04-world-2.js
+          grep -q 'stairStep: true' js/04-world-1.js
+          grep -q 'stairStep: true' js/04-world-2.js
+          grep -q 'isElevatorCabin: true' js/04-world-1.js
+          grep -q 'b.isElevatorCabin' js/08-disasters-6.js
           test -s css/style.css
