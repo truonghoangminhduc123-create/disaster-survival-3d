@@ -35,14 +35,9 @@ function useTool(){
   for(const b of nearby){const dx=b.x-px,dz=b.z-pz,d=Math.max(.5,Math.hypot(dx,dz));b.vx=dx/d*19;b.vz=dz/d*19;b.vy=8;}
   notify(nearby.length?'BAT! '+nearby.length+' rival(s) knocked back.':'The bat swung through empty air.');
  }else if(toolIndex===1){
-  const x=px+f.x*8,z=pz+f.z*8;
-  const bomb=combat.orb('Thrown survival bomb',{x,y:player.y+1.5,z},.42,0x263449,1.2);
-  combat.effects.push({entity:bomb,life:.18,max:.18});
-  for(const b of targets){const d=Math.hypot(b.x-x,b.z-z);if(d<7){const n=Math.max(.15,1-d/7);combat.damage(player,b,35*n);b.vx+=(b.x-x)/(d||1)*11;b.vz+=(b.z-z)/(d||1)*11;b.vy+=5*n;}}
-  world.damageStructure(x,z,55);notify('BOMB! The blast shook the nearby arena.');
+  combat.throwItem(player,'bomb',f.x*14,f.y*14+7,f.z*14);notify('Bomb thrown. Move away from the blast.');
  }else if(toolIndex===2){
-  for(const b of nearby){b.freezeTime=3.5;b.vx=0;b.vz=0;b.vy=0;}
-  notify(nearby.length?'FREEZE! '+nearby.length+' rival(s) frozen.':'Freeze pulse released.');
+  combat.throwItem(player,'freeze',f.x*22,f.y*22+2,f.z*22);notify('Freeze orb thrown.');
  }else if(toolIndex===3){
   for(const b of nearby){const dx=px-b.x,dz=pz-b.z,d=Math.max(.5,Math.hypot(dx,dz));b.vx=dx/d*15;b.vz=dz/d*15;b.vy=5;}
   notify(nearby.length?'MAGNET! Pulled '+nearby.length+' rival(s).':'Magnet pulse released.');
