@@ -455,9 +455,18 @@
     renderer.setSize(window.innerWidth, window.innerHeight);
   });
 
-  window.addEventListener('load', () => {
-    if (rafId) cancelAnimationFrame(rafId);
+  // Start the renderer as soon as the core game scripts are ready.
+  // Do not wait for window.load: remote fonts/stylesheets can delay that event
+  // even though Three.js and the game UI are already usable.
+  function startRenderLoop() {
+    if (rafId) return;
     lastTime = performance.now();
     animate(lastTime);
+  }
+  startRenderLoop();
+
+  // Keep the load hook as an idempotent fallback for browsers restoring the page.
+  window.addEventListener('load', () => {
+    startRenderLoop();
     if (window.__hideLoadingScreen) window.__hideLoadingScreen();
   });
