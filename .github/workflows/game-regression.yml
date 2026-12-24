@@ -55,6 +55,7 @@ jobs:
             ['Bot nameplate projection is capped at 20 Hz', loop.includes('botLabelRefreshAccumulator >= 1 / 20')],
             ['First Play builds the arena because title initialization does not', hud.includes('let prebuiltMapReady = false') && hud.includes('deployNewRound(true)')],
             ['First Play follows the normal buildMap path', hud.includes('if (usePrebuiltMap)') && hud.includes('buildMap(nextMap)')],
+            ['3D render loop starts without waiting for window.load', botAI.includes('function startRenderLoop()') && botAI.includes('  startRenderLoop();') && botAI.includes("window.addEventListener('load', () => {" )],
             ['Coin meshes share one geometry and material', gameplay.includes('COIN_GEOMETRY') && gameplay.includes('COIN_MATERIAL') && gameplay.includes('new THREE.Mesh(COIN_GEOMETRY, COIN_MATERIAL)')]          ];
           for (const [label, ok] of checks) {
             console.log((ok ? 'PASS ' : 'FAIL ') + label);
