@@ -1,4 +1,4 @@
-name: PlayCanvas game checks
+name: Disaster Survival game checks
 
 on:
   push:
@@ -17,31 +17,26 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Syntax — PlayCanvas loader
-        run: node --input-type=module --check < src/engine.js
-      - name: Syntax — game entry point
-        run: node --input-type=module --check < src/main.js
-      - name: Syntax — world
-        run: node --input-type=module --check < src/game/world.js
-      - name: Syntax — actors
-        run: node --input-type=module --check < src/game/actors.js
-      - name: Syntax — combat
-        run: node --input-type=module --check < src/game/combat.js
-      - name: Syntax — disasters
-        run: node --input-type=module --check < src/game/disasters.js
-      - name: Syntax — configuration
-        run: node --input-type=module --check < src/game/config.js
-      - name: Verify PlayCanvas rebuild and game systems
+      - name: Syntax-check every game system
         run: |
-          ! grep -R "three\.js\|THREE\." -n index.html src
-          grep -q "playcanvas@2.10.3/build/playcanvas.mjs" src/engine.js
-          grep -q "BOT_COUNT = 11" src/game/config.js
-          grep -q "map-select" index.html
-          grep -q "EVENT POOL" index.html
-          grep -q "buildLandmarks(m)" src/game/world.js
-          grep -q "kind==='zombie'" src/game/disasters.js
-          grep -q "throwItem" src/game/combat.js
-          grep -q "Visible terrain surface" src/game/world.js
-          grep -q "this.stairways.push(stairPath)" src/game/world.js
-          grep -q "lookYaw+=e.movementX" src/main.js
-          test -s css/game.css
+          set -eu
+          for file in js/*.js; do
+            echo "Checking $file"
+            node --check "$file"
+          done
+      - name: Verify original 3D survival systems
+        run: |
+          set -eu
+          grep -q 'three.js/r128/three.min.js' index.html
+          grep -q 'joystick-base' index.html
+          grep -q 'joystick-knob' index.html
+          grep -q 'btn-use-tool' index.html
+          grep -q 'function makeMCBoxMesh' js/05-character.js
+          grep -q 'applyMCFaceUV' js/05-character.js
+          grep -q 'https://minotar.net/skin/' js/05-character.js
+          grep -q 'https://mc-heads.net/skin/' js/05-character.js
+          grep -q 'function updatePlayer' js/08-disasters-6.js
+          grep -q 'camYaw -= movedCam.dx' js/10-ai-inspector.js
+          grep -q 'joystick-base' js/10-ai-inspector.js
+          grep -q 'js/11-upgrades.js' index.html
+          test -s css/style.css

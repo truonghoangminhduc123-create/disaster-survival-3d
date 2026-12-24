@@ -1,61 +1,37 @@
-# Natural Disaster Survival 3D
+# Disaster Survival 3D
 
-A PlayCanvas-based rebuild focused on the original Minecraft-style Natural Disaster Survival loop.
+Game 3D sinh tồn battle royale (Three.js r128). Đây là **bản gốc** của file `Disaster Survival 3D.html` được tách ra thành nhiều file, giữ nguyên toàn bộ nội dung cũ (skin 64x64 Minecraft, kiếm Netherite, 4 map, tháp lobby, thang máy, cửa, vùng cách ly, 19 disaster + 3 special, bot GOAP/A*, recursive AI inspector, coin, HUD...) và chỉ thêm vài thứ nhỏ.
 
-## Current implementation
+## Cấu trúc file
 
-- **12 contestants:** one player and eleven AI rivals. Rivals seek shelter and elevated ground during environmental events rather than hunting the player with guns.
-- **14 arenas:** selectable from the briefing screen, with themed procedural layouts, landmarks, platforms and destructible structures.
-- **Disaster system:** warning phases, impact markers, moving hazards and environmental damage.
-- **Original five field tools:** Bat, Bomb, Freeze, Magnet and Banana. Each has one use per round and is selected through the five-slot hotbar.
-- **Minecraft-style characters:** block-shaped head, torso, arms and legs with walk animation. The renderer requests skin PNGs from the Minecraft Heads CDN using the player's configured Minecraft username and known public bot usernames.
-- **Movement:** third-person camera, sprinting, jumping, pointer lock and touch joystick/look controls.
-- **World:** structures, elevated platforms, stairs, themed landmarks, cover and destructible pieces.
-- **UI:** survival briefing, arena selector, Minecraft username field, five-tool hotbar, live disaster HUD and match results.
+```
+index.html            # markup gốc (HUD, menu, overlay)
+css/style.css         # CSS gốc (tách từ thẻ <style>)
+js/
+  01-platform.js      # phát hiện nền tảng + class SoundEngine
+  02-audio-maps.js    # MAPS, DISASTERS, SPECIAL_DISASTERS, TOOLS
+  03-setup.js         # storage, Three.js setup, ocean, lobby tower
+  04-world-1..3.js    # các hàm dựng nhà, thang máy, vùng cách ly, prop, buildMap
+  05-character.js     # skin 64x64 Minecraft, NAMEMC pool, createCharacter
+  06-gameplay.js      # game state, player & bots, pickups/objects
+  07-hud.js           # UI helpers, toast, HUD, tool UI
+  08-disasters-1..6.js# nổ, meteor, lightning, updateDisaster, bot AI (GOAP/A*), updateBots, cửa/thang máy, updatePlayer, updateHUD
+  09-loop.js          # animate / main loop
+  10-ai-inspector.js  # recursive AI inspector + input (keyboard, mouse, touch)
+  11-upgrades.js      # phần thêm mới (FPS meter, combo, heartbeat, nhạc nền)
+```
 
-## Controls
+Script gốc nằm trong một IIFE `(() => { 'use strict'; ... })();`. Khi tách, phần thân được chia theo đúng các mục gốc thành các script cổ điển nạp liên tiếp; toàn bộ tên biến/hàm cấp cao nhất giờ dùng chung phạm vi toàn cục nên mọi hàm gọi nhau như cũ. Nội dung ghép lại giống từng ký tự với bản gốc.
 
-- WASD: move
-- Mouse: look
-- Left mouse / USE: activate selected field tool
-- Space: jump
-- Shift: sprint
-- 1–5: select field tool
-- Escape: release cursor
+## Phần thêm mới (không xoá gì của bản gốc)
 
-On touch devices, use the virtual joystick, drag the world to look, and tap USE / Jump.
+- FPS meter góc dưới trái.
+- COMBO: điểm tăng nhanh (coin, hạ bot, pickup...) trong lúc chơi sẽ cộng combo, từ x2 trở lên có thưởng điểm nhỏ.
+- Viền đỏ nhịp tim khi HP ≤ 30.
+- Nhạc nền synth nhẹ (nút "♪ Music" góc dưới phải hoặc phím M).
 
-## Source layout
+## Chơi thử
 
-- `index.html`, `css/game.css`: briefing, Minecraft profile input, survival hotbar, HUD and responsive UI.
-- `src/engine.js`: shared PlayCanvas loader with CDN fallback.
-- `src/main.js`: application setup, survival game state, input, tool interactions and match loop.
-- `src/game/world.js`: procedural arenas, structures, collision, platforms and landmarks.
-- `src/game/actors.js`: block-style Minecraft character construction, skin CDN loading, movement and animation.
-- `src/game/combat.js`: environmental damage and transient item effects only; no firearm system.
-- `src/game/disasters.js`: disaster warnings, hazard entities and event-specific effects.
-- `src/game/config.js`: arena, disaster and round configuration.
+Mở `index.html` qua web server bất kỳ (cần mạng để tải Three.js r128 và Tailwind từ CDN), hoặc chơi bản online:
 
-## Validation
-
-The repository changes are source-level updates. A full browser playtest is still required to verify CDN CORS behavior, PlayCanvas material compatibility, mobile layout, disaster balance and performance on target devices.
-
-
-## Playability fixes (December 2026)
-- Corrected horizontal and vertical camera drag direction for mouse and touch.
-- Third-person camera now shortens its follow distance when geometry blocks the view.
-- Added a visible terrain surface (previously the main island floor was effectively invisible).
-- Corrected Minecraft avatar proportions and added grounded-state tracking.
-- Implemented half-block step-up support so the exterior staircases can be climbed without jumping every step.
-- Moved bot spawn positions away from the landmark buildings and removed repeated expensive full-grid path searches from their short decision loop.
-- Flood, tsunami and lava fronts now respect elevated shelter height.
-- Reduced the frame delta cap to keep movement and collision stable during frame hitches.
-
-## Controls
-- W / A / S / D: move relative to camera
-- Mouse drag: orbit camera (horizontal and vertical directions are corrected)
-- Shift: sprint
-- Space: jump once per key press
-- Left mouse / USE: activate selected tool
-- 1–5: choose Bat, Bomb, Freeze, Magnet or Banana
-- Escape: release mouse capture
+https://truonghoangminhduc123-create.github.io/disaster-survival-3d/
