@@ -1,38 +1,40 @@
 # Natural Disaster Survival 3D
 
-A from-scratch rebuild using **PlayCanvas Engine** for every 3D scene, actor, camera, light, material and renderable. No Three.js code remains.
+A PlayCanvas Engine rebuild on the `main` branch. All game rendering and world entities use PlayCanvas; the legacy Three.js game is not used.
 
-## Game loop
-- 1 player + 11 AI rivals (12 contestants total).
-- 14 procedural arenas, each with three multi-level structures, interior floors, roof platforms, cover and destructible pieces.
-- 19 standard disasters + 3 special events.
-- Four weapons: pulse blaster, breach shotgun, rocket launcher and survival blade.
-- Third-person movement, jumping, sprinting, pointer-lock camera, bot combat and survival scoring.
-- Responsive desktop and touch HUD.
+## Current build
 
-## Run
-Open the repository through GitHub Pages or a local static server. The PlayCanvas ES module is loaded from jsDelivr; no build step is required.
+- **12 contestants:** one human player and eleven AI rivals. Rivals can select and fight other living contestants, not only the player.
+- **14 arenas:** selectable from the briefing screen, with map-specific landmarks and a procedural arena layout.
+- **22 disaster types:** warning phase, impact markers, moving hazards, environmental damage and special events including infected enemies.
+- **4 weapons:** pulse blaster, breach shotgun, rocket launcher and survival blade, with visible tracers and rocket explosions.
+- **Movement:** third-person camera, sprinting, jumping, animated character limbs, pointer lock and touch joystick/look controls.
+- **World:** three major structures per arena, interior areas, elevated platforms and stairs, themed landmarks, cover and destructible pieces.
+- **UI:** new mission briefing, arena selector, equipment panel, live HUD and match results.
 
 ## Controls
+
 - WASD: move
 - Mouse: look / aim
 - Left mouse: fire
 - Space: jump
 - Shift: sprint
 - 1–4: select weapon
-- Escape: release mouse
+- Escape: release cursor
 
-## Architecture
-- `src/main.js`: PlayCanvas application, input, HUD, match state and update loop.
-- `src/game/world.js`: procedural map generation, structures, shelter and collision data.
-- `src/game/actors.js`: player and rival character entities.
-- `src/game/combat.js`: weapons, hitscan, projectiles and damage.
-- `src/game/disasters.js`: 22 event types, warning phase, hazards and environmental damage.
-- `src/game/config.js`: map, disaster and weapon definitions.
+On touch devices, use the virtual joystick, drag the world to look, and use Fire / Jump.
 
-All 3D objects are PlayCanvas entities. Gameplay systems are purpose-built JavaScript systems running on the PlayCanvas application update loop.
+## Source layout
 
+- `index.html`, `css/game.css`: current briefing, HUD and responsive UI.
+- `src/engine.js`: shared PlayCanvas loader with CDN fallback.
+- `src/main.js`: application setup, game state, input and match loop.
+- `src/game/world.js`: procedural arenas, structures, collision, platforms and landmarks.
+- `src/game/actors.js`: player/rival construction, movement and animation.
+- `src/game/combat.js`: weapons, hitscan, projectiles, tracers and explosions.
+- `src/game/disasters.js`: disaster warnings, hazard entities and event-specific effects.
+- `src/game/config.js`: arena, disaster, weapon and round configuration.
 
-> Engine migration: the legacy Three.js/Tailwind implementation was replaced on `main` by the PlayCanvas-native rebuild. The previous game files are no longer part of the main branch tree.
+## Validation
 
-The engine loader retries through a secondary CDN if the primary PlayCanvas module host is unreachable, and startup failures are surfaced in the loading screen.
+GitHub Actions validates JavaScript syntax and checks that the rebuilt renderer uses PlayCanvas only. Passing CI does not replace a full browser playtest; gameplay balance and device-specific performance still require hands-on testing.
