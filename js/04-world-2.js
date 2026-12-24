@@ -42,7 +42,7 @@
     const isDynamicBlock = !isTerrainBase && opts.collide !== false;
     const baseHp = (w > 12 || d > 12) ? 160 : (h > 4 ? 130 : 95);
     if (opts.collide !== false) {
-      colliders.push({ minX: x - w / 2, maxX: x + w / 2, minY: y - h / 2, maxY: y + h / 2, minZ: z - d / 2, maxZ: z + d / 2, mesh, destructible: isDynamicBlock, disabled: false });
+      colliders.push({ minX: x - w / 2, maxX: x + w / 2, minY: y - h / 2, maxY: y + h / 2, minZ: z - d / 2, maxZ: z + d / 2, mesh, destructible: isDynamicBlock, stairStep: opts.stairStep === true, disabled: false });
     }
     if (isDynamicBlock) {
       destructibles.push({
@@ -55,6 +55,23 @@
     return mesh;
   }
 
+
+
+
+  // Build a real floor slab around a clear elevator shaft instead of hiding a full collider under the lift.
+  function addFloorWithOpening(w, h, d, x, y, z, holeX, holeZ, holeW = 5.8, holeD = 5.8, color = 0x94a3b8) {
+    const left = x - w / 2, right = x + w / 2, back = z - d / 2, front = z + d / 2;
+    const hx0 = Math.max(left, holeX - holeW / 2), hx1 = Math.min(right, holeX + holeW / 2);
+    const hz0 = Math.max(back, holeZ - holeD / 2), hz1 = Math.min(front, holeZ + holeD / 2);
+    const addPart = (x0, x1, z0, z1) => {
+      const pw = x1 - x0, pd = z1 - z0;
+      if (pw > 0.12 && pd > 0.12) addBox(pw, h, pd, (x0 + x1) / 2, y, (z0 + z1) / 2, color, { staticBase: true });
+    };
+    addPart(left, hx0, back, front);
+    addPart(hx1, right, back, front);
+    addPart(hx0, hx1, back, hz0);
+    addPart(hx0, hx1, hz1, front);
+  }
 
   // Damage & visibly corrode/scorch any block until it shatters & falls!
   function damageBlock(b, amount, tintHex = 0x1e293b, launchVel = null) {
@@ -77,7 +94,9 @@
     if (b.hp <= 0) {
       b.fallen = true;
       b.airTime = 0;
+      if (b.colliderRefs) b.colliderRefs.forEach(c => { if (c) c.disabled = true; });
       if (b.colliderRef) b.colliderRef.disabled = true;
+      if (b.elevatorRef) { b.elevatorRef.broken = true; b.elevatorRef.doorOpen = false; }
       b.vx = launchVel ? launchVel.vx : (Math.random() - 0.5) * 6;
       b.vy = launchVel ? launchVel.vy : (3 + Math.random() * 5);
       b.vz = launchVel ? launchVel.vz : (Math.random() - 0.5) * 6;
@@ -153,7 +172,7 @@
 
       // Floor slab WITH cutout openings for the INTERNAL elevator shaft (left-back) & INTERNAL stairwell (right)
       if (f === 0) {
-        addBox(w, 0.36, d, cx, yBase + 0.18, cz, 0x94a3b8, { staticBase: true });
+        addFloorWithOpening(w, 0.36, d, cx, yBase + 0.18, cz, elevX, elevZ, elevW + 1.2, elevD + 1.2, 0x94a3b8);
       } else {
         // Right side solid room slab (leaving elevator bay on left-back open!)
         const rightW = w - (elevW + 1.4);
@@ -196,7 +215,7 @@
         for (let s = 0; s < steps; s++) {
           const st = s / steps;
           const sz = cz + dir * (-d/2 + 2.2 + st * (d - 4.4));
-          addBox(2.6, 0.38, 1.4, stairBayX, yBase + 0.45 + st * fh, sz, 0xf59e0b);
+          addBox(2.8, 0.58, 1.82, stairBayX, yBase + 0.45 + st * fh, sz, 0xf59e0b, { stairStep: true });
         }
       }
 
@@ -282,7 +301,7 @@
     }
     // INTERNAL stairwell inside right end of cellblock
     for (let s = 0; s < 9; s++) {
-      addBox(2.6, 0.4, 1.25, bx + bw/2 - 2.6, 0.5 + s * 0.49, bz + 5 - s * 1.1, 0xf59e0b);
+      addBox(2.8, 0.58, 1.55, bx + bw/2 - 2.6, 0.5 + s * 0.49, bz + 5 - s * 1.1, 0xf59e0b, { stairStep: true });
     }
 
     // Mess Hall / Cafeteria Building in the SW corner of the Prison Yard
