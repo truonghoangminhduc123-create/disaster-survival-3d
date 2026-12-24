@@ -8,7 +8,7 @@ export class World {
  cylinder(name,pos,scale,color,opts={}){const e=new pc.Entity(name);e.addComponent('render',{type:'cylinder',material:this.mat(color,opts.metalness||0,opts.roughness||.7),castShadows:opts.shadow!==false});e.setPosition(...pos);e.setLocalScale(...scale);this.root.addChild(e);if(opts.solid!==false)this.colliders.push({x:pos[0],y:pos[1],z:pos[2],hx:scale[0]/2,hz:scale[2]/2,hy:scale[1]/2,entity:e});return e;}
  sphere(name,pos,scale,color){const e=new pc.Entity(name);e.addComponent('render',{type:'sphere',material:this.mat(color,.08,.4)});e.setPosition(...pos);e.setLocalScale(...scale);this.root.addChild(e);return e;}
  build(key){this.clear();this.map=MAPS.find(m=>m.id===key)||MAPS[0];const m=this.map;const ground=m.ground,accent=m.accent;
- this.box('Island foundation',[0,-1.2,0],[118,2,118],ground,{solid:false});this.platforms=[{x:0,z:0,hx:58,hz:58,height:0}];
+ this.box('Island foundation',[0,-1.2,0],[118,2,118],0x283b36,{solid:false});this.box('Visible terrain surface',[0,-.105,0],[116,.19,116],ground,{solid:false,shadow:false});this.platforms=[{x:0,z:0,hx:58,hz:58,height:0}];
  this.box('Central plaza',[0,.03,0],[32,.12,32],accent,{solid:false});
  // Roads and walkways
  for(let i=-1;i<=1;i++){this.box('Road X',[0,.04,i*25],[108,.08,7],0x333d49,{solid:false});this.box('Road Z',[i*25,.045,0],[7,.08,108],0x333d49,{solid:false});}
@@ -46,7 +46,7 @@ export class World {
  for(const side of [-1,1])this.box(type+' facade trim '+side,[x+side*(width/2-.35),height/2,z+depth/2+.58],[.18,height,.18],accent,{solid:false});
  if(type==='tower'){for(let f=1;f<4;f++)this.box('Tower balcony',[x,height*f/4,z],[width+3,.45,depth+3],accent,{solid:false,breakable:true,hp:130});}
  if(type==='warehouse'){for(let k=-1;k<=1;k++)this.box('Warehouse beam',[x+k*5,height-1,z],[.5,1,depth-1],accent,{solid:false});}
- this.shelters.push([x,1,z]);
+ this.shelters.push([x,1,z+depth/2-1.2]);
  }
  buildLandmarks(m){const deco=(name,x,y,z,sx,sy,sz,color)=>this.box(name,[x,y,z],[sx,sy,sz],color,{solid:false,shadow:true});const edge=[-43,-29,29,43];
  if(m.id==='airport'){deco('Runway',0,.03,0,94,.08,17,0x242f3a);for(let z=-7;z<=7;z+=4)deco('Runway centerline',0,.09,z,2,.025,.45,0xe5e9e8);deco('Terminal',0,3,-35,42,6,12,0x8396a1);deco('Control tower',18,9,-31,5,18,5,0x6b7f8c);this.cylinder('Radar mast',[18,20,-31],[.18,4,.18],0x9ec6d2,{solid:false});deco('Aircraft fuselage',-25,2,9,17,1.4,2.2,0xdde7eb);this.sphere('Aircraft nose',[-34,2,9],[2,1.2,1.2],0xdde7eb);}
@@ -64,7 +64,7 @@ export class World {
  findPath(sx,sz,tx,tz,y=0){const step=4,limit=13,toGrid=v=>Math.max(-limit,Math.min(limit,Math.round(v/step))),start={x:toGrid(sx),z:toGrid(sz)};let goal={x:toGrid(tx),z:toGrid(tz)};const blocked=(x,z)=>this.isBlocked(x*step,z*step,.5,y);if(blocked(goal.x,goal.z)){let found=null;for(let r=1;r<=4&&!found;r++){for(let dx=-r;dx<=r&&!found;dx++)for(let dz=-r;dz<=r;dz++){if(Math.abs(dx)!==r&&Math.abs(dz)!==r)continue;const x=goal.x+dx,z=goal.z+dz;if(Math.abs(x)<=limit&&Math.abs(z)<=limit&&!blocked(x,z)){found={x,z};break;}}}if(found)goal=found;}
  const key=(x,z)=>x+','+z,startKey=key(start.x,start.z),goalKey=key(goal.x,goal.z),queue=[start],came=new Map([[startKey,null]]),dirs=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];let head=0,found=false;while(head<queue.length&&head<1800){const p=queue[head++],k=key(p.x,p.z);if(k===goalKey){found=true;break;}for(const [dx,dz] of dirs){const x=p.x+dx,z=p.z+dz,nk=key(x,z);if(Math.abs(x)>limit||Math.abs(z)>limit||came.has(nk)||blocked(x,z))continue;if(dx&&dz&&(blocked(p.x+dx,p.z)||blocked(p.x,p.z+dz)))continue;came.set(nk,k);queue.push({x,z});}}if(!found)return [];const path=[];let cursor=goalKey;while(cursor&&cursor!==startKey){const [x,z]=cursor.split(',').map(Number);path.push({x:x*step,z:z*step});cursor=came.get(cursor);}return path.reverse();}
  clear(){for(const c of [...this.root.children])c.destroy();this.colliders=[];this.destructibles=[];this.shelters=[];this.platforms=[];}
- floorHeightAt(x,z,oldY,nextY){let floor=0;for(const p of this.platforms){if(Math.abs(x-p.x)<=p.hx-.25&&Math.abs(z-p.z)<=p.hz-.25&&oldY>=p.height-.08&&nextY<=p.height+.03&&p.height>=floor)floor=p.height;}return floor;}
+ floorHeightAt(x,z,oldY,nextY){let floor=null;for(const p of this.platforms){const inside=Math.abs(x-p.x)<=p.hx-.28&&Math.abs(z-p.z)<=p.hz-.28;const stepReach=p.height<=oldY+.52;const landing=p.height>=nextY-.04;if(inside&&stepReach&&landing&&(floor===null||p.height>floor))floor=p.height;}return floor;}
  rayBlockDistance(sx,sy,sz,tx,ty,tz){const dx=tx-sx,dy=ty-sy,dz=tz-sz,len=Math.hypot(dx,dy,dz),steps=Math.max(1,Math.ceil(len/.45));for(let i=1;i<=steps;i++){const t=i/steps,x=sx+dx*t,y=sy+dy*t,z=sz+dz*t;if(this.isBlocked(x,z,.08,y))return len*t;}return Infinity;}
  isBlocked(x,z,r=.7,y=0){for(const c of this.colliders){if(y>c.y+c.hy+1.8||y+2<c.y-c.hy)continue;if(Math.abs(x-c.x)<c.hx+r&&Math.abs(z-c.z)<c.hz+r)return true;}return false;}
  shelterFor(x,z){let best=this.shelters[0],bd=Infinity;for(const p of this.shelters){const d=(p[0]-x)**2+(p[2]-z)**2;if(d<bd){bd=d;best=p;}}return best;}
