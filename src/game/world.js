@@ -1,4 +1,4 @@
-import { pc } from '../engine.js';
+import { pc } from '../engine.js?v=20261224b';
 import { MAPS } from './config.js';
 const rnd=(a,b)=>a+Math.random()*(b-a);
 export class World {
