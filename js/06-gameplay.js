@@ -376,7 +376,11 @@
       if (ent.y + height > c.minY + 0.08 && ent.y + 0.65 < c.maxY &&
           ent.x + radius > c.minX && ent.x - radius < c.maxX &&
           ent.z + radius > c.minZ && ent.z - radius < c.maxZ) {
-        if (c.maxY - ent.y <= 0.72) ent.y = c.maxY; else { ent.x = prevX; ent.vx = 0; }
+        const rise = c.maxY - ent.y;
+        if ((c.stairStep && rise >= -0.18 && rise <= 0.88) || (rise >= 0 && rise <= 0.72)) {
+          ent.y = Math.max(ent.y, c.maxY);
+          if (ent.vy < 0) ent.vy = 0;
+        } else { ent.x = prevX; ent.vx = 0; }
       }
     }
 
@@ -386,7 +390,11 @@
       if (ent.y + height > c.minY + 0.08 && ent.y + 0.65 < c.maxY &&
           ent.x + radius > c.minX && ent.x - radius < c.maxX &&
           ent.z + radius > c.minZ && ent.z - radius < c.maxZ) {
-        if (c.maxY - ent.y <= 0.72) ent.y = c.maxY; else { ent.z = prevZ; ent.vz = 0; }
+        const rise = c.maxY - ent.y;
+        if ((c.stairStep && rise >= -0.18 && rise <= 0.88) || (rise >= 0 && rise <= 0.72)) {
+          ent.y = Math.max(ent.y, c.maxY);
+          if (ent.vy < 0) ent.vy = 0;
+        } else { ent.z = prevZ; ent.vz = 0; }
       }
     }
 
