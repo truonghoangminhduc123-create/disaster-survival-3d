@@ -270,6 +270,7 @@
           let bestEl = null, bestElScore = Infinity;
           for (let ei = 0; ei < elevators.length; ei++) {
             const el = elevators[ei];
+            if (el.broken) continue;
             const distEl = Math.hypot(b.x - el.x, b.z - el.z);
             const scoreEl = distEl - el.floors * 2.4; // Prefer taller towers like Robloxia HQ!
             if (scoreEl < bestElScore) { bestElScore = scoreEl; bestEl = el; }
@@ -316,6 +317,7 @@
         // General elevator usage for all other disasters / casual exploration
         for (let ei = 0; ei < elevators.length; ei++) {
           const el = elevators[ei];
+          if (el.broken) continue;
           const inCab = Math.abs(b.x - el.x) < el.w / 2 - 0.15 && Math.abs(b.z - el.z) < el.d / 2 - 0.15 && Math.abs(b.y - el.y) < 1.8;
           const moving = Math.abs((0.28 + el.targetFloor * el.fh) - el.y) > 0.25;
           if (inCab) {
