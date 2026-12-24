@@ -45,8 +45,9 @@ export class World {
  if(type==='warehouse'){for(let k=-1;k<=1;k++)this.box('Warehouse beam',[x+k*5,height-1,z],[.5,1,depth-1],accent,{solid:false});}
  this.shelters.push([x,1,z]);
  }
- clear(){for(const c of [...this.root.children])c.destroy();this.colliders=[];this.destructibles=[];this.shelters=[];}
- isBlocked(x,z,r=.7){for(const c of this.colliders){if(Math.abs(x-c.x)<c.hx+r&&Math.abs(z-c.z)<c.hz+r)return true;}return false;}
+ clear(){for(const c of [...this.root.children])c.destroy();this.colliders=[];this.destructibles=[];this.shelters=[];this.platforms=[];}
+ floorHeightAt(x,z,oldY,nextY){let floor=0;for(const p of this.platforms){if(Math.abs(x-p.x)<=p.hx-.25&&Math.abs(z-p.z)<=p.hz-.25&&oldY>=p.height-.08&&nextY<=p.height+.03&&p.height>=floor)floor=p.height;}return floor;}
+ isBlocked(x,z,r=.7,y=0){for(const c of this.colliders){if(y>c.y+c.hy+1.8||y+2<c.y-c.hy)continue;if(Math.abs(x-c.x)<c.hx+r&&Math.abs(z-c.z)<c.hz+r)return true;}return false;}
  shelterFor(x,z){let best=this.shelters[0],bd=Infinity;for(const p of this.shelters){const d=(p[0]-x)**2+(p[2]-z)**2;if(d<bd){bd=d;best=p;}}return best;}
  damageStructure(x,z,amount){for(const d of this.destructibles){if(!d.entity.enabled)continue;const p=d.entity.getPosition();if(Math.hypot(p.x-x,p.z-z)<5){d.hp-=amount;if(d.hp<=0){d.entity.destroy();this.colliders=this.colliders.filter(c=>c.entity!==d.entity);}return true;}}return false;}
 }
