@@ -24,7 +24,8 @@ export class World {
  // Smaller cover, ramps, containers and watch platforms
  for(let i=0;i<22;i++){const x=rnd(-48,48),z=rnd(-48,48);if(Math.abs(x)<15&&Math.abs(z)<15)continue;const w=rnd(2.5,6),h=rnd(1.5,5);this.box('Cover / supply structure',[x,h/2,z],[w,h,rnd(2.5,6)],i%3===0?accent:0x586675,{breakable:true,hp:85});}
  for(let i=0;i<10;i++){const x=rnd(-45,45),z=rnd(-45,45);if(Math.abs(x)<16&&Math.abs(z)<16)continue;this.box('Palm / tree trunk',[x,2.1,z],[.65,4.2,.65],0x62452e,{solid:false});const crown=this.sphere('Tree canopy',[x,4.8,z],[3.4,3.1,3.4],m.theme==='snow'?0xd8edf5:0x2c8053);}
- this.shelters=[[-23,2,-18],[24,2,-19],[-2,2,25],[0,1,0]];\n this.buildLandmarks(m);
+ this.shelters=[[-23,2,-18],[24,2,-19],[-2,2,25],[0,1,0]];
+ this.buildLandmarks(m);
 
  }
  building(x,y,z,type,accent,base){const width=type==='tower'?15:type==='warehouse'?19:18,depth=type==='tower'?15:type==='warehouse'?15:17,height=type==='tower'?14:type==='warehouse'?8:10;const wall=base===0xc4d7e4?0xddebf1:0x7a8994;
