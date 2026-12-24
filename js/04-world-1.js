@@ -391,19 +391,19 @@
         addBox(1.5, fh, 1.5, cx + ox, fy + fh / 2, cz + oz, 0x0f172a);
       });
       // Continuous switchback stairs: each landing meets the next flight at the same end.
-      addStaircaseFlight(stairX, cz, (f - 1) * fh + 0.3, fy + 0.3, f % 2 === 0 ? 'x-reverse' : 'x', 3.4, 0x94a3b8);
+      addStaircaseFlight(stairX, cz, (f - 1) * fh + 0.525, fy + 0.525, f % 2 === 0 ? 'x-reverse' : 'x', 3.4, 0x94a3b8);
     }
     // Final flight connects the highest occupied floor to the rooftop landing.
-    addStaircaseFlight(stairX, cz, (floors - 1) * fh + 0.3, totalH + 0.3, 'x', 3.4, 0x94a3b8);
+    addStaircaseFlight(stairX, cz, (floors - 1) * fh + 0.525, totalH + 0.52, 'x', 3.4, 0x94a3b8);
     // Rooftop crown, helipad ring & glowing red aviation beacon (~69m high!)
     // Rooftop helipad remains walkable around the lift and stairwell exits.
-    addFloorWithOpenings(w + 1.4, 1.1, d + 1.4, cx, totalH + 0.55, cz, hqOpenings, 0x0f172a);
+    addFloorWithOpenings(w + 1.4, 0.55, d + 1.4, cx, totalH + 0.245, cz, hqOpenings, 0x0f172a);
     addBox(10.0, 0.25, 10.0, cx + 4, totalH + 1.15, cz, 0xfbbf24, { collide: false });
     addBox(1.2, 7.5, 1.2, cx, totalH + 4.8, cz, 0x475569);
     addBox(2.0, 2.0, 2.0, cx, totalH + 8.8, cz, 0xef4444, { collide: false, emissive: 0xef4444, emissiveIntensity: 0.9 });
 
     // High-speed 15-floor interior glass elevator!
-    addElevator(elevX, elevZ, floors - 1, fh, 0x38bdf8, 'Robloxia HQ Elev');
+    addElevator(elevX, elevZ, floors, fh, 0x38bdf8, 'Robloxia HQ Elev');
     addShelter(cx, 0, fh, cz, w - 1.4, d - 1.4);
     shelterPoints.push({ x: cx, z: cz });
     highRoutes.push([{ x: cx, z: cz + d / 2 + 4 }, { x: cx, z: cz }]);
