@@ -223,7 +223,7 @@
       addBox(0.38, fh - 0.4, d * 0.48, cx + 4.4, yMid, cz + d * 0.2, wallCol);
 
       // Real connected switchback flight; alternating direction makes each landing meet the next.
-      addStaircaseFlight(stairBayX, cz, yBase + 0.36, yBase + fh + 0.36, f % 2 === 0 ? 'z' : 'z-reverse', 2.8, 0xf59e0b);
+      addStaircaseFlight(stairBayX, cz, yBase + 0.36, yBase + fh + (f === floors - 1 ? 0.12 : 0.36), f % 2 === 0 ? 'z' : 'z-reverse', 2.8, 0xf59e0b);
 
       addShelter(cx, yBase, yBase + fh - 0.2, cz, w - 1.2, d - 1.2);
     }
@@ -231,7 +231,7 @@
     // Roof slab with parapet fence, water tank, AC unit & antenna
     const roofY = 0.4 + floors * fh;
     // Roof landing keeps both vertical circulation shafts open to the roof.
-    addFloorWithOpenings(w + 0.6, 0.65, d + 0.6, cx, roofY + 0.32, cz, aptOpenings, roofCol);
+    addFloorWithOpenings(w + 0.6, 0.36, d + 0.6, cx, roofY - 0.06, cz, aptOpenings, roofCol);
     addFenceLine(cx - w/2, cz - d/2, cx + w/2, cz - d/2, roofY + 0.65, 6, 0x475569, 1.25);
     addFenceLine(cx - w/2, cz + d/2, cx + w/2, cz + d/2, roofY + 0.65, 6, 0x475569, 1.25);
     addFenceLine(cx - w/2, cz - d/2, cx - w/2, cz + d/2, roofY + 0.65, 5, 0x475569, 1.25);
@@ -285,7 +285,8 @@
     addBox(bw, fh * 2 + 0.6, 0.85, bx, fh + 0.58, bz - bd/2, wallCol);
     addBox(0.85, fh * 2 + 0.6, bd, bx - bw/2, fh + 0.58, bz, wallCol);
     addBox(0.85, fh * 2 + 0.6, bd, bx + bw/2, fh + 0.58, bz, wallCol);
-    addBox(bw, 0.5, bd + 2.2, bx, fh + 0.4, bz + 1.1, 0x475569);
+    const prisonStairX = bx + bw / 2 - 2.6, prisonStairZ = bz + 0.5;
+    addFloorWithOpening(bw, 0.5, bd + 2.2, bx, fh + 0.4, bz + 1.1, prisonStairX, prisonStairZ, 4.2, 8.5, 0x475569);
     addBox(bw + 1.0, 0.7, bd + 2.2, bx, fh * 2 + 0.9, bz + 0.5, 0x1e293b);
     addFenceLine(bx - bw/2, bz + bd/2 + 2.0, bx + bw/2, bz + bd/2 + 2.0, fh + 0.65, 10, 0x94a3b8, 1.3);
     addShelter(bx, 0.38, fh, bz, bw - 1.5, bd - 1.2);
@@ -306,10 +307,8 @@
         }
       }
     }
-    // INTERNAL stairwell inside right end of cellblock
-    for (let s = 0; s < 9; s++) {
-      addBox(2.8, 0.58, 1.55, bx + bw/2 - 2.6, 0.5 + s * 0.49, bz + 5 - s * 1.1, 0xf59e0b, { stairStep: true });
-    }
+    // Real internal stair flight connecting the ground cellblock to its upper landing.
+    addStaircaseFlight(prisonStairX, prisonStairZ, 0.58, fh + 0.65, 'z-reverse', 2.8, 0xf59e0b);
 
     // Mess Hall / Cafeteria Building in the SW corner of the Prison Yard
     const mx = cx - 14, mz = cz + 6.5;
