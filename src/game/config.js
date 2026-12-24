@@ -1,5 +1,5 @@
 export const BOT_COUNT = 11;
-export const ROUND_SECONDS = 48;
+export const ROUND_SECONDS = 150;
 export const MAPS = [
   {id:'tropical',name:'Tropical Island',theme:'tropical',ground:0x397d54,accent:0x75c7a0,sky:0x6aaed6},
   {id:'city',name:'Ruined City',theme:'urban',ground:0x59616b,accent:0x9aa6b2,sky:0x758596},
