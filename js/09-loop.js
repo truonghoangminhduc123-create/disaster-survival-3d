@@ -269,7 +269,7 @@
       camera.position.set(LOBBY_X + Math.sin(menuOrbitAngle) * 34, LOBBY_Y + 14, LOBBY_Z + Math.cos(menuOrbitAngle) * 30);
       camera.lookAt(0, 6, 10);
       applyEnv(calmEnv, 0.05);
-      renderer.render(scene, camera); return;
+      renderer.render(scene, camera); if (!window.__gameBootReady) { window.__gameBootReady = true; if (window.__hideLoadingScreen) window.__hideLoadingScreen(); } return;
     }
     if (gameState === 'paused') { if (document.pointerLockElement === renderer.domElement) try { document.exitPointerLock(); } catch (e) {} renderer.render(scene, camera); return; }
 
