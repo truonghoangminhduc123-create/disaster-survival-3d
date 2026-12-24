@@ -349,6 +349,7 @@
   function isInsideElevator(x, y, z) {
     for (let i = 0; i < elevators.length; i++) {
       const el = elevators[i];
+      if (el.broken) continue;
       if (Math.abs(x - el.x) <= el.w / 2 + 0.35 && Math.abs(z - el.z) <= el.d / 2 + 0.35 && y >= el.y - 0.6 && y <= el.y + 3.7) return true;
     }
     return false;
