@@ -53,8 +53,8 @@ jobs:
             ['Recursive AI look-ahead is bounded to depth 4', planner.includes('evaluateSpotRecursive(bot, c.x, c.z, 0, 4, 0.15, stats)')],
             ['HUD DOM refresh is capped at 15 Hz', loop.includes('hudRefreshAccumulator >= 1 / 15')],
             ['Bot nameplate projection is capped at 20 Hz', loop.includes('botLabelRefreshAccumulator >= 1 / 20')],
-            ['First Play reuses the prebuilt arena', hud.includes('deployNewRound(true)') && hud.includes('reusePrebuiltMap && prebuiltMapReady')],
-            ['First Play avoids a second synchronous map build', hud.includes('if (usePrebuiltMap)') && hud.includes('buildMap(nextMap)')],
+            ['First Play builds the arena because title initialization does not', hud.includes('let prebuiltMapReady = false') && hud.includes('deployNewRound(true)')],
+            ['First Play follows the normal buildMap path', hud.includes('if (usePrebuiltMap)') && hud.includes('buildMap(nextMap)')],
             ['Coin meshes share one geometry and material', gameplay.includes('COIN_GEOMETRY') && gameplay.includes('COIN_MATERIAL') && gameplay.includes('new THREE.Mesh(COIN_GEOMETRY, COIN_MATERIAL)')]          ];
           for (const [label, ok] of checks) {
             console.log((ok ? 'PASS ' : 'FAIL ') + label);
