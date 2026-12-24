@@ -72,7 +72,7 @@ export function updateActorMotion(actor,dt,world){
  }
  actor.y+=actor.vy*dt;actor.vy-=24*dt;
  const floor=world.floorHeightAt?.(actor.x,actor.z,oldY,actor.y);
- if(floor!==null&&floor!==undefined&&actor.y<=floor+.025&&oldY>=floor-.55){actor.y=floor;actor.vy=0;actor.grounded=true;}else if(actor.y<0){actor.y=0;actor.vy=0;actor.grounded=true;}
+ if(floor!==null&&floor!==undefined&&actor.y<=floor+.025&&oldY>=floor-.55){actor.y=floor;actor.vy=0;actor.grounded=true;}else if(actor.y<0){actor.grounded=false;}
  actor.vx*=Math.pow(.001,dt);actor.vz*=Math.pow(.001,dt);
  actor.root.setPosition(actor.x,actor.y,actor.z);actor.root.setEulerAngles(0,actor.yaw*180/Math.PI,0);
  actor.walk+=Math.hypot(actor.vx,actor.vz)*dt*5;
