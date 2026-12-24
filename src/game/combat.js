@@ -1,4 +1,4 @@
-import { pc } from '../engine.js';
+import { pc } from '../engine.js?v=20261224b';
 import { WEAPONS } from './config.js';
 export class Combat{
  constructor(app,world,actors,onElimination){this.app=app;this.world=world;this.actors=actors;this.onElimination=onElimination;this.projectiles=[];this.tracers=[];this.effects=[];this.fxRoot=new pc.Entity('Combat effects');app.root.addChild(this.fxRoot);this.materials=new Map();}
