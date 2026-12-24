@@ -1,4 +1,4 @@
-import * as pc from 'https://cdn.jsdelivr.net/npm/playcanvas@2.10.3/build/playcanvas.mjs';
+import { pc } from '../engine.js';
 import { WEAPONS } from './config.js';
 export class Combat{
  constructor(app,world,actors,onElimination){this.app=app;this.world=world;this.actors=actors;this.onElimination=onElimination;this.projectiles=[];this.tracers=[];}

@@ -1,4 +1,4 @@
-import * as pc from 'https://cdn.jsdelivr.net/npm/playcanvas@2.10.3/build/playcanvas.mjs';
+import { pc } from '../engine.js';
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 export class ActorFactory{
  constructor(app,world){this.app=app;this.world=world;this.matCache=new Map();}

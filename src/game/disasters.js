@@ -1,4 +1,4 @@
-import * as pc from 'https://cdn.jsdelivr.net/npm/playcanvas@2.10.3/build/playcanvas.mjs';
+import { pc } from '../engine.js';
 import { DISASTERS } from './config.js';
 export class DisasterSystem{
  constructor(app,world,actors,damage,announce){this.app=app;this.world=world;this.actors=actors;this.damage=damage;this.announce=announce;this.current=null;this.phase='calm';this.clock=12;this.elapsed=0;this.hazards=[];this.effects=[];this.eventRoot=new pc.Entity('Disaster effects');app.root.addChild(this.eventRoot);}

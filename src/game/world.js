@@ -1,4 +1,4 @@
-import * as pc from 'https://cdn.jsdelivr.net/npm/playcanvas@2.10.3/build/playcanvas.mjs';
+import { pc } from '../engine.js';
 import { MAPS } from './config.js';
 const rnd=(a,b)=>a+Math.random()*(b-a);
 export class World {

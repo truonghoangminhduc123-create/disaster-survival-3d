@@ -48,6 +48,6 @@
     <div id="center-message" class="center-message hidden"></div>
     <div id="mobile-controls" class="mobile-controls hidden"><div id="mobile-stick" class="mobile-stick"><i></i></div><button id="mobile-fire">FIRE</button><button id="mobile-jump">↑</button></div>
   </main>
-  <script type="module" src="./src/main.js"></script>
+  <script type="module" src="./src/main.js" onerror="document.getElementById('loading-status').textContent='Game module failed to load. Check your connection and reload.'"></script>
 </body>
 </html>

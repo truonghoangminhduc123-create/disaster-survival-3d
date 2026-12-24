@@ -1,4 +1,4 @@
-import * as pc from 'https://cdn.jsdelivr.net/npm/playcanvas@2.10.3/build/playcanvas.mjs';
+import { pc } from './engine.js';
 import { BOT_COUNT,MAPS,ROUND_SECONDS,WEAPONS } from './game/config.js';
 import { World } from './game/world.js';
 import { ActorFactory,updateActorMotion } from './game/actors.js';
