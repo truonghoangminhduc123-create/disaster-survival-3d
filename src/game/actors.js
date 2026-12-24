@@ -38,11 +38,15 @@ export class ActorFactory{
   const fallback=isPlayer?0x65d8e5:[0x55c6d5,0xe6a35c,0x9e8be8,0x7fc58d,0xe47778,0x82a9db,0xd2c16d,0x69b8a7,0xc38eae,0x9aa8b7,0xe28b59][index%11];
   const head=this.part(root,'Minecraft head',[0,2.05,0],[.72,.72,.72],0xe2bd9e);
   const torso=this.part(root,'Minecraft torso',[0,1.28,0],[.72,.78,.36],fallback);
-  const armL=this.part(root,'Minecraft left arm',[-.48,1.28,0],[.24,.78,.36],fallback);
-  const armR=this.part(root,'Minecraft right arm',[.48,1.28,0],[.24,.78,.36],fallback);
-  const legL=this.part(root,'Minecraft left leg',[-.19,.48,0],[.36,.78,.36],0x34495e);
-  const legR=this.part(root,'Minecraft right leg',[.19,.48,0],[.36,.78,.36],0x34495e);
-  const actor={name,username,root,isPlayer,x:0,y:0,z:0,vx:0,vy:0,vz:0,yaw:0,hp:100,alive:true,kills:0,fireCooldown:0,think:Math.random(),target:null,hitFlash:0,walk:0,path:[],pathIndex:0,limbs:[armL,armR,legL,legR],skinParts:{head,torso,armL,armR,legL,legR},skinTextures:[]};
+  const makeLimb=(label,pos,scale,color)=>{
+   const pivot=new pc.Entity(label+' pivot');root.addChild(pivot);pivot.setLocalPosition(...pos);
+   const mesh=this.part(pivot,label,[0,-.39,0],scale,color);return {pivot,mesh};
+  };
+  const armL=makeLimb('Minecraft left arm',[-.48,1.67,0],[.24,.78,.36],fallback);
+  const armR=makeLimb('Minecraft right arm',[.48,1.67,0],[.24,.78,.36],fallback);
+  const legL=makeLimb('Minecraft left leg',[-.19,.87,0],[.24,.78,.36],0x34495e);
+  const legR=makeLimb('Minecraft right leg',[.19,.87,0],[.24,.78,.36],0x34495e);
+  const actor={name,username,root,isPlayer,x:0,y:0,z:0,vx:0,vy:0,vz:0,yaw:0,hp:100,alive:true,kills:0,fireCooldown:0,think:Math.random(),target:null,hitFlash:0,walk:0,path:[],pathIndex:0,limbs:[armL.pivot,armR.pivot,legL.pivot,legR.pivot],skinParts:{head,torso,armL:armL.mesh,armR:armR.mesh,legL:legL.mesh,legR:legR.mesh},skinTextures:[]};
   skinImage(username).then(image=>{
    if(!image||!root.enabled)return;
    const regions={
