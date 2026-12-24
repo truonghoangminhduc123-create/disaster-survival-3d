@@ -17,16 +17,19 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Validate JavaScript modules
+      - name: Validate all JavaScript modules
         run: |
-          for file in src/main.js src/game/*.js; do
+          for file in src/engine.js src/main.js src/game/*.js; do
             node --input-type=module --check < "$file"
           done
-      - name: Verify PlayCanvas-only renderer and game content
+      - name: Verify PlayCanvas rebuild and game systems
         run: |
           ! grep -R "three\.js\|THREE\." -n index.html src
           grep -q "playcanvas@2.10.3/build/playcanvas.mjs" src/engine.js
           grep -q "BOT_COUNT = 11" src/game/config.js
-          grep -q "14 ARENAS" index.html
-          grep -q "22 DISASTERS" index.html
+          grep -q "map-select" index.html
+          grep -q "EVENT POOL" index.html
+          grep -q "buildLandmarks(m)" src/game/world.js
+          grep -q "kind==='zombie'" src/game/disasters.js
+          grep -q "Weapon tracer" src/game/combat.js
           test -s css/game.css
