@@ -357,8 +357,9 @@
   function addRobloxiaHQ(cx, cz) {
     const w = 32, d = 22, floors = 15, fh = 4.2;
     const totalH = floors * fh; // 63 meters tall!
-    // Ground floor enterable grand lobby
-    addBox(w, 0.5, d, cx, 0.25, cz, 0xcbd5e1, { staticBase: true });
+    // Ground floor enterable grand lobby; leave the elevator shaft open from the very first floor.
+    const elevX = cx - w / 2 + 3.0, elevZ = cz;
+    addFloorWithOpening(w, 0.5, d, cx, 0.25, cz, elevX, elevZ, 5.8, 5.8, 0xcbd5e1);
     addBox(w, fh, 0.85, cx, fh / 2 + 0.2, cz - d / 2, 0x1e293b);
     addBox(0.85, fh, d, cx - w / 2, fh / 2 + 0.2, cz, 0x1e293b);
     addBox(0.85, fh, d, cx + w / 2, fh / 2 + 0.2, cz, 0x1e293b);
@@ -397,7 +398,7 @@
     addBox(2.0, 2.0, 2.0, cx, totalH + 8.8, cz, 0xef4444, { collide: false, emissive: 0xef4444, emissiveIntensity: 0.9 });
 
     // High-speed 15-floor interior glass elevator!
-    addElevator(cx - w / 2 + 3.0, cz, floors - 1, fh, 0x38bdf8, 'Robloxia HQ Elev');
+    addElevator(elevX, elevZ, floors - 1, fh, 0x38bdf8, 'Robloxia HQ Elev');
     addShelter(cx, 0, fh, cz, w - 1.4, d - 1.4);
     shelterPoints.push({ x: cx, z: cz });
     highRoutes.push([{ x: cx, z: cz + d / 2 + 4 }, { x: cx, z: cz }]);
@@ -450,6 +451,9 @@
     colliders.push(col, backCol, leftCol, rightCol, roofCol, doorCol);
     const el = { cabin, mesh: floorMesh, doorL, doorR, col, backCol, leftCol, rightCol, roofCol, doorCol, x, z, w, d, fh, floors, currentFloor: 0, targetFloor: 0, y: 0.28, label, doorOpen: true, doorSlide: 1.0 };
     elevators.push(el);
+    // The complete moving cabin (floor, walls, roof and doors) is one damageable assembly.
+    const cabinHp = 260 + floors * 18;
+    destructibles.push({ mesh: cabin, w: w, h: 4.2, d: d, color, origPos: cabin.position.clone(), origRot: cabin.rotation.clone(), vx: 0, vy: 0, vz: 0, rx: 0, ry: 0, rz: 0, fallen: false, bounces: 0, hp: cabinHp, maxHp: cabinHp, colliderRef: col, colliderRefs: [col, backCol, leftCol, rightCol, roofCol, doorCol], elevatorRef: el, isElevatorCabin: true });
     return el;
   }
 
