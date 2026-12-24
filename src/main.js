@@ -33,9 +33,9 @@ function positionCamera(dt){
  }
  camera.setPosition(pos);camera.lookAt(target);
 }
-function startRound(){round++;roundClock=ROUND_SECONDS;elapsed=0;kills=0;lookYaw=0;lookPitch=.2;jumpRequested=false;mouseToolConsumed=false;keys.clear();gameMode='playing';const map=MAPS.find(m=>m.id===ui.mapSelect?.value)||MAPS[Math.floor(Math.random()*MAPS.length)];world.build(map.id);createActors();player.x=0;player.z=0;player.hp=100;player.alive=true;player.root.enabled=true;player.root.setPosition(0,0,0);for(const b of bots){b.hp=100;b.alive=true;b.root.enabled=true;}disasters.clear();disasters.phase='calm';disasters.clock=7;disasters.current=null;ui.menu.classList.add('hidden');ui.result.classList.add('hidden');ui.hud.classList.remove('hidden');ui.round.textContent=String(round).padStart(2,'0');ui.feed.innerHTML='';resetTools();ui.weapon.textContent=['BAT','BOMB','FREEZE','MAGNET','BANANA'][toolIndex];ui.ammo.textContent='1 USE LEFT · SLOT '+(toolIndex+1);ui.alive.textContent='12';showCenter(map.name.toUpperCase(),'11 RIVALS · ONE SURVIVOR');notify('Find cover. The first event is approaching.');canvas.requestPointerLock?.();positionCamera(0);}
-function endRound(){if(gameMode!=='playing')return;gameMode='result';document.exitPointerLock?.();ui.hud.classList.add('hidden');ui.result.classList.remove('hidden');const alive=actors.filter(a=>a.alive).length;const won=player.alive&&alive===1; $('result-title').textContent=won?'YOU SURVIVED':'ELIMINATED';$('result-copy').textContent=won?'You outlasted every rival. The arena is yours.':'The arena claimed another contestant. Re-enter when ready.';$('result-kills').textContent=String(player.kills);$('result-time').textContent=formatTime(elapsed);$('result-place').textContent=player.alive?'1 / 12':(12-actors.filter(a=>a.alive).length+1)+' / 12';}
-function onElimination(source,target){feed((source===player?'YOU':source.name)+' eliminated '+target.name);if(source===player)kills++;const alive=actors.filter(a=>a.alive).length;ui.alive.textContent=String(alive);if(target===player){ui.vignette.style.opacity='.9';setTimeout(()=>ui.vignette.style.opacity='0',260);showCenter('ELIMINATED','You placed '+(12-alive+1)+' / 12');}if(alive<=1)endRound();}
+function startRound(){round++;roundClock=ROUND_SECONDS;elapsed=0;kills=0;lookYaw=0;lookPitch=.2;jumpRequested=false;mouseToolConsumed=false;keys.clear();gameMode='playing';const map=MAPS.find(m=>m.id===ui.mapSelect?.value)||MAPS[Math.floor(Math.random()*MAPS.length)];world.build(map.id);createActors();player.x=0;player.z=0;player.hp=100;player.alive=true;player.root.enabled=true;player.root.setPosition(0,0,0);for(const b of bots){b.hp=100;b.alive=true;b.root.enabled=true;}disasters.clear();disasters.phase='calm';disasters.clock=7;disasters.current=null;ui.menu.classList.add('hidden');ui.result.classList.add('hidden');ui.hud.classList.remove('hidden');ui.round.textContent=String(round).padStart(2,'0');ui.feed.innerHTML='';combat.clear();resetTools();ui.weapon.textContent=['BAT','BOMB','FREEZE','MAGNET','BANANA'][toolIndex];ui.ammo.textContent='1 USE LEFT · SLOT '+(toolIndex+1);ui.alive.textContent='12';showCenter(map.name.toUpperCase(),'11 RIVALS · ONE SURVIVOR');notify('Find cover. The first event is approaching.');canvas.requestPointerLock?.();positionCamera(0);}
+function endRound(){if(gameMode!=='playing')return;gameMode='result';document.exitPointerLock?.();ui.hud.classList.add('hidden');ui.result.classList.remove('hidden');const alive=actors.filter(a=>a.alive).length;const won=player.alive; $('result-title').textContent=won?'YOU SURVIVED':'ELIMINATED';$('result-copy').textContent=won?'You outlasted every rival. The arena is yours.':'The arena claimed another contestant. Re-enter when ready.';$('result-kills').textContent=String(player.kills);$('result-time').textContent=formatTime(elapsed);$('result-place').textContent=player.alive?'SURVIVED':(12-alive+1)+' / 12';}
+function onElimination(source,target){feed((source===player?'YOU':source?.name||'THE DISASTER')+' eliminated '+target.name);if(source===player)kills++;const alive=actors.filter(a=>a.alive).length;ui.alive.textContent=String(alive);if(target===player){ui.vignette.style.opacity='.9';setTimeout(()=>ui.vignette.style.opacity='0',260);showCenter('ELIMINATED','You placed '+(12-alive+1)+' / 12');}if(alive<=1)endRound();}
 function onDisaster(d,phase){if(!d){ui.disaster.textContent='CALM BEFORE THE STORM';ui.hint.textContent='Use the quiet to reposition.';return;}ui.disaster.textContent=(d.icon+'  '+d.name);ui.hint.textContent=phase==='warning'?'WARNING · '+d.hint:d.hint;if(phase==='warning')showCenter('WARNING',d.name);else showCenter(d.name,'SURVIVE THE EVENT');}
 function formatTime(s){const n=Math.max(0,Math.floor(s));return String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0');}
 function useTool(){
@@ -78,7 +78,7 @@ function updateBots(dt){
   if(!b.alive)continue;
   b.freezeTime=Math.max(0,(b.freezeTime||0)-dt);if(b.freezeTime>0){b.vx=0;b.vz=0;continue;}b.think-=dt;
   if(b.think<=0||!b.target){
-   b.think=rnd(1.35,2.1);
+   b.think=rnd(1.35,2.1);b.route=null;b.routeIndex=0;
    const shelter=world.shelterFor(b.x,b.z);
    const event=disasters.current?.id;
    let tx=shelter[0]+rnd(-2.2,2.2),tz=shelter[2]+rnd(-2.2,2.2);
@@ -87,19 +87,16 @@ function updateBots(dt){
     tx=rnd(-39,39);tz=rnd(-39,39);
    }
    // Flood, tsunami and lava: prefer the nearest known elevated platform.
-   if(['tsunami','flashflood','lava','avalanche'].includes(event)){
+   if(['tsunami','flashflood','lava','avalanche'].includes(event)&&world.stairways?.length){
     let best=null,score=-Infinity;
-    for(const p of world.platforms){
-     const d=Math.hypot(p.x-b.x,p.z-b.z);
-     const s=p.height*3-d;
-     if(s>score){score=s;best=p;}
-    }
-    if(best){tx=best.x+rnd(-best.hx*.35,best.hx*.35);tz=best.z+rnd(-best.hz*.35,best.hz*.35);}
+    for(const route of world.stairways){const first=route[0],last=route[route.length-1];const d=Math.hypot(first.x-b.x,first.z-b.z);const s=last.y*2.2-d;if(s>score){score=s;best=route;}}
+    if(best){b.route=best;b.routeIndex=0;tx=best[0].x;tz=best[0].z;}
    }
    b.target={x:tx,z:tz};
    b.path=[];b.pathIndex=0;
   }
   let tx=b.target.x,tz=b.target.z;
+  if(b.route?.length){while(b.routeIndex<b.route.length&&Math.hypot(b.route[b.routeIndex].x-b.x,b.route[b.routeIndex].z-b.z)<.72)b.routeIndex++;if(b.routeIndex<b.route.length){tx=b.route[b.routeIndex].x;tz=b.route[b.routeIndex].z;}else{b.route=null;b.target=null;b.think=0;continue;}}
   const dx=tx-b.x,dz=tz-b.z,d=Math.hypot(dx,dz);
   if(d<2.5){b.target=null;b.think=0;b.vx*=.5;b.vz*=.5;continue;}
   const speed=disasters.phase==='warning'?6.6:5.2;
@@ -116,7 +113,7 @@ function resetTools(){toolCharges=[1,1,1,1,1];bananaTraps.forEach(t=>t.entity.de
 ui.mapSelect?.addEventListener('change',()=>{if(gameMode==='menu'&&world)world.build(ui.mapSelect.value);});
 ui.play.addEventListener('click',startRound);ui.again.addEventListener('click',startRound);ui.menuBtn.addEventListener('click',()=>{ui.result.classList.add('hidden');ui.menu.classList.remove('hidden');gameMode='menu';});ui.how.addEventListener('click',()=>ui.howPanel.classList.toggle('hidden'));
 document.querySelectorAll('[data-tool]').forEach(b=>b.addEventListener('click',()=>chooseTool(Number(b.dataset.tool))));
-window.addEventListener('keydown',e=>{if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();if(e.code==='Space'&&!e.repeat)jumpRequested=true;keys.add(e.code);if(e.code.startsWith('Digit'))chooseTool(Number(e.code.slice(5))-1);if(e.code==='Escape')document.exitPointerLock?.();});window.addEventListener('keyup',e=>keys.delete(e.code));
+window.addEventListener('keydown',e=>{if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();if(e.code==='Space'&&!e.repeat)jumpRequested=true;keys.add(e.code);if(e.code.startsWith('Digit'))chooseTool(Number(e.code.slice(5))-1);if(e.code==='Escape')document.exitPointerLock?.();});window.addEventListener('keyup',e=>keys.delete(e.code));window.addEventListener('blur',()=>{keys.clear();touchMove={x:0,z:0};touchLook=null;jumpRequested=false;});
 canvas.addEventListener('click',()=>{if(gameMode==='playing'&&!mobile)canvas.requestPointerLock?.();});document.addEventListener('pointerlockchange',()=>{mouseLocked=document.pointerLockElement===canvas;});
 document.addEventListener('mousemove',e=>{if(mouseLocked&&gameMode==='playing'){lookYaw+=e.movementX*.0022;lookPitch=Math.max(-.32,Math.min(.78,lookPitch+e.movementY*.0018));}});
 canvas.addEventListener('touchstart',e=>{if(gameMode==='playing'&&e.touches.length===1){const t=e.touches[0];touchLook={x:t.clientX,y:t.clientY};}},{passive:true});
