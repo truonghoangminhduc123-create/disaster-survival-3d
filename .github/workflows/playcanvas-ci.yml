@@ -25,7 +25,7 @@ jobs:
       - name: Verify PlayCanvas-only renderer and game content
         run: |
           ! grep -R "three\.js\|THREE\." -n index.html src
-          grep -q "playcanvas@2.10.3/build/playcanvas.mjs" src/main.js
+          grep -q "playcanvas@2.10.3/build/playcanvas.mjs" src/engine.js
           grep -q "BOT_COUNT = 11" src/game/config.js
           grep -q "14 ARENAS" index.html
           grep -q "22 DISASTERS" index.html
