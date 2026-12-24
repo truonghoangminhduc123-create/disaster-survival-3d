@@ -1,5 +1,6 @@
   function triggerElevatorFloor(el, floorIdx) {
     if (!el) return;
+    if (el.broken) { showToast('⚠️ Elevator destroyed — use the stairs!', 'text-rose-300'); return; }
     const clamped = Math.max(0, Math.min(el.floors, floorIdx));
     el.targetFloor = clamped;
     el.doorOpen = false;
@@ -40,6 +41,7 @@
     });
 
     elevators.forEach(el => {
+      if (el.broken) return;
       const targetY = 0.28 + el.targetFloor * el.fh;
       const oldY = el.y;
       const diff = targetY - el.y;
@@ -101,6 +103,7 @@
     }
     let bestE = 4.8;
     for (const el of elevators) {
+      if (el.broken) continue;
       const dist = Math.hypot(player.x - el.x, player.z - el.z);
       if (dist < bestE && Math.abs(player.y - el.y) < 3.6) { bestE = dist; nearbyElevator = el; }
     }
@@ -136,7 +139,7 @@
   function checkStructuralSupport() {
     let collapsed = 0;
     for (const b of destructibles) {
-      if (b.fallen || collapsed >= 12) continue;
+      if (b.fallen || b.isElevatorCabin || collapsed >= 12) continue;
       const bottomY = b.mesh.position.y - b.h / 2;
       if (bottomY <= 0.85) continue;
       const hx = b.w / 2 + 0.35, hz = b.d / 2 + 0.35;
