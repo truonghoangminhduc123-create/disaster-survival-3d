@@ -34,7 +34,7 @@ export class World {
  // Walkable mezzanine platforms and visible support beams.
  if(type!=='warehouse'){const level=type==='tower'?4.2:3.4;this.box(type+' upper interior floor',[x,level,z],[width-2,.22,depth-2],0x687984,{solid:false,platform:true,breakable:true,hp:180});for(const sx of [-1,1])for(const sz of [-1,1])this.box(type+' support column',[x+sx*(width/2-1.2),level/2,z+sz*(depth/2-1.2)],[.65,level,.65],accent,{solid:true,breakable:true,hp:150});}
  // Exterior stair run: low steps are walkable surfaces, not invisible collision walls.
- const stairCount=type==='tower'?9:7,stairRise=type==='tower'?.46:.42,stairDepth=1.25;for(let step=0;step<stairCount;step++){const top=(step+1)*stairRise;this.box(type+' access stair '+step,[x+width/2+1.8,top-.12,z+depth/2+1.2+step*stairDepth],[3,.24,stairDepth],accent,{solid:false,platform:true,breakable:true,hp:95});}
+ const stairCount=type==='tower'?9:7,stairRise=type==='tower'?.46:.42,stairDepth=1.25;for(let step=0;step<stairCount;step++){const top=(step+1)*stairRise;this.box(type+' access stair '+step,[x+width/2+1.8,top-.12,z+depth/2+1.2+step*stairDepth],[3,.24,stairDepth],accent,{solid:false,platform:true,breakable:true,hp:95});}this.box(type+' upper access landing',[x+width/2+1.8,level-.11,z+depth/2+1.2+stairCount*stairDepth],[4,.22,4],accent,{solid:false,platform:true,breakable:true,hp:110});
  this.box(type+' rear wall',[x,height/2,z-depth/2],[width,height,1],wall,{breakable:true,hp:180});
  this.box(type+' left wall',[x-width/2,height/2,z],[1,height,depth],wall,{breakable:true,hp:180});
  this.box(type+' right wall',[x+width/2,height/2,z],[1,height,depth],wall,{breakable:true,hp:180});
