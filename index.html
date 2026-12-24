@@ -10,7 +10,7 @@
   <title>Natural Disaster Survival 3D — Rebuilt</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="./css/game.css?v=20261224c">
+  <link rel="stylesheet" href="./css/game.css?v=20261224e">
 </head>
 <body>
   <main id="game-shell">
@@ -72,13 +72,13 @@
       <div class="hud-bottom"><div class="health-panel"><div class="health-label"><span>VITALS</span><b id="health-value">100</b></div><div class="health-track"><i id="health-fill"></i></div><small id="health-state">STABLE</small></div><div class="weapon-panel"><small>SELECTED FIELD TOOL</small><b id="weapon-name">BAT</b><span id="weapon-ammo">1 USE LEFT · SLOT 1</span></div><div class="alive-panel"><small>STILL STANDING</small><b id="alive-count">12</b><span>CONTESTANTS</span></div></div>
       <div id="crosshair" class="crosshair"><i></i><i></i></div><div id="toast" class="toast"></div><div id="kill-feed" class="kill-feed"></div>
       <div id="weapon-picker" class="weapon-picker"><button data-tool="0" class="selected"><b>1</b><span>BAT</span></button><button data-tool="1"><b>2</b><span>BOMB</span></button><button data-tool="2"><b>3</b><span>FREEZE</span></button><button data-tool="3"><b>4</b><span>MAGNET</span></button><button data-tool="4"><b>5</b><span>BANANA</span></button></div>
-      <div class="controls-hint">WASD MOVE <i>·</i> SHIFT SPRINT <i>·</i> SPACE JUMP <i>·</i> ESC UNLOCK</div>
+      <div class="controls-hint">WASD MOVE <i>·</i> MOUSE LOOK <i>·</i> SHIFT SPRINT <i>·</i> SPACE JUMP <i>·</i> ESC UNLOCK</div>
     </section>
 
     <section id="result-screen" class="result-screen hidden"><div class="result-kicker">SURVIVAL REPORT / ROUND COMPLETE</div><h2 id="result-title">YOU SURVIVED</h2><p id="result-copy">The arena has chosen its last survivor.</p><div class="result-stats"><div><small>ELIMINATIONS</small><b id="result-kills">0</b></div><div><small>TIME SURVIVED</small><b id="result-time">00:00</b></div><div><small>FINAL PLACE</small><b id="result-place">1 / 12</b></div></div><button id="again-button" class="button-primary"><span>DEPLOY AGAIN</span><b>↗</b></button><button id="menu-button" class="button-quiet">RETURN TO BRIEFING</button></section>
     <div id="damage-vignette" class="damage-vignette"></div><div id="center-message" class="center-message hidden"></div>
     <div id="mobile-controls" class="mobile-controls hidden"><div id="mobile-stick" class="mobile-stick"><i></i></div><button id="mobile-fire">USE</button><button id="mobile-jump">↑</button></div>
   </main>
-  <script type="module" src="./src/main.js?v=20261224c" onerror="document.getElementById('loading-status').textContent='Game module failed to load. Check your connection and reload.'"></script>
+  <script type="module" src="./src/main.js?v=20261224e" onerror="document.getElementById('loading-status').textContent='Game module failed to load. Check your connection and reload.'"></script>
 </body>
 </html>

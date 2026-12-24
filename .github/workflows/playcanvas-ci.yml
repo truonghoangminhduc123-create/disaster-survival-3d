@@ -40,5 +40,8 @@ jobs:
           grep -q "EVENT POOL" index.html
           grep -q "buildLandmarks(m)" src/game/world.js
           grep -q "kind==='zombie'" src/game/disasters.js
-          grep -q "Weapon tracer" src/game/combat.js
+          grep -q "throwItem" src/game/combat.js
+          grep -q "Visible terrain surface" src/game/world.js
+          grep -q "this.stairways.push(stairPath)" src/game/world.js
+          grep -q "lookYaw+=e.movementX" src/main.js
           test -s css/game.css

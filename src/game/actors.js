@@ -1,4 +1,4 @@
-import { pc } from '../engine.js?v=20261224d';
+import { pc } from '../engine.js?v=20261224e';
 
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const BOT_SKINS=['jeb_','Notch','Dream','Technoblade','CaptainSparklez','DanTDM','Stampy','PopularMMOs','Aphmau','PrestonPlayz','ItsFunneh'];
@@ -21,7 +21,7 @@ function skinImage(username){
  skinCache.set(key,promise);return promise;
 }
 export class ActorFactory{
- constructor(app,world){this.app=app;this.world=world;this.matCache=new Map();this.textureIds=new WeakMap();this.nextTextureId=1;}
+ constructor(app,world){this.app=app;this.world=world;this.matCache=new Map();this.textureIds=new WeakMap();this.nextTextureId=1;this.skinTextureCache=new Map();}
  material(hex,texture=null){
   let textureKey='plain';if(texture){if(!this.textureIds.has(texture))this.textureIds.set(texture,this.nextTextureId++);textureKey='skin-'+this.textureIds.get(texture);}const key=hex+':'+textureKey;if(this.matCache.has(key))return this.matCache.get(key);
   const m=new pc.StandardMaterial();m.diffuse=new pc.Color(((hex>>16)&255)/255,((hex>>8)&255)/255,(hex&255)/255);
@@ -34,10 +34,10 @@ export class ActorFactory{
  }
  create(name,isPlayer=false,index=0){
   const root=new pc.Entity(name);this.app.root.addChild(root);
-  const username=isPlayer?(localStorage.getItem('nds_mc_username')||'Notch'):BOT_SKINS[index%BOT_SKINS.length];
+  const username=isPlayer?(localStorage.getItem('nds_mc_username')||'Steve'):BOT_SKINS[index%BOT_SKINS.length];
   const fallback=isPlayer?0x65d8e5:[0x55c6d5,0xe6a35c,0x9e8be8,0x7fc58d,0xe47778,0x82a9db,0xd2c16d,0x69b8a7,0xc38eae,0x9aa8b7,0xe28b59][index%11];
   const head=this.part(root,'Minecraft head',[0,2.05,0],[.72,.72,.72],0xe2bd9e);
-  const torso=this.part(root,'Minecraft torso',[0,1.28,0],[.72,.78,.36],fallback);
+  const torso=this.part(root,'Minecraft torso',[0,1.30,0],[.52,.76,.30],fallback);
   const makeLimb=(label,pos,scale,color)=>{
    const pivot=new pc.Entity(label+' pivot');root.addChild(pivot);pivot.setLocalPosition(...pos);
    const mesh=this.part(pivot,label,[0,-.39,0],scale,color);return {pivot,mesh};
@@ -52,11 +52,11 @@ export class ActorFactory{
    const regions={
     head:[8,8,8,8],torso:[20,20,8,12],arm:[44,20,4,12],leg:[4,20,4,12]
    };
-   const tex={};for(const [part,r] of Object.entries(regions)){const t=cropTexture(this.app,image,...r);tex[part]=t;actor.skinTextures.push(t);}
+   let tex=this.skinTextureCache.get(username.toLowerCase());if(!tex){tex={};for(const [part,r] of Object.entries(regions))tex[part]=cropTexture(this.app,image,...r);tex.hat=cropTexture(this.app,image,40,8,8,8);this.skinTextureCache.set(username.toLowerCase(),tex);}for(const t of Object.values(tex))actor.skinTextures.push(t);
    const apply=(entity,part)=>{const m=this.material(0xffffff,tex[part]);entity.render.meshInstances.forEach(mi=>{mi.material=m;});};
    apply(head,'head');apply(torso,'torso');apply(armL,'arm');apply(armR,'arm');apply(legL,'leg');apply(legR,'leg');
    // Skin overlays are deliberately kept as independent block layers.
-   const hat=this.part(root,'Minecraft hat',[0,2.05,0],[.76,.76,.76],0xffffff,cropTexture(this.app,image,40,8,8,8));actor.skinTextures.push(hat.render.meshInstances[0].material.diffuseMap);
+   const hat=this.part(root,'Minecraft hat',[0,2.05,0],[.76,.76,.76],0xffffff,tex.hat);
    actor.skinParts.hat=hat;
   }).catch(()=>{});
   return actor;
@@ -64,7 +64,7 @@ export class ActorFactory{
 }
 export function updateActorMotion(actor,dt,world){
  if(!actor.alive)return;
- const oldY=actor.y,nextX=actor.x+actor.vx*dt,nextZ=actor.z+actor.vz*dt;
+ const oldY=actor.y,nextX=actor.x+actor.vx*dt,nextZ=actor.z+actor.vz*dt;actor.grounded=false;
  const blocked=world.isBlocked(nextX,nextZ,.38,actor.y);
  if(!blocked){actor.x=nextX;actor.z=nextZ;}else{
   const xb=world.isBlocked(nextX,actor.z,.38,actor.y),zb=world.isBlocked(actor.x,nextZ,.38,actor.y);
@@ -72,7 +72,7 @@ export function updateActorMotion(actor,dt,world){
  }
  actor.y+=actor.vy*dt;actor.vy-=24*dt;
  const floor=world.floorHeightAt?.(actor.x,actor.z,oldY,actor.y);
- if(floor!==null&&floor!==undefined&&actor.y<=floor){actor.y=floor;actor.vy=0;}else if(actor.y<0){actor.y=0;actor.vy=0;}
+ if(floor!==null&&floor!==undefined&&actor.y<=floor+.025&&oldY>=floor-.55){actor.y=floor;actor.vy=0;actor.grounded=true;}else if(actor.y<0){actor.grounded=false;}
  actor.vx*=Math.pow(.001,dt);actor.vz*=Math.pow(.001,dt);
  actor.root.setPosition(actor.x,actor.y,actor.z);actor.root.setEulerAngles(0,actor.yaw*180/Math.PI,0);
  actor.walk+=Math.hypot(actor.vx,actor.vz)*dt*5;

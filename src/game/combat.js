@@ -1,4 +1,4 @@
-import { pc } from '../engine.js?v=20261224d';
+import { pc } from '../engine.js?v=20261224e';
 
 // Original-style survival items and environmental damage; no firearms or hitscan.
 export class Combat{
@@ -34,7 +34,7 @@ export class Combat{
  damage(source,target,amount){
   if(!target?.alive)return;target.hp-=amount;target.hitFlash=.12;
   if(target.hp<=0){target.hp=0;target.alive=false;target.root.enabled=false;
-   if(source&&source!==target){source.kills=(source.kills||0)+1;this.onElimination(source,target);}
+   if(source&&source!==target)source.kills=(source.kills||0)+1;this.onElimination(source,target);
   }
  }
  update(dt){

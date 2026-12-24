@@ -39,3 +39,23 @@ On touch devices, use the virtual joystick, drag the world to look, and tap USE 
 ## Validation
 
 The repository changes are source-level updates. A full browser playtest is still required to verify CDN CORS behavior, PlayCanvas material compatibility, mobile layout, disaster balance and performance on target devices.
+
+
+## Playability fixes (December 2026)
+- Corrected horizontal and vertical camera drag direction for mouse and touch.
+- Third-person camera now shortens its follow distance when geometry blocks the view.
+- Added a visible terrain surface (previously the main island floor was effectively invisible).
+- Corrected Minecraft avatar proportions and added grounded-state tracking.
+- Implemented half-block step-up support so the exterior staircases can be climbed without jumping every step.
+- Moved bot spawn positions away from the landmark buildings and removed repeated expensive full-grid path searches from their short decision loop.
+- Flood, tsunami and lava fronts now respect elevated shelter height.
+- Reduced the frame delta cap to keep movement and collision stable during frame hitches.
+
+## Controls
+- W / A / S / D: move relative to camera
+- Mouse drag: orbit camera (horizontal and vertical directions are corrected)
+- Shift: sprint
+- Space: jump once per key press
+- Left mouse / USE: activate selected tool
+- 1–5: choose Bat, Bomb, Freeze, Magnet or Banana
+- Escape: release mouse capture
