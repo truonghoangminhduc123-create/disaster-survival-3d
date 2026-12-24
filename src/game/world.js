@@ -27,7 +27,7 @@ export class World {
  }
  building(x,y,z,type,accent,base){const width=type==='tower'?15:type==='warehouse'?19:18,depth=type==='tower'?15:type==='warehouse'?15:17,height=type==='tower'?14:type==='warehouse'?8:10;const wall=base===0xc4d7e4?0xddebf1:0x7a8994;
  // Four walls with a front doorway; interior floor and roof; stair-like ledges on tower.
- this.box(type+' interior floor',[x,.3,z],[width,.6,depth],0x5a6872,{solid:false,breakable:true,hp:250});
+ this.box(type+' interior floor',[x,.08,z],[width,.16,depth],0x5a6872,{solid:false,breakable:true,hp:250});
  this.box(type+' rear wall',[x,height/2,z-depth/2],[width,height,1],wall,{breakable:true,hp:180});
  this.box(type+' left wall',[x-width/2,height/2,z],[1,height,depth],wall,{breakable:true,hp:180});
  this.box(type+' right wall',[x+width/2,height/2,z],[1,height,depth],wall,{breakable:true,hp:180});
