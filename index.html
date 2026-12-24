@@ -3,6 +3,53 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <style>
+    #game-boot-diagnostic{position:fixed;inset:0;z-index:99999;display:none;align-items:center;justify-content:center;padding:24px;background:rgba(3,7,18,.96);color:#f8fafc;font:14px/1.55 Inter,system-ui,sans-serif}
+    #game-boot-diagnostic .panel{width:min(560px,100%);padding:22px;background:#0f172a;border:1px solid rgba(248,113,113,.45);border-radius:12px;box-shadow:0 24px 80px #0009}
+    #game-boot-diagnostic h2{margin:0 0 8px;color:#fca5a5;font-size:18px;font-weight:800}
+    #game-boot-diagnostic pre{white-space:pre-wrap;overflow-wrap:anywhere;margin:12px 0;color:#cbd5e1;font:12px/1.5 ui-monospace,monospace}
+    #game-boot-diagnostic button{margin-top:8px;padding:9px 14px;border:0;border-radius:8px;background:#f59e0b;color:#111827;font-weight:800;cursor:pointer}
+  </style>
+  <script>
+    (() => {
+      let panel = null;
+      let timeoutId = 0;
+      function showBootError(title, detail) {
+        if (window.__gameBootReady) return;
+        if (!panel) {
+          panel = document.createElement('div');
+          panel.id = 'game-boot-diagnostic';
+          panel.innerHTML = '<div class="panel"><h2></h2><pre></pre><button type="button">Reload game</button></div>';
+          panel.querySelector('button').addEventListener('click', () => location.reload());
+          (document.body || document.documentElement).appendChild(panel);
+        }
+        panel.querySelector('h2').textContent = title;
+        panel.querySelector('pre').textContent = detail || 'No additional error details were provided.';
+        panel.style.display = 'flex';
+      }
+      window.__showGameBootError = showBootError;
+      window.__hideLoadingScreen = () => {
+        clearTimeout(timeoutId);
+        if (panel) panel.style.display = 'none';
+      };
+      window.addEventListener('error', event => {
+        if (window.__gameBootReady) return;
+        const target = event.target;
+        const detail = event.message ||
+          (target && target.src ? 'Could not load script: ' + target.src : 'Startup exception at ' + (event.filename || 'unknown file') + ':' + (event.lineno || 0));
+        showBootError('Game startup failed', detail);
+      }, true);
+      window.addEventListener('unhandledrejection', event => {
+        showBootError('Game startup failed', String(event.reason && (event.reason.stack || event.reason.message) || event.reason));
+      });
+      timeoutId = setTimeout(() => {
+        if (!window.__gameBootReady) {
+          const pending = Array.from(document.scripts).filter(s => s.src).map(s => s.src).join('\\n');
+          showBootError('Game is still starting after 15 seconds', 'A required script may be stalled or the 3D renderer failed to initialize. Script list:\\n' + pending);
+        }
+      }, 15000);
+    })();
+  </script>
   <title>Disaster Survival 3D</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
