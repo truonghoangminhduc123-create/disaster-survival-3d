@@ -34,10 +34,10 @@ export class ActorFactory{
  }
  create(name,isPlayer=false,index=0){
   const root=new pc.Entity(name);this.app.root.addChild(root);
-  const username=isPlayer?(localStorage.getItem('nds_mc_username')||'Notch'):BOT_SKINS[index%BOT_SKINS.length];
+  const username=isPlayer?(localStorage.getItem('nds_mc_username')||'Steve'):BOT_SKINS[index%BOT_SKINS.length];
   const fallback=isPlayer?0x65d8e5:[0x55c6d5,0xe6a35c,0x9e8be8,0x7fc58d,0xe47778,0x82a9db,0xd2c16d,0x69b8a7,0xc38eae,0x9aa8b7,0xe28b59][index%11];
   const head=this.part(root,'Minecraft head',[0,2.05,0],[.72,.72,.72],0xe2bd9e);
-  const torso=this.part(root,'Minecraft torso',[0,1.28,0],[.72,.78,.36],fallback);
+  const torso=this.part(root,'Minecraft torso',[0,1.30,0],[.52,.76,.30],fallback);
   const makeLimb=(label,pos,scale,color)=>{
    const pivot=new pc.Entity(label+' pivot');root.addChild(pivot);pivot.setLocalPosition(...pos);
    const mesh=this.part(pivot,label,[0,-.39,0],scale,color);return {pivot,mesh};
@@ -64,7 +64,7 @@ export class ActorFactory{
 }
 export function updateActorMotion(actor,dt,world){
  if(!actor.alive)return;
- const oldY=actor.y,nextX=actor.x+actor.vx*dt,nextZ=actor.z+actor.vz*dt;
+ const oldY=actor.y,nextX=actor.x+actor.vx*dt,nextZ=actor.z+actor.vz*dt;actor.grounded=false;
  const blocked=world.isBlocked(nextX,nextZ,.38,actor.y);
  if(!blocked){actor.x=nextX;actor.z=nextZ;}else{
   const xb=world.isBlocked(nextX,actor.z,.38,actor.y),zb=world.isBlocked(actor.x,nextZ,.38,actor.y);
@@ -72,7 +72,7 @@ export function updateActorMotion(actor,dt,world){
  }
  actor.y+=actor.vy*dt;actor.vy-=24*dt;
  const floor=world.floorHeightAt?.(actor.x,actor.z,oldY,actor.y);
- if(floor!==null&&floor!==undefined&&actor.y<=floor){actor.y=floor;actor.vy=0;}else if(actor.y<0){actor.y=0;actor.vy=0;}
+ if(floor!==null&&floor!==undefined&&actor.y<=floor+.025&&oldY>=floor-.55){actor.y=floor;actor.vy=0;actor.grounded=true;}else if(actor.y<0){actor.y=0;actor.vy=0;actor.grounded=true;}
  actor.vx*=Math.pow(.001,dt);actor.vz*=Math.pow(.001,dt);
  actor.root.setPosition(actor.x,actor.y,actor.z);actor.root.setEulerAngles(0,actor.yaw*180/Math.PI,0);
  actor.walk+=Math.hypot(actor.vx,actor.vz)*dt*5;
