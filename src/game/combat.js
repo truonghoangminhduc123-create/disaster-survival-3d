@@ -1,4 +1,4 @@
-import { pc } from '../engine.js?v=20261224d';
+import { pc } from '../engine.js?v=20261224e';
 
 // Original-style survival items and environmental damage; no firearms or hitscan.
 export class Combat{
