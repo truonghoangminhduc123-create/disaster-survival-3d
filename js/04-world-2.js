@@ -223,7 +223,7 @@
       addBox(0.38, fh - 0.4, d * 0.48, cx + 4.4, yMid, cz + d * 0.2, wallCol);
 
       // Real connected switchback flight; alternating direction makes each landing meet the next.
-      addStaircaseFlight(stairBayX, cz, yBase + 0.36, yBase + fh + (f === floors - 1 ? 0.12 : 0.36), f % 2 === 0 ? 'z' : 'z-reverse', 2.8, 0xf59e0b);
+      addSwitchbackStaircase(stairBayX, cz, yBase + 0.36, yBase + fh + (f === floors - 1 ? 0.12 : 0.36), 'x', 3.2, 0xf59e0b, 3.4);
 
       addShelter(cx, yBase, yBase + fh - 0.2, cz, w - 1.2, d - 1.2);
     }
@@ -308,7 +308,7 @@
       }
     }
     // Real internal stair flight connecting the ground cellblock to its upper landing.
-    addStaircaseFlight(prisonStairX, prisonStairZ, 0.58, fh + 0.65, 'z-reverse', 2.8, 0xf59e0b);
+    addSwitchbackStaircase(prisonStairX, prisonStairZ, 0.58, fh + 0.65, 'x', 3.2, 0xf59e0b, 3.8);
 
     // Mess Hall / Cafeteria Building in the SW corner of the Prison Yard
     const mx = cx - 14, mz = cz + 6.5;
