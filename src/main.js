@@ -99,7 +99,7 @@ function updateBots(dt){
   let tx=b.target.x,tz=b.target.z;
   if(b.route?.length){while(b.routeIndex<b.route.length&&Math.hypot(b.route[b.routeIndex].x-b.x,b.route[b.routeIndex].z-b.z)<.72)b.routeIndex++;if(b.routeIndex<b.route.length){tx=b.route[b.routeIndex].x;tz=b.route[b.routeIndex].z;}else{b.route=null;b.target=null;b.think=rnd(1.2,2.0);continue;}}
   const dx=tx-b.x,dz=tz-b.z,d=Math.hypot(dx,dz);
-  if(d<(b.route?.length?.72:2.5)){b.target=null;b.think=rnd(1.2,2.0);b.vx*=.5;b.vz*=.5;continue;}
+  if(d<(b.route?.length ? .72 : 2.5)){b.target=null;b.think=rnd(1.2,2.0);b.vx*=.5;b.vz*=.5;continue;}
   const speed=disasters.phase==='warning'?6.6:5.2;
   b.yaw=Math.atan2(dx,dz);
   b.vx+=dx/(d||1)*speed*dt*5;
