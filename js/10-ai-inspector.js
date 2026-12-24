@@ -464,10 +464,6 @@
     animate(lastTime);
   }
   startRenderLoop();
-  // Mark boot complete only after the first render-loop call returns successfully.
-  window.__gameBootReady = true;
-  if (window.__hideLoadingScreen) window.__hideLoadingScreen();
-
   // Keep the load hook as an idempotent fallback for browsers restoring the page.
   window.addEventListener('load', () => {
     startRenderLoop();
