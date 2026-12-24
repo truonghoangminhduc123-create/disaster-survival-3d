@@ -183,6 +183,15 @@
   // Do not reverse alternate flights or create a U-shaped switchback.
   // axis='z' fits the HQ shaft; axis='x' fits the apartment and prison shafts.
   function addSwitchbackStaircase(x, z, yStart, yEnd, axis = 'z', width = 3.2, color = 0x94a3b8, runLength = 4.0) {
+    // Each floor has a level landing spanning the stair opening. It joins the
+    // upper end of one flight to the lower end of the next, without reversing
+    // the direction of the flights between storeys.
+    const addLanding = y => {
+      if (axis === 'z') addBox(width, 0.16, runLength + 0.16, x, y - 0.08, z, color, { staticBase: true });
+      else addBox(runLength + 0.16, 0.16, width, x, y - 0.08, z, color, { staticBase: true });
+    };
+    addLanding(yStart);
+    addLanding(yEnd);
     addStaircaseFlight(x, z, yStart, yEnd, axis, width, color, runLength);
   }
 
