@@ -1,4 +1,4 @@
-import { pc } from '../engine.js';
+import { pc } from '../engine.js?v=20261224b';
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 export class ActorFactory{
  constructor(app,world){this.app=app;this.world=world;this.matCache=new Map();}
