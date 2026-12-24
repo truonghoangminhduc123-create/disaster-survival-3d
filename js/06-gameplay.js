@@ -374,11 +374,11 @@
     const prevX = ent.x; ent.x += ent.vx * dt;
     for (let i = 0; i < colList.length; i++) {
       const c = colList[i]; if (c.disabled) continue;
-      if (ent.y + height > c.minY + 0.08 && ent.y + 0.65 < c.maxY &&
+      if (ent.y + height > c.minY + 0.08 && (c.stairStep ? ent.y < c.maxY + 0.05 : ent.y + 0.65 < c.maxY) &&
           ent.x + radius > c.minX && ent.x - radius < c.maxX &&
           ent.z + radius > c.minZ && ent.z - radius < c.maxZ) {
         const rise = c.maxY - ent.y;
-        if ((c.stairStep && rise >= -0.18 && rise <= 0.88) || (rise >= 0 && rise <= 0.72)) {
+        if (c.stairStep && rise >= -0.12 && rise <= 0.48 && (wasGrounded || ent.vy <= 0)) {
           ent.y = Math.max(ent.y, c.maxY);
           if (ent.vy < 0) ent.vy = 0;
         } else { ent.x = prevX; ent.vx = 0; }
@@ -388,11 +388,11 @@
     const prevZ = ent.z; ent.z += ent.vz * dt;
     for (let i = 0; i < colList.length; i++) {
       const c = colList[i]; if (c.disabled) continue;
-      if (ent.y + height > c.minY + 0.08 && ent.y + 0.65 < c.maxY &&
+      if (ent.y + height > c.minY + 0.08 && (c.stairStep ? ent.y < c.maxY + 0.05 : ent.y + 0.65 < c.maxY) &&
           ent.x + radius > c.minX && ent.x - radius < c.maxX &&
           ent.z + radius > c.minZ && ent.z - radius < c.maxZ) {
         const rise = c.maxY - ent.y;
-        if ((c.stairStep && rise >= -0.18 && rise <= 0.88) || (rise >= 0 && rise <= 0.72)) {
+        if (c.stairStep && rise >= -0.12 && rise <= 0.48 && (wasGrounded || ent.vy <= 0)) {
           ent.y = Math.max(ent.y, c.maxY);
           if (ent.vy < 0) ent.vy = 0;
         } else { ent.z = prevZ; ent.vz = 0; }
