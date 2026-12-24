@@ -73,6 +73,24 @@
     addPart(hx0, hx1, hz1, front);
   }
 
+  // Build one floor slab with multiple real openings (elevator shaft + stairwell).
+  function addFloorWithOpenings(w, h, d, x, y, z, openings, color = 0x94a3b8) {
+    const left = x - w / 2, right = x + w / 2, back = z - d / 2, front = z + d / 2;
+    const xs = [left, right], zs = [back, front];
+    for (const o of openings) {
+      xs.push(Math.max(left, Math.min(right, o.x - o.w / 2)), Math.max(left, Math.min(right, o.x + o.w / 2)));
+      zs.push(Math.max(back, Math.min(front, o.z - o.d / 2)), Math.max(back, Math.min(front, o.z + o.d / 2)));
+    }
+    const ux = [...new Set(xs)].sort((a, b) => a - b), uz = [...new Set(zs)].sort((a, b) => a - b);
+    for (let ix = 0; ix < ux.length - 1; ix++) for (let iz = 0; iz < uz.length - 1; iz++) {
+      const x0 = ux[ix], x1 = ux[ix + 1], z0 = uz[iz], z1 = uz[iz + 1];
+      if (x1 - x0 < 0.12 || z1 - z0 < 0.12) continue;
+      const mx = (x0 + x1) * 0.5, mz = (z0 + z1) * 0.5;
+      if (openings.some(o => mx > o.x - o.w / 2 && mx < o.x + o.w / 2 && mz > o.z - o.d / 2 && mz < o.z + o.d / 2)) continue;
+      addBox(x1 - x0, h, z1 - z0, mx, y, mz, color, { staticBase: true });
+    }
+  }
+
   // Damage & visibly corrode/scorch any block until it shatters & falls!
   function damageBlock(b, amount, tintHex = 0x1e293b, launchVel = null) {
     if (!b || b.fallen) return;
@@ -163,7 +181,8 @@
     const stairBayX = cx + w / 2 - 2.6;
 
     // Ground foundation flush at y=0
-    addFloorWithOpening(w + 2.0, 0.4, d + 2.0, cx, 0.2, cz, elevX, elevZ, elevW + 1.2, elevD + 1.2, 0x64748b);
+    const aptOpenings = [{ x: elevX, z: elevZ, w: elevW + 1.2, d: elevD + 1.2 }, { x: stairBayX, z: cz, w: 3.8, d: 7.8 }];
+    addFloorWithOpenings(w + 2.0, 0.4, d + 2.0, cx, 0.2, cz, aptOpenings, 0x64748b);
 
     // Heavy structural corner pillars from ground to roof
     [[-w/2+0.6, -d/2+0.6], [w/2-0.6, -d/2+0.6], [-w/2+0.6, d/2-0.6], [w/2-0.6, d/2-0.6]].forEach(([ox, oz]) => {
@@ -174,17 +193,8 @@
       const yBase = 0.4 + f * fh;
       const yMid = yBase + fh / 2;
 
-      // Floor slab WITH cutout openings for the INTERNAL elevator shaft (left-back) & INTERNAL stairwell (right)
-      if (f === 0) {
-        addFloorWithOpening(w, 0.36, d, cx, yBase + 0.18, cz, elevX, elevZ, elevW + 1.2, elevD + 1.2, 0x94a3b8);
-      } else {
-        // Right side solid room slab (leaving elevator bay on left-back open!)
-        const rightW = w - (elevW + 1.4);
-        addBox(rightW - 4.0, 0.42, d, cx + (w - (rightW - 4.0)) / 2 - 4.0, yBase + 0.21, cz, 0x94a3b8);
-        // Front walkway slab in front of elevator shaft
-        const frontD = d - (elevD + 1.4);
-        addBox(elevW + 1.4, 0.42, frontD, cx - w / 2 + (elevW + 1.4) / 2, yBase + 0.21, cz + d / 2 - frontD / 2, 0x94a3b8);
-      }
+      // Each storey has matching elevator and stairwell voids, including the uppermost storey.
+      addFloorWithOpenings(w, 0.36, d, cx, yBase + 0.18, cz, aptOpenings, 0x94a3b8);
 
       // Exterior back, left & right walls flush on slab
       addBox(w, fh, 0.55, cx, yMid, cz - d / 2 + 0.275, wallCol);
@@ -212,23 +222,16 @@
       addBox(0.38, fh - 0.4, d * 0.48, cx - 1.2, yMid, cz - d * 0.22, wallCol);
       addBox(0.38, fh - 0.4, d * 0.48, cx + 4.4, yMid, cz + d * 0.2, wallCol);
 
-      // INTERIOR Switchback Staircase INSIDE the right bay (NEVER sticking outside!)
-      if (f < floors) {
-        const steps = 8;
-        const dir = (f % 2 === 0) ? 1 : -1;
-        for (let s = 0; s < steps; s++) {
-          const st = s / steps;
-          const sz = cz + dir * (-d/2 + 2.2 + st * (d - 4.4));
-          addBox(2.8, 0.58, 1.82, stairBayX, yBase + 0.45 + st * fh, sz, 0xf59e0b, { stairStep: true });
-        }
-      }
+      // Real connected switchback flight; alternating direction makes each landing meet the next.
+      addStaircaseFlight(stairBayX, cz, yBase + 0.36, yBase + fh + 0.36, f % 2 === 0 ? 'z' : 'z-reverse', 2.8, 0xf59e0b);
 
       addShelter(cx, yBase, yBase + fh - 0.2, cz, w - 1.2, d - 1.2);
     }
 
     // Roof slab with parapet fence, water tank, AC unit & antenna
     const roofY = 0.4 + floors * fh;
-    addBox(w + 0.6, 0.65, d + 0.6, cx, roofY + 0.32, cz, roofCol);
+    // Roof landing keeps both vertical circulation shafts open to the roof.
+    addFloorWithOpenings(w + 0.6, 0.65, d + 0.6, cx, roofY + 0.32, cz, aptOpenings, roofCol);
     addFenceLine(cx - w/2, cz - d/2, cx + w/2, cz - d/2, roofY + 0.65, 6, 0x475569, 1.25);
     addFenceLine(cx - w/2, cz + d/2, cx + w/2, cz + d/2, roofY + 0.65, 6, 0x475569, 1.25);
     addFenceLine(cx - w/2, cz - d/2, cx - w/2, cz + d/2, roofY + 0.65, 5, 0x475569, 1.25);
