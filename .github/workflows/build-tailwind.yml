@@ -8,6 +8,7 @@ on:
       - 'js/**'
       - 'tailwind.config.js'
       - 'css/tailwind.input.css'
+      - '.github/workflows/build-tailwind.yml'
 
 permissions:
   contents: write
