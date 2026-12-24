@@ -17,11 +17,20 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Validate all JavaScript modules
-        run: |
-          for file in src/engine.js src/main.js src/game/*.js; do
-            node --input-type=module --check < "$file"
-          done
+      - name: Syntax — PlayCanvas loader
+        run: node --input-type=module --check < src/engine.js
+      - name: Syntax — game entry point
+        run: node --input-type=module --check < src/main.js
+      - name: Syntax — world
+        run: node --input-type=module --check < src/game/world.js
+      - name: Syntax — actors
+        run: node --input-type=module --check < src/game/actors.js
+      - name: Syntax — combat
+        run: node --input-type=module --check < src/game/combat.js
+      - name: Syntax — disasters
+        run: node --input-type=module --check < src/game/disasters.js
+      - name: Syntax — configuration
+        run: node --input-type=module --check < src/game/config.js
       - name: Verify PlayCanvas rebuild and game systems
         run: |
           ! grep -R "three\.js\|THREE\." -n index.html src
