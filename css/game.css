@@ -17,3 +17,14 @@
 .weapon-picker{gap:5px}
 .weapon-picker button{width:76px}
 @media(max-width:680px){.weapon-picker{gap:3px}.weapon-picker button{width:61px}}
+
+/* Gameplay readability and camera-safe touch layout */
+.hud-top,.hud-bottom,.weapon-picker{pointer-events:none}
+.weapon-picker button{pointer-events:auto}
+#mobile-controls{touch-action:none}
+@media(max-width:680px){
+ .hud-bottom{bottom:8px}
+ .weapon-picker{bottom:116px}
+ .weapon-picker button{width:58px}
+ .mobile-controls{bottom:12px}
+}
