@@ -1,13 +1,84 @@
-import { pc } from '../engine.js?v=20261224c';
+import { pc } from '../engine.js?v=20261224d';
+
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-export class ActorFactory{
- constructor(app,world){this.app=app;this.world=world;this.matCache=new Map();}
- material(hex){if(this.matCache.has(hex))return this.matCache.get(hex);const m=new pc.StandardMaterial();m.diffuse=new pc.Color(((hex>>16)&255)/255,((hex>>8)&255)/255,(hex&255)/255);m.metalness=.05;m.gloss=.4;m.update();this.matCache.set(hex,m);return m;}
- part(parent,name,type,pos,scale,color){const e=new pc.Entity(name);e.addComponent('render',{type,material:this.material(color),castShadows:true});e.setLocalPosition(...pos);e.setLocalScale(...scale);parent.addChild(e);return e;}
- create(name,isPlayer=false,index=0){const root=new pc.Entity(name);this.app.root.addChild(root);const palette=[0x55c6d5,0xe6a35c,0x9e8be8,0x7fc58d,0xe47778,0x82a9db,0xd2c16d,0x69b8a7,0xc38eae,0x9aa8b7,0xe28b59];const color=isPlayer?0x65d8e5:palette[index%palette.length];
- this.part(root,'Torso','capsule',[0,1.35,0],[.72,1.05,.48],color);this.part(root,'Head','sphere',[0,2.18,0],[.55,.55,.55],0xe5c4a6);this.part(root,'Left arm','capsule',[-.52,1.38,0],[.24,.85,.24],color);this.part(root,'Right arm','capsule',[.52,1.38,0],[.24,.85,.24],color);this.part(root,'Left leg','capsule',[-.22,.48,0],[.28,.85,.28],0x26394c);this.part(root,'Right leg','capsule',[.22,.48,0],[.28,.85,.28],0x26394c);
- return {name,root,isPlayer,x:0,y:0,z:0,vx:0,vy:0,vz:0,yaw:0,hp:100,alive:true,kills:0,fireCooldown:0,think:Math.random(),target:null,strafe:Math.random()<.5?-1:1,weapon:0,hitFlash:0,respawn:0,walk:0,path:[],pathIndex:0,limbs:root.children.slice(2,6)};}
+const BOT_SKINS=['jeb_','Notch','Dream','Technoblade','CaptainSparklez','DanTDM','Stampy','PopularMMOs','Aphmau','PrestonPlayz','ItsFunneh'];
+const skinCache=new Map();
+
+function cropTexture(app,image,sx,sy,sw,sh){
+ const canvas=document.createElement('canvas');canvas.width=sw;canvas.height=sh;
+ const ctx=canvas.getContext('2d',{alpha:true});ctx.imageSmoothingEnabled=false;
+ ctx.drawImage(image,sx,sy,sw,sh,0,0,sw,sh);
+ const texture=new pc.Texture(app.graphicsDevice,{width:sw,height:sh,format:pc.PIXELFORMAT_R8_G8_B8_A8, mipmaps:false});
+ texture.setSource(canvas);texture.minFilter=pc.FILTER_NEAREST;texture.magFilter=pc.FILTER_NEAREST;return texture;
 }
-export function updateActorMotion(actor,dt,world){if(!actor.alive)return;const oldY=actor.y;const nextX=actor.x+actor.vx*dt,nextZ=actor.z+actor.vz*dt;let blocked=world.isBlocked(nextX,nextZ,.48,actor.y);if(!blocked){actor.x=nextX;actor.z=nextZ;}else{const xBlocked=world.isBlocked(nextX,actor.z,.48,actor.y),zBlocked=world.isBlocked(actor.x,nextZ,.48,actor.y);if(!xBlocked)actor.x=nextX;else actor.vx*=-.18;if(!zBlocked)actor.z=nextZ;else actor.vz*=-.18;}
- actor.y+=actor.vy*dt;actor.vy-=24*dt;const floor=world.floorHeightAt?.(actor.x,actor.z,oldY,actor.y);if(floor!==null&&floor!==undefined&&actor.y<=floor){actor.y=floor;actor.vy=0;}else if(actor.y<0){actor.y=0;actor.vy=0;}
- actor.vx*=Math.pow(.001,dt);actor.vz*=Math.pow(.001,dt);actor.root.setPosition(actor.x,actor.y,actor.z);actor.root.setEulerAngles(0,actor.yaw*180/Math.PI,0);actor.walk+=Math.hypot(actor.vx,actor.vz)*dt*5;const swing=Math.sin(actor.walk)*.48;if(actor.limbs?.length===4){actor.limbs[0].setLocalEulerAngles(swing*38,0,0);actor.limbs[1].setLocalEulerAngles(-swing*38,0,0);actor.limbs[2].setLocalEulerAngles(-swing*48,0,0);actor.limbs[3].setLocalEulerAngles(swing*48,0,0);}}
+function skinImage(username){
+ const key=String(username||'Steve').trim().toLowerCase();
+ if(skinCache.has(key))return skinCache.get(key);
+ const promise=new Promise(resolve=>{
+  const img=new Image();img.crossOrigin='anonymous';img.onload=()=>resolve(img);img.onerror=()=>resolve(null);
+  img.src='https://mc-heads.net/skin/'+encodeURIComponent(key);
+ });
+ skinCache.set(key,promise);return promise;
+}
+export class ActorFactory{
+ constructor(app,world){this.app=app;this.world=world;this.matCache=new Map();this.textureIds=new WeakMap();this.nextTextureId=1;}
+ material(hex,texture=null){
+  let textureKey='plain';if(texture){if(!this.textureIds.has(texture))this.textureIds.set(texture,this.nextTextureId++);textureKey='skin-'+this.textureIds.get(texture);}const key=hex+':'+textureKey;if(this.matCache.has(key))return this.matCache.get(key);
+  const m=new pc.StandardMaterial();m.diffuse=new pc.Color(((hex>>16)&255)/255,((hex>>8)&255)/255,(hex&255)/255);
+  if(texture){m.diffuseMap=texture;m.diffuseMapTiling.set(1,1);m.diffuseMapOffset.set(0,0);m.diffuseMap.minFilter=pc.FILTER_NEAREST;m.diffuseMap.magFilter=pc.FILTER_NEAREST;}
+  m.metalness=0;m.gloss=.12;m.useLighting=true;m.update();this.matCache.set(key,m);return m;
+ }
+ part(parent,name,pos,scale,color,texture=null){
+  const e=new pc.Entity(name);e.addComponent('render',{type:'box',material:this.material(color,texture),castShadows:true,receiveShadows:true});
+  e.setLocalPosition(...pos);e.setLocalScale(...scale);parent.addChild(e);return e;
+ }
+ create(name,isPlayer=false,index=0){
+  const root=new pc.Entity(name);this.app.root.addChild(root);
+  const username=isPlayer?(localStorage.getItem('nds_mc_username')||'Notch'):BOT_SKINS[index%BOT_SKINS.length];
+  const fallback=isPlayer?0x65d8e5:[0x55c6d5,0xe6a35c,0x9e8be8,0x7fc58d,0xe47778,0x82a9db,0xd2c16d,0x69b8a7,0xc38eae,0x9aa8b7,0xe28b59][index%11];
+  const head=this.part(root,'Minecraft head',[0,2.05,0],[.72,.72,.72],0xe2bd9e);
+  const torso=this.part(root,'Minecraft torso',[0,1.28,0],[.72,.78,.36],fallback);
+  const makeLimb=(label,pos,scale,color)=>{
+   const pivot=new pc.Entity(label+' pivot');root.addChild(pivot);pivot.setLocalPosition(...pos);
+   const mesh=this.part(pivot,label,[0,-.39,0],scale,color);return {pivot,mesh};
+  };
+  const armL=makeLimb('Minecraft left arm',[-.48,1.67,0],[.24,.78,.36],fallback);
+  const armR=makeLimb('Minecraft right arm',[.48,1.67,0],[.24,.78,.36],fallback);
+  const legL=makeLimb('Minecraft left leg',[-.19,.87,0],[.24,.78,.36],0x34495e);
+  const legR=makeLimb('Minecraft right leg',[.19,.87,0],[.24,.78,.36],0x34495e);
+  const actor={name,username,root,isPlayer,x:0,y:0,z:0,vx:0,vy:0,vz:0,yaw:0,hp:100,alive:true,kills:0,fireCooldown:0,think:Math.random(),target:null,hitFlash:0,walk:0,path:[],pathIndex:0,limbs:[armL.pivot,armR.pivot,legL.pivot,legR.pivot],skinParts:{head,torso,armL:armL.mesh,armR:armR.mesh,legL:legL.mesh,legR:legR.mesh},skinTextures:[]};
+  skinImage(username).then(image=>{
+   if(!image||!root.enabled)return;
+   const regions={
+    head:[8,8,8,8],torso:[20,20,8,12],arm:[44,20,4,12],leg:[4,20,4,12]
+   };
+   const tex={};for(const [part,r] of Object.entries(regions)){const t=cropTexture(this.app,image,...r);tex[part]=t;actor.skinTextures.push(t);}
+   const apply=(entity,part)=>{const m=this.material(0xffffff,tex[part]);entity.render.meshInstances.forEach(mi=>{mi.material=m;});};
+   apply(head,'head');apply(torso,'torso');apply(armL,'arm');apply(armR,'arm');apply(legL,'leg');apply(legR,'leg');
+   // Skin overlays are deliberately kept as independent block layers.
+   const hat=this.part(root,'Minecraft hat',[0,2.05,0],[.76,.76,.76],0xffffff,cropTexture(this.app,image,40,8,8,8));actor.skinTextures.push(hat.render.meshInstances[0].material.diffuseMap);
+   actor.skinParts.hat=hat;
+  }).catch(()=>{});
+  return actor;
+ }
+}
+export function updateActorMotion(actor,dt,world){
+ if(!actor.alive)return;
+ const oldY=actor.y,nextX=actor.x+actor.vx*dt,nextZ=actor.z+actor.vz*dt;
+ const blocked=world.isBlocked(nextX,nextZ,.38,actor.y);
+ if(!blocked){actor.x=nextX;actor.z=nextZ;}else{
+  const xb=world.isBlocked(nextX,actor.z,.38,actor.y),zb=world.isBlocked(actor.x,nextZ,.38,actor.y);
+  if(!xb)actor.x=nextX;else actor.vx*=-.18;if(!zb)actor.z=nextZ;else actor.vz*=-.18;
+ }
+ actor.y+=actor.vy*dt;actor.vy-=24*dt;
+ const floor=world.floorHeightAt?.(actor.x,actor.z,oldY,actor.y);
+ if(floor!==null&&floor!==undefined&&actor.y<=floor){actor.y=floor;actor.vy=0;}else if(actor.y<0){actor.y=0;actor.vy=0;}
+ actor.vx*=Math.pow(.001,dt);actor.vz*=Math.pow(.001,dt);
+ actor.root.setPosition(actor.x,actor.y,actor.z);actor.root.setEulerAngles(0,actor.yaw*180/Math.PI,0);
+ actor.walk+=Math.hypot(actor.vx,actor.vz)*dt*5;
+ const swing=Math.sin(actor.walk)*.42;
+ if(actor.limbs?.length===4){
+  actor.limbs[0].setLocalEulerAngles(swing*42,0,0);actor.limbs[1].setLocalEulerAngles(-swing*42,0,0);
+  actor.limbs[2].setLocalEulerAngles(-swing*48,0,0);actor.limbs[3].setLocalEulerAngles(swing*48,0,0);
+ }
+}

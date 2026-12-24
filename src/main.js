@@ -1,12 +1,12 @@
 import { pc } from './engine.js?v=20261224c';
-import { BOT_COUNT,MAPS,ROUND_SECONDS,WEAPONS } from './game/config.js?v=20261224c';
+import { BOT_COUNT,MAPS,ROUND_SECONDS } from './game/config.js?v=20261224c';
 import { World } from './game/world.js?v=20261224c';
 import { ActorFactory,updateActorMotion } from './game/actors.js?v=20261224c';
 import { Combat } from './game/combat.js?v=20261224c';
 import { DisasterSystem } from './game/disasters.js?v=20261224c';
 const $=id=>document.getElementById(id),canvas=$('application-canvas');
-const ui={loading:$('loading-screen'),loadingStatus:$('loading-status'),menu:$('main-menu'),hud:$('hud'),result:$('result-screen'),play:$('play-button'),again:$('again-button'),menuBtn:$('menu-button'),how:$('how-button'),howPanel:$('how-panel'),mapSelect:$('map-select'),round:$('round-number'),disaster:$('disaster-name'),hint:$('disaster-hint'),timer:$('round-timer'),health:$('health-value'),healthFill:$('health-fill'),healthState:$('health-state'),weapon:$('weapon-name'),ammo:$('weapon-ammo'),alive:$('alive-count'),toast:$('toast'),feed:$('kill-feed'),vignette:$('damage-vignette'),center:$('center-message'),crosshair:$('crosshair')};
-let app,world,factory,player,bots=[],actors=[],combat,disasters,camera,round=0,roundClock=ROUND_SECONDS,kills=0,weaponIndex=0,gameMode='menu',toastClock=0,elapsed=0,mouseLocked=false,lookYaw=0,lookPitch=-.22,shotCooldown=0,keys=new Set(),lastTime=0,touchMove={x:0,z:0},touchLook=null;
+const ui={loading:$('loading-screen'),loadingStatus:$('loading-status'),menu:$('main-menu'),hud:$('hud'),result:$('result-screen'),play:$('play-button'),again:$('again-button'),menuBtn:$('menu-button'),how:$('how-button'),howPanel:$('how-panel'),mapSelect:$('map-select'),round:$('round-number'),disaster:$('disaster-name'),hint:$('disaster-hint'),timer:$('round-timer'),health:$('health-value'),healthFill:$('health-fill'),healthState:$('health-state'),weapon:$('weapon-name'),ammo:$('weapon-ammo'),mcUsername:$('mc-username'),alive:$('alive-count'),toast:$('toast'),feed:$('kill-feed'),vignette:$('damage-vignette'),center:$('center-message'),crosshair:$('crosshair')};
+let app,world,factory,player,bots=[],actors=[],combat,disasters,camera,round=0,roundClock=ROUND_SECONDS,kills=0,toolIndex=0,toolCharges=[1,1,1,1,1],bananaTraps=[],gameMode='menu',toastClock=0,elapsed=0,mouseLocked=false,lookYaw=0,lookPitch=-.22,shotCooldown=0,mouseToolConsumed=false,keys=new Set(),lastTime=0,touchMove={x:0,z:0},touchLook=null;
 const mobile=matchMedia('(pointer:coarse)').matches;
 function setLoading(text){ui.loadingStatus.textContent=text;}
 function notify(message,duration=2.2){ui.toast.textContent=message;ui.toast.classList.add('show');toastClock=duration;}
@@ -20,25 +20,93 @@ function initEngine(){setLoading('Loading PlayCanvas engine…');app=new pc.Appl
 function createActors(){for(const a of [...actors])a.root.destroy();bots=[];actors=[];player=factory.create('YOU',true);player.x=0;player.z=4;player.root.setPosition(0,0,4);actors.push(player);for(let i=0;i<BOT_COUNT;i++){const b=factory.create('Rival '+String(i+1).padStart(2,'0'),false,i);const a=i/ BOT_COUNT*Math.PI*2;b.x=Math.cos(a)*rnd(14,29);b.z=Math.sin(a)*rnd(14,29);b.root.setPosition(b.x,0,b.z);b.yaw=a+Math.PI;bots.push(b);actors.push(b);}combat.actors=actors;disasters.actors=actors;}
 const rnd=(a,b)=>a+Math.random()*(b-a);
 function positionCamera(dt){if(!player)return;const distance=7.5,cp=Math.cos(lookPitch);const target=new pc.Vec3(player.x,player.y+1.4,player.z);const pos=new pc.Vec3(player.x-Math.sin(lookYaw)*cp*distance,player.y+1.4+Math.sin(lookPitch)*distance+2,player.z-Math.cos(lookYaw)*cp*distance);camera.setPosition(pos);camera.lookAt(target);}
-function startRound(){round++;roundClock=ROUND_SECONDS;elapsed=0;kills=0;gameMode='playing';const map=MAPS.find(m=>m.id===ui.mapSelect?.value)||MAPS[Math.floor(Math.random()*MAPS.length)];world.build(map.id);createActors();player.x=0;player.z=0;player.hp=100;player.alive=true;player.root.enabled=true;player.root.setPosition(0,0,0);for(const b of bots){b.hp=100;b.alive=true;b.root.enabled=true;}disasters.clear();disasters.phase='calm';disasters.clock=7;disasters.current=null;ui.menu.classList.add('hidden');ui.result.classList.add('hidden');ui.hud.classList.remove('hidden');ui.round.textContent=String(round).padStart(2,'0');ui.feed.innerHTML='';ui.weapon.textContent=WEAPONS[weaponIndex].name;ui.alive.textContent='12';showCenter(map.name.toUpperCase(),'11 RIVALS · ONE SURVIVOR');notify('Find cover. The first event is approaching.');canvas.requestPointerLock?.();positionCamera(0);}
+function startRound(){round++;roundClock=ROUND_SECONDS;elapsed=0;kills=0;gameMode='playing';const map=MAPS.find(m=>m.id===ui.mapSelect?.value)||MAPS[Math.floor(Math.random()*MAPS.length)];world.build(map.id);createActors();player.x=0;player.z=0;player.hp=100;player.alive=true;player.root.enabled=true;player.root.setPosition(0,0,0);for(const b of bots){b.hp=100;b.alive=true;b.root.enabled=true;}disasters.clear();disasters.phase='calm';disasters.clock=7;disasters.current=null;ui.menu.classList.add('hidden');ui.result.classList.add('hidden');ui.hud.classList.remove('hidden');ui.round.textContent=String(round).padStart(2,'0');ui.feed.innerHTML='';resetTools();ui.weapon.textContent=['BAT','BOMB','FREEZE','MAGNET','BANANA'][toolIndex];ui.ammo.textContent='1 USE LEFT · SLOT '+(toolIndex+1);ui.alive.textContent='12';showCenter(map.name.toUpperCase(),'11 RIVALS · ONE SURVIVOR');notify('Find cover. The first event is approaching.');canvas.requestPointerLock?.();positionCamera(0);}
 function endRound(){if(gameMode!=='playing')return;gameMode='result';document.exitPointerLock?.();ui.hud.classList.add('hidden');ui.result.classList.remove('hidden');const alive=actors.filter(a=>a.alive).length;const won=player.alive&&alive===1; $('result-title').textContent=won?'YOU SURVIVED':'ELIMINATED';$('result-copy').textContent=won?'You outlasted every rival. The arena is yours.':'The arena claimed another contestant. Re-enter when ready.';$('result-kills').textContent=String(player.kills);$('result-time').textContent=formatTime(elapsed);$('result-place').textContent=player.alive?'1 / 12':(12-actors.filter(a=>a.alive).length+1)+' / 12';}
 function onElimination(source,target){feed((source===player?'YOU':source.name)+' eliminated '+target.name);if(source===player)kills++;const alive=actors.filter(a=>a.alive).length;ui.alive.textContent=String(alive);if(target===player){ui.vignette.style.opacity='.9';setTimeout(()=>ui.vignette.style.opacity='0',260);showCenter('ELIMINATED','You placed '+(12-alive+1)+' / 12');}if(alive<=1)endRound();}
 function onDisaster(d,phase){if(!d){ui.disaster.textContent='CALM BEFORE THE STORM';ui.hint.textContent='Use the quiet to reposition.';return;}ui.disaster.textContent=(d.icon+'  '+d.name);ui.hint.textContent=phase==='warning'?'WARNING · '+d.hint:d.hint;if(phase==='warning')showCenter('WARNING',d.name);else showCenter(d.name,'SURVIVE THE EVENT');}
 function formatTime(s){const n=Math.max(0,Math.floor(s));return String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0');}
-function aimPoint(){const f=camera.forward;return {x:player.x+f.x*55,y:player.y+1.4+f.y*55,z:player.z+f.z*55};}
-function fire(a=player){if(gameMode!=='playing'||!a.alive)return;const f=camera.forward;const t={x:a.x+f.x*60,y:a.y+1.4+f.y*60,z:a.z+f.z*60};if(combat.fire(a,t.x,t.y,t.z,a===player?weaponIndex:0)&&a===player){ui.crosshair.style.transform='translate(-50%,-50%) scale(1.35)';setTimeout(()=>ui.crosshair.style.transform='translate(-50%,-50%) scale(1)',80);}}
-function updateBots(dt){for(const b of bots){if(!b.alive)continue;b.think-=dt;b.fireCooldown=Math.max(0,b.fireCooldown-dt);if(b.think<=0){b.think=rnd(.7,1.15);const candidates=actors.filter(a=>a!==b&&a.alive);let nearest=null,nearestDistance=Infinity;for(const candidate of candidates){const d=Math.hypot(candidate.x-b.x,candidate.z-b.z);if(d<nearestDistance){nearest=candidate;nearestDistance=d;}}if(nearest&&nearestDistance<52&&Math.random()<.86)b.target=nearest;else{const s=world.shelterFor(b.x,b.z);b.target={x:s[0]+rnd(-4,4),z:s[2]+rnd(-4,4)};}b.strafe=Math.random()<.5?-1:1;b.path=world.findPath(b.x,b.z,b.target.x,b.target.z,b.y);b.pathIndex=0;}
- const t=b.target;if(!t)continue;if(t.root&&!t.alive){b.target=null;b.path=[];continue;}const dx=(t.x??0)-b.x,dz=(t.z??0)-b.z,d=Math.hypot(dx,dz)||1;const targetActor=!!t.root&&t!==b;let moveX=dx,moveZ=dz;while(b.path?.length&&b.pathIndex<b.path.length&&Math.hypot(b.path[b.pathIndex].x-b.x,b.path[b.pathIndex].z-b.z)<2.4)b.pathIndex++;if(b.path?.length&&b.pathIndex<b.path.length){moveX=b.path[b.pathIndex].x-b.x;moveZ=b.path[b.pathIndex].z-b.z;}const moveLen=Math.hypot(moveX,moveZ)||1;
- if(targetActor&&d<42){b.yaw=Math.atan2(dx,dz);if(d>13){b.vx+=moveX/moveLen*dt*10;b.vz+=moveZ/moveLen*dt*10;}else{b.vx+=-dz/d*b.strafe*dt*5.5;b.vz+=dx/d*b.strafe*dt*5.5;}if(d<34&&b.fireCooldown<=0){const spread=d>24?2.1:d>14?1.35:.8;combat.fire(b,t.x+rnd(-spread,spread),t.y+1.05+rnd(-.35,.35),t.z+rnd(-spread,spread),0);}}
- else{b.yaw=Math.atan2(moveX,moveZ);if(d>2.2){b.vx+=moveX/moveLen*dt*7.5;b.vz+=moveZ/moveLen*dt*7.5;}else if(!targetActor)b.target=null;}
- b.vx=Math.max(-7.5,Math.min(7.5,b.vx));b.vz=Math.max(-7.5,Math.min(7.5,b.vz));}}
-function updatePlayer(dt){if(!player.alive)return;const forward=new pc.Vec3(Math.sin(lookYaw),0,Math.cos(lookYaw)),right=new pc.Vec3(forward.z,0,-forward.x);let x=touchMove.x*right.x+touchMove.z*forward.x,z=touchMove.x*right.z+touchMove.z*forward.z;if(keys.has('KeyW')){x+=forward.x;z+=forward.z;}if(keys.has('KeyS')){x-=forward.x;z-=forward.z;}if(keys.has('KeyD')){x+=right.x;z+=right.z;}if(keys.has('KeyA')){x-=right.x;z-=right.z;}const len=Math.hypot(x,z);if(len>0){x/=Math.max(1,len);z/=Math.max(1,len);const speed=(keys.has('ShiftLeft')||keys.has('ShiftRight'))?11:7.2;player.vx+=x*speed*dt*8;player.vz+=z*speed*dt*8;}if(keys.has('Space')&&player.y<=.03)player.vy=9.5;player.yaw=lookYaw;if(keys.has('Mouse0'))fire();player.fireCooldown=Math.max(0,player.fireCooldown-dt);}
-function update(dt){if(!world)return;dt=Math.min(dt,.05);if(toastClock>0){toastClock-=dt;if(toastClock<=0)ui.toast.classList.remove('show');}if(gameMode!=='playing'){if(gameMode==='menu'){camera.setPosition(0,13,37);camera.lookAt(0,2,0);}return;}elapsed+=dt;roundClock-=dt;updatePlayer(dt);updateBots(dt);for(const a of actors)updateActorMotion(a,dt,world);combat.update(dt);disasters.update(dt);positionCamera(dt);ui.timer.textContent=formatTime(roundClock);ui.health.textContent=String(Math.max(0,Math.ceil(player.hp)));ui.healthFill.style.width=Math.max(0,player.hp)+'%';ui.healthState.textContent=player.hp>65?'STABLE':player.hp>30?'WOUNDED':'CRITICAL';ui.healthFill.style.background=player.hp>65?'#65d6b1':player.hp>30?'#f2c36d':'#f06b68';if(roundClock<=0)endRound();}
-function chooseWeapon(i){weaponIndex=Math.max(0,Math.min(3,i));ui.weapon.textContent=WEAPONS[weaponIndex].name;ui.ammo.textContent='∞  ·  '+(weaponIndex+1);document.querySelectorAll('[data-weapon]').forEach(b=>b.classList.toggle('selected',Number(b.dataset.weapon)===weaponIndex));}
+function useTool(){
+ if(gameMode!=='playing'||!player?.alive)return;
+ if(toolCharges[toolIndex]<=0){notify('This tool has already been used this round.');return;}
+ toolCharges[toolIndex]=0;ui.ammo.textContent='0 USES LEFT · SLOT '+(toolIndex+1);
+ const f=camera.forward,px=player.x,pz=player.z,targets=bots.filter(b=>b.alive);
+ const nearby=targets.filter(b=>Math.hypot(b.x-px,b.z-pz)<(toolIndex===3?22:5.5));
+ if(toolIndex===0){
+  for(const b of nearby){const dx=b.x-px,dz=b.z-pz,d=Math.max(.5,Math.hypot(dx,dz));b.vx=dx/d*19;b.vz=dz/d*19;b.vy=8;}
+  notify(nearby.length?'BAT! '+nearby.length+' rival(s) knocked back.':'The bat swung through empty air.');
+ }else if(toolIndex===1){
+  combat.throwItem(player,'bomb',f.x*14,f.y*14+7,f.z*14);notify('Bomb thrown. Move away from the blast.');
+ }else if(toolIndex===2){
+  combat.throwItem(player,'freeze',f.x*22,f.y*22+2,f.z*22);notify('Freeze orb thrown.');
+ }else if(toolIndex===3){
+  for(const b of nearby){const dx=px-b.x,dz=pz-b.z,d=Math.max(.5,Math.hypot(dx,dz));b.vx=dx/d*15;b.vz=dz/d*15;b.vy=5;}
+  notify(nearby.length?'MAGNET! Pulled '+nearby.length+' rival(s).':'Magnet pulse released.');
+ }else{
+  const x=px+f.x*3,z=pz+f.z*3;
+  const peel=new pc.Entity('Banana peel trap');peel.addComponent('render',{type:'torus',material:factory.material(0xf5d742)});peel.setPosition(x,.16,z);peel.setLocalScale(.42,.12,.42);world.root.addChild(peel);
+  bananaTraps.push({entity:peel,x,z,life:24});notify('Banana peel placed. Watch your step.');
+ }
+}
+function chooseTool(i){
+ toolIndex=Math.max(0,Math.min(4,i));ui.weapon.textContent=['BAT','BOMB','FREEZE','MAGNET','BANANA'][toolIndex];
+ ui.ammo.textContent=(toolCharges[toolIndex]?'1':'0')+' USES LEFT · SLOT '+(toolIndex+1);
+ document.querySelectorAll('[data-tool]').forEach(b=>b.classList.toggle('selected',Number(b.dataset.tool)===toolIndex));
+}
+function updateTraps(dt){
+ for(let i=bananaTraps.length-1;i>=0;i--){const t=bananaTraps[i];t.life-=dt;
+  for(const a of actors){if(!a.alive||a===player)continue;if(Math.hypot(a.x-t.x,a.z-t.z)<1.05){a.vx*=.18;a.vz*=.18;a.freezeTime=Math.max(a.freezeTime||0,.9);}}
+  if(t.life<=0){t.entity.destroy();bananaTraps.splice(i,1);}
+ }
+}
+function updateBots(dt){
+ // Survival AI: bots seek shelter and react to the active environmental event.
+ // They do not hunt, aim at, or shoot other contestants.
+ for(const b of bots){
+  if(!b.alive)continue;
+  b.freezeTime=Math.max(0,(b.freezeTime||0)-dt);if(b.freezeTime>0){b.vx=0;b.vz=0;continue;}b.think-=dt;
+  if(b.think<=0||!b.target){
+   b.think=rnd(.45,.8);
+   const shelter=world.shelterFor(b.x,b.z);
+   const event=disasters.current?.id;
+   let tx=shelter[0]+rnd(-2.2,2.2),tz=shelter[2]+rnd(-2.2,2.2);
+   // During calm periods, spread out and explore instead of clustering.
+   if(disasters.phase==='calm'&&Math.random()<.32){
+    tx=rnd(-39,39);tz=rnd(-39,39);
+   }
+   // Flood, tsunami and lava: prefer the nearest known elevated platform.
+   if(['tsunami','flashflood','lava','avalanche'].includes(event)){
+    let best=null,score=-Infinity;
+    for(const p of world.platforms){
+     const d=Math.hypot(p.x-b.x,p.z-b.z);
+     const s=p.height*3-d;
+     if(s>score){score=s;best=p;}
+    }
+    if(best){tx=best.x+rnd(-best.hx*.35,best.hx*.35);tz=best.z+rnd(-best.hz*.35,best.hz*.35);}
+   }
+   b.target={x:tx,z:tz};
+   b.path=world.findPath(b.x,b.z,tx,tz,b.y);
+   b.pathIndex=0;
+  }
+  let tx=b.target.x,tz=b.target.z;
+  while(b.path?.length&&b.pathIndex<b.path.length&&Math.hypot(b.path[b.pathIndex].x-b.x,b.path[b.pathIndex].z-b.z)<2.2)b.pathIndex++;
+  if(b.path?.length&&b.pathIndex<b.path.length){tx=b.path[b.pathIndex].x;tz=b.path[b.pathIndex].z;}
+  const dx=tx-b.x,dz=tz-b.z,d=Math.hypot(dx,dz);
+  if(d<2.5){b.target=null;b.vx*=.5;b.vz*=.5;continue;}
+  const speed=disasters.phase==='warning'?8.2:6.4;
+  b.yaw=Math.atan2(dx,dz);
+  b.vx+=dx/(d||1)*speed*dt*7;
+  b.vz+=dz/(d||1)*speed*dt*7;
+  b.vx=clampActorSpeed(b.vx,7.5);b.vz=clampActorSpeed(b.vz,7.5);
+ }
+}
+const clampActorSpeed=(v,max)=>Math.max(-max,Math.min(max,v));
+function updatePlayer(dt){if(!player.alive)return;const forward=new pc.Vec3(Math.sin(lookYaw),0,Math.cos(lookYaw)),right=new pc.Vec3(forward.z,0,-forward.x);let x=touchMove.x*right.x+touchMove.z*forward.x,z=touchMove.x*right.z+touchMove.z*forward.z;if(keys.has('KeyW')){x+=forward.x;z+=forward.z;}if(keys.has('KeyS')){x-=forward.x;z-=forward.z;}if(keys.has('KeyD')){x+=right.x;z+=right.z;}if(keys.has('KeyA')){x-=right.x;z-=right.z;}const len=Math.hypot(x,z);if(len>0){x/=Math.max(1,len);z/=Math.max(1,len);const speed=(keys.has('ShiftLeft')||keys.has('ShiftRight'))?11:7.2;player.vx+=x*speed*dt*8;player.vz+=z*speed*dt*8;}if(keys.has('Space')&&player.y<=.03)player.vy=9.5;player.yaw=lookYaw;if(keys.has('Mouse0')&&!mouseToolConsumed){mouseToolConsumed=true;useTool();}player.fireCooldown=Math.max(0,player.fireCooldown-dt);}
+function update(dt){if(!world)return;dt=Math.min(dt,.05);if(toastClock>0){toastClock-=dt;if(toastClock<=0)ui.toast.classList.remove('show');}if(gameMode!=='playing'){if(gameMode==='menu'){camera.setPosition(0,13,37);camera.lookAt(0,2,0);}return;}elapsed+=dt;roundClock-=dt;updatePlayer(dt);updateBots(dt);for(const a of actors)updateActorMotion(a,dt,world);combat.update(dt);updateTraps(dt);disasters.update(dt);positionCamera(dt);ui.timer.textContent=formatTime(roundClock);ui.health.textContent=String(Math.max(0,Math.ceil(player.hp)));ui.healthFill.style.width=Math.max(0,player.hp)+'%';ui.healthState.textContent=player.hp>65?'STABLE':player.hp>30?'WOUNDED':'CRITICAL';ui.healthFill.style.background=player.hp>65?'#65d6b1':player.hp>30?'#f2c36d':'#f06b68';if(roundClock<=0)endRound();}
+function resetTools(){toolCharges=[1,1,1,1,1];bananaTraps.forEach(t=>t.entity.destroy());bananaTraps=[];chooseTool(0);}
 ui.mapSelect?.addEventListener('change',()=>{if(gameMode==='menu'&&world)world.build(ui.mapSelect.value);});
 ui.play.addEventListener('click',startRound);ui.again.addEventListener('click',startRound);ui.menuBtn.addEventListener('click',()=>{ui.result.classList.add('hidden');ui.menu.classList.remove('hidden');gameMode='menu';});ui.how.addEventListener('click',()=>ui.howPanel.classList.toggle('hidden'));
-document.querySelectorAll('[data-weapon]').forEach(b=>b.addEventListener('click',()=>chooseWeapon(Number(b.dataset.weapon))));
-window.addEventListener('keydown',e=>{keys.add(e.code);if(e.code.startsWith('Digit'))chooseWeapon(Number(e.code.slice(5))-1);if(e.code==='Escape')document.exitPointerLock?.();});window.addEventListener('keyup',e=>keys.delete(e.code));
+document.querySelectorAll('[data-tool]').forEach(b=>b.addEventListener('click',()=>chooseTool(Number(b.dataset.tool))));
+window.addEventListener('keydown',e=>{keys.add(e.code);if(e.code.startsWith('Digit'))chooseTool(Number(e.code.slice(5))-1);if(e.code==='Escape')document.exitPointerLock?.();});window.addEventListener('keyup',e=>keys.delete(e.code));
 canvas.addEventListener('click',()=>{if(gameMode==='playing'&&!mobile)canvas.requestPointerLock?.();});document.addEventListener('pointerlockchange',()=>{mouseLocked=document.pointerLockElement===canvas;});
 document.addEventListener('mousemove',e=>{if(mouseLocked&&gameMode==='playing'){lookYaw-=e.movementX*.0022;lookPitch=Math.max(-.65,Math.min(.2,lookPitch-e.movementY*.0018));}});
 canvas.addEventListener('touchstart',e=>{if(gameMode==='playing'&&e.touches.length===1){const t=e.touches[0];touchLook={x:t.clientX,y:t.clientY};}},{passive:true});
@@ -46,7 +114,7 @@ canvas.addEventListener('touchmove',e=>{if(gameMode==='playing'&&touchLook&&e.to
 canvas.addEventListener('touchend',()=>{touchLook=null;},{passive:true});
 const stick=$('mobile-stick');let stickPointer=null;stick?.addEventListener('pointerdown',e=>{stickPointer=e.pointerId;stick.setPointerCapture(e.pointerId);moveStick(e);});stick?.addEventListener('pointermove',e=>{if(e.pointerId===stickPointer)moveStick(e);});const resetStick=()=>{stickPointer=null;touchMove={x:0,z:0};stick?.querySelector('i')?.style.removeProperty('transform');};stick?.addEventListener('pointerup',resetStick);stick?.addEventListener('pointercancel',resetStick);
 function moveStick(e){const r=stick.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),len=Math.hypot(dx,dy),scale=Math.min(1,38/(len||1));touchMove={x:dx*scale/38,z:-dy*scale/38};const knob=stick.querySelector('i');if(knob)knob.style.transform='translate('+dx*scale+'px,'+dy*scale+'px)';}
-canvas.addEventListener('mousedown',e=>{if(e.button===0&&gameMode==='playing'&&mouseLocked)keys.add('Mouse0');});window.addEventListener('mouseup',()=>keys.delete('Mouse0'));
-$('mobile-fire').addEventListener('touchstart',e=>{e.preventDefault();fire();},{passive:false});$('mobile-jump').addEventListener('touchstart',e=>{e.preventDefault();if(player&&player.y<=.03)player.vy=9.5;},{passive:false});
-if(mobile)$('mobile-controls').classList.remove('hidden');
+canvas.addEventListener('mousedown',e=>{if(e.button===0&&gameMode==='playing'&&mouseLocked)keys.add('Mouse0');});window.addEventListener('mouseup',()=>{keys.delete('Mouse0');mouseToolConsumed=false;});
+$('mobile-fire').addEventListener('touchstart',e=>{e.preventDefault();useTool();},{passive:false});$('mobile-jump').addEventListener('touchstart',e=>{e.preventDefault();if(player&&player.y<=.03)player.vy=9.5;},{passive:false});
+if(ui.mcUsername){ui.mcUsername.value=localStorage.getItem('nds_mc_username')||'';ui.mcUsername.addEventListener('change',()=>{const n=ui.mcUsername.value.trim().replace(/[^A-Za-z0-9_]/g,'').slice(0,16);ui.mcUsername.value=n;localStorage.setItem('nds_mc_username',n||'Notch');notify('Minecraft skin will load next round.');});}if(mobile)$('mobile-controls').classList.remove('hidden');
 try{initEngine();}catch(error){console.error(error);setLoading('Engine startup failed: '+error.message);ui.loadingStatus.style.color='#ff8d8d';}

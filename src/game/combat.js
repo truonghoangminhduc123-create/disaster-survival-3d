@@ -1,22 +1,54 @@
-import { pc } from '../engine.js?v=20261224c';
-import { WEAPONS } from './config.js';
+import { pc } from '../engine.js?v=20261224d';
+
+// Original-style survival items and environmental damage; no firearms or hitscan.
 export class Combat{
- constructor(app,world,actors,onElimination){this.app=app;this.world=world;this.actors=actors;this.onElimination=onElimination;this.projectiles=[];this.tracers=[];this.effects=[];this.fxRoot=new pc.Entity('Combat effects');app.root.addChild(this.fxRoot);this.materials=new Map();}
- material(hex,glow=0){const key=hex+':'+glow;if(this.materials.has(key))return this.materials.get(key);const m=new pc.StandardMaterial();m.diffuse=new pc.Color(((hex>>16)&255)/255,((hex>>8)&255)/255,(hex&255)/255);if(glow)m.emissive=new pc.Color(((hex>>16)&255)/255*glow,((hex>>8)&255)/255*glow,(hex&255)/255*glow);m.metalness=.12;m.gloss=.8;m.update();this.materials.set(key,m);return m;}
- orb(name,pos,radius,color,glow=0){const e=new pc.Entity(name);e.addComponent('render',{type:'sphere',material:this.material(color,glow)});e.setPosition(pos.x,pos.y,pos.z);e.setLocalScale(radius,radius,radius);this.fxRoot.addChild(e);return e;}
- beam(from,to,color=0x8cecff,width=.035,life=.11){const e=new pc.Entity('Weapon tracer');e.addComponent('render',{type:'cylinder',material:this.material(color,1.5)});const dx=to.x-from.x,dy=to.y-from.y,dz=to.z-from.z,len=Math.hypot(dx,dy,dz)||.01;e.setPosition((from.x+to.x)/2,(from.y+to.y)/2,(from.z+to.z)/2);e.setLocalScale(width,len,width);e.lookAt(new pc.Vec3(to.x,to.y,to.z));e.rotateLocal(90,0,0);this.fxRoot.addChild(e);this.effects.push({entity:e,life,max:life});}
- fire(shooter,targetX,targetY,targetZ,weaponIndex=0){const w=WEAPONS[weaponIndex]||WEAPONS[0];if(shooter.fireCooldown>0||!shooter.alive)return false;shooter.fireCooldown=w.cooldown;
- const sx=shooter.x,sy=shooter.y+1.45,sz=shooter.z;let dx=targetX-sx,dy=targetY-sy,dz=targetZ-sz;const len=Math.hypot(dx,dy,dz)||1;dx/=len;dy/=len;dz/=len;
- if(w.melee){for(const a of this.actors){if(a===shooter||!a.alive)continue;const d=Math.hypot(a.x-sx,a.z-sz);if(d<w.range&&Math.abs(a.y-shooter.y)<2.2){this.damage(shooter,a,w.damage);}}return true;}
- if(w.projectile){const entity=this.orb('Rocket projectile',{x:sx,y:sy,z:sz},.38,0xffa45b,1.8);this.projectiles.push({owner:shooter,x:sx,y:sy,z:sz,vx:dx*38,vy:dy*38,vz:dz*38,life:2.5,damage:w.damage,entity});return true;}
- const pellets=w.pellets||1;for(let i=0;i<pellets;i++){let ax=dx+(Math.random()-.5)*w.spread,ay=dy+(Math.random()-.5)*w.spread,az=dz+(Math.random()-.5)*w.spread;const al=Math.hypot(ax,ay,az);ax/=al;ay/=al;az/=al;let hit=null,hitT=w.range;
- const wallT=this.world.rayBlockDistance?.(sx,sy,sz,sx+ax*w.range,sy+ay*w.range,sz+az*w.range)??Infinity;if(wallT<hitT)hitT=wallT;
- for(const a of this.actors){if(a===shooter||!a.alive)continue;const rx=a.x-sx,ry=a.y+1.1-sy,rz=a.z-sz,t=rx*ax+ry*ay+rz*az;if(t<0||t>hitT)continue;const px=rx-ax*t,py=ry-ay*t,pz=rz-az*t;if(px*px+py*py+pz*pz<1.15){hit=a;hitT=t;}}
- const end={x:sx+ax*hitT,y:sy+ay*hitT,z:sz+az*hitT};if(hit)this.damage(shooter,hit,w.damage);else if(Number.isFinite(wallT)&&wallT<=w.range)this.world.damageStructure(end.x,end.z,w.damage);this.beam({x:sx,y:sy,z:sz},end,w.melee?0xffc37b:0x8cecff,w.pellets?.05:.025,.08);}
- return true;}
- damage(source,target,amount){if(!target.alive)return;target.hp-=amount;target.hitFlash=.12;if(target.hp<=0){target.hp=0;target.alive=false;target.root.enabled=false;if(source&&source!==target){source.kills++;this.onElimination(source,target);}}}
- explode(p){const e=this.orb('Rocket detonation',{x:p.x,y:p.y,z:p.z},.7,0xff762f,1.8);this.effects.push({entity:e,life:.28,max:.28,expand:7});for(const a of this.actors){if(!a.alive||a===p.owner)continue;const d=Math.hypot(a.x-p.x,a.z-p.z);if(d<7&&Math.abs(a.y+1-p.y)<5)this.damage(p.owner,a,p.damage*(1-d/8));}this.world.damageStructure(p.x,p.z,140);}
- update(dt){for(let i=this.projectiles.length-1;i>=0;i--){const p=this.projectiles[i];p.life-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;p.vy-=8*dt;p.entity.setPosition(p.x,p.y,p.z);let hit=false;for(const a of this.actors){if(a===p.owner||!a.alive)continue;if(Math.hypot(a.x-p.x,a.z-p.z)<1.35&&Math.abs(a.y+1-p.y)<2){hit=true;break;}}if(hit||p.life<=0||p.y<0||this.world.isBlocked(p.x,p.z,.15,p.y)){this.explode(p);p.entity.destroy();this.projectiles.splice(i,1);}}
- for(let i=this.effects.length-1;i>=0;i--){const e=this.effects[i];e.life-=dt;if(e.expand){const s=1+(1-e.life/e.max)*e.expand;e.entity.setLocalScale(s,s,s);}if(e.life<=0){e.entity.destroy();this.effects.splice(i,1);}}
+ constructor(app,world,actors,onElimination){
+  this.app=app;this.world=world;this.actors=actors;this.onElimination=onElimination;
+  this.effects=[];this.projectiles=[];this.fxRoot=new pc.Entity('Survival effects');app.root.addChild(this.fxRoot);this.materials=new Map();
  }
+ material(hex,glow=0){
+  const key=hex+':'+glow;if(this.materials.has(key))return this.materials.get(key);
+  const m=new pc.StandardMaterial();m.diffuse=new pc.Color(((hex>>16)&255)/255,((hex>>8)&255)/255,(hex&255)/255);
+  if(glow)m.emissive=new pc.Color(((hex>>16)&255)/255*glow,((hex>>8)&255)/255*glow,(hex&255)/255*glow);
+  m.metalness=0;m.gloss=.25;m.update();this.materials.set(key,m);return m;
+ }
+ orb(name,pos,radius,color,glow=0){
+  const e=new pc.Entity(name);e.addComponent('render',{type:'sphere',material:this.material(color,glow)});
+  e.setPosition(pos.x,pos.y,pos.z);e.setLocalScale(radius,radius,radius);this.fxRoot.addChild(e);return e;
+ }
+ throwItem(owner,kind,vx,vy,vz){
+  const isFreeze=kind==='freeze',color=isFreeze?0x75d9ff:0x29374b;
+  const entity=this.orb(isFreeze?'Freeze orb':'Thrown bomb',{x:owner.x,y:owner.y+1.55,z:owner.z},isFreeze?.24:.36,color,isFreeze?1.4:.6);
+  this.projectiles.push({owner,kind,entity,x:owner.x,y:owner.y+1.55,z:owner.z,vx,vy,vz,life:isFreeze?1.8:2.4});
+ }
+ impact(p){
+  if(p.kind==='freeze'){
+   let hit=false;for(const a of this.actors){if(!a.alive||a===p.owner)continue;if(Math.hypot(a.x-p.x,a.z-p.z)<2.1&&Math.abs(a.y+1-p.y)<2.8){a.freezeTime=3.5;a.vx=0;a.vz=0;a.vy=0;hit=true;}}
+   const fx=this.orb('Freeze burst',{x:p.x,y:p.y,z:p.z},.65,0x83e5ff,1.8);this.effects.push({entity:fx,life:.24,max:.24,expand:2});
+   return;
+  }
+  const fx=this.orb('Bomb explosion',{x:p.x,y:p.y,z:p.z},.75,0xff8a45,1.8);this.effects.push({entity:fx,life:.3,max:.3,expand:8});
+  for(const a of this.actors){if(!a.alive||a===p.owner)continue;const d=Math.hypot(a.x-p.x,a.z-p.z);if(d<6&&Math.abs(a.y+1-p.y)<4){const power=1-d/6;this.damage(p.owner,a,42*power);a.vx+=(a.x-p.x)/(d||1)*10*power;a.vz+=(a.z-p.z)/(d||1)*10*power;a.vy+=4*power;}}
+  this.world.damageStructure(p.x,p.z,80);
+ }
+ damage(source,target,amount){
+  if(!target?.alive)return;target.hp-=amount;target.hitFlash=.12;
+  if(target.hp<=0){target.hp=0;target.alive=false;target.root.enabled=false;
+   if(source&&source!==target){source.kills=(source.kills||0)+1;this.onElimination(source,target);}
+  }
+ }
+ update(dt){
+  for(let i=this.projectiles.length-1;i>=0;i--){
+   const p=this.projectiles[i];p.life-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;p.vy-=18*dt;p.entity.setPosition(p.x,p.y,p.z);
+   let hit=this.world.isBlocked(p.x,p.z,.18,p.y)||p.y<=.2||p.life<=0;
+   if(!hit){for(const a of this.actors){if(!a.alive||a===p.owner)continue;if(Math.hypot(a.x-p.x,a.z-p.z)<.9&&Math.abs(a.y+1-p.y)<1.8){hit=true;break;}}}
+   if(hit){this.impact(p);p.entity.destroy();this.projectiles.splice(i,1);}
+  }
+  for(let i=this.effects.length-1;i>=0;i--){
+   const e=this.effects[i];e.life-=dt;
+   if(e.expand){const s=1+(1-e.life/e.max)*e.expand;e.entity.setLocalScale(s,s,s);}
+   if(e.life<=0){e.entity.destroy();this.effects.splice(i,1);}
+  }
+ }
+ clear(){for(const p of this.projectiles)p.entity.destroy();this.projectiles.length=0;for(const e of this.effects)e.entity.destroy();this.effects.length=0;}
 }
