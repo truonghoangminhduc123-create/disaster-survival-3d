@@ -159,7 +159,7 @@
     const stairBayX = cx + w / 2 - 2.6;
 
     // Ground foundation flush at y=0
-    addBox(w + 2.0, 0.4, d + 2.0, cx, 0.2, cz, 0x64748b, { staticBase: true });
+    addFloorWithOpening(w + 2.0, 0.4, d + 2.0, cx, 0.2, cz, elevX, elevZ, elevW + 1.2, elevD + 1.2, 0x64748b);
 
     // Heavy structural corner pillars from ground to roof
     [[-w/2+0.6, -d/2+0.6], [w/2-0.6, -d/2+0.6], [-w/2+0.6, d/2-0.6], [w/2-0.6, d/2-0.6]].forEach(([ox, oz]) => {
