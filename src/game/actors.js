@@ -21,7 +21,7 @@ function skinImage(username){
  skinCache.set(key,promise);return promise;
 }
 export class ActorFactory{
- constructor(app,world){this.app=app;this.world=world;this.matCache=new Map();this.textureIds=new WeakMap();this.nextTextureId=1;}
+ constructor(app,world){this.app=app;this.world=world;this.matCache=new Map();this.textureIds=new WeakMap();this.nextTextureId=1;this.skinTextureCache=new Map();}
  material(hex,texture=null){
   let textureKey='plain';if(texture){if(!this.textureIds.has(texture))this.textureIds.set(texture,this.nextTextureId++);textureKey='skin-'+this.textureIds.get(texture);}const key=hex+':'+textureKey;if(this.matCache.has(key))return this.matCache.get(key);
   const m=new pc.StandardMaterial();m.diffuse=new pc.Color(((hex>>16)&255)/255,((hex>>8)&255)/255,(hex&255)/255);
@@ -52,11 +52,11 @@ export class ActorFactory{
    const regions={
     head:[8,8,8,8],torso:[20,20,8,12],arm:[44,20,4,12],leg:[4,20,4,12]
    };
-   const tex={};for(const [part,r] of Object.entries(regions)){const t=cropTexture(this.app,image,...r);tex[part]=t;actor.skinTextures.push(t);}
+   let tex=this.skinTextureCache.get(username.toLowerCase());if(!tex){tex={};for(const [part,r] of Object.entries(regions))tex[part]=cropTexture(this.app,image,...r);tex.hat=cropTexture(this.app,image,40,8,8,8);this.skinTextureCache.set(username.toLowerCase(),tex);}for(const t of Object.values(tex))actor.skinTextures.push(t);
    const apply=(entity,part)=>{const m=this.material(0xffffff,tex[part]);entity.render.meshInstances.forEach(mi=>{mi.material=m;});};
    apply(head,'head');apply(torso,'torso');apply(armL,'arm');apply(armR,'arm');apply(legL,'leg');apply(legR,'leg');
    // Skin overlays are deliberately kept as independent block layers.
-   const hat=this.part(root,'Minecraft hat',[0,2.05,0],[.76,.76,.76],0xffffff,cropTexture(this.app,image,40,8,8,8));actor.skinTextures.push(hat.render.meshInstances[0].material.diffuseMap);
+   const hat=this.part(root,'Minecraft hat',[0,2.05,0],[.76,.76,.76],0xffffff,tex.hat);
    actor.skinParts.hat=hat;
   }).catch(()=>{});
   return actor;
