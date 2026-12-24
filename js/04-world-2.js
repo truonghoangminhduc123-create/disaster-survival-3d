@@ -96,7 +96,11 @@
       b.airTime = 0;
       if (b.colliderRefs) b.colliderRefs.forEach(c => { if (c) c.disabled = true; });
       if (b.colliderRef) b.colliderRef.disabled = true;
-      if (b.elevatorRef) { b.elevatorRef.broken = true; b.elevatorRef.doorOpen = false; }
+      if (b.elevatorRef) {
+        b.elevatorRef.broken = true; b.elevatorRef.doorOpen = false;
+        pushFeed(`🛗 ${b.elevatorRef.label} has been destroyed!`, 'text-rose-300');
+        spawnBurst(b.mesh.position.x, b.mesh.position.y + 1.8, b.mesh.position.z, 0x38bdf8, 18, 8, 0.42);
+      }
       b.vx = launchVel ? launchVel.vx : (Math.random() - 0.5) * 6;
       b.vy = launchVel ? launchVel.vy : (3 + Math.random() * 5);
       b.vz = launchVel ? launchVel.vz : (Math.random() - 0.5) * 6;
