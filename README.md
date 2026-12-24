@@ -31,3 +31,6 @@ Open the repository through GitHub Pages or a local static server. The PlayCanva
 - `src/game/config.js`: map, disaster and weapon definitions.
 
 All 3D objects are PlayCanvas entities. Gameplay systems are purpose-built JavaScript systems running on the PlayCanvas application update loop.
+
+
+> Engine migration: the legacy Three.js/Tailwind implementation was replaced on `main` by the PlayCanvas-native rebuild. The previous game files are no longer part of the main branch tree.
