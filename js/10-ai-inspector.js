@@ -86,7 +86,8 @@
       const pathIndex = Math.max(0, Number(bot.pathIdx) || 0);
       const rawPath = Array.isArray(bot.path) ? bot.path.slice(pathIndex) : [];
       const baseY = Number.isFinite(bot.y) ? bot.y : 0;
-      const routeY = baseY + 1.25;\n      const points = [new THREE.Vector3(bot.x, routeY, bot.z)];
+      const routeY = baseY + 1.25;
+      const points = [new THREE.Vector3(bot.x, routeY, bot.z)];
 
       for (const wp of rawPath) {
         if (!wp || !Number.isFinite(wp.x) || !Number.isFinite(wp.z)) continue;
