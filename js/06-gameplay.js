@@ -378,7 +378,7 @@
           ent.x + radius > c.minX && ent.x - radius < c.maxX &&
           ent.z + radius > c.minZ && ent.z - radius < c.maxZ) {
         const rise = c.maxY - ent.y;
-        if (c.stairStep && rise >= -0.12 && rise <= 0.48 && (wasGrounded || ent.vy <= 0)) {
+        if (c.stairStep && rise >= -0.48 && rise <= 0.48 && (wasGrounded || ent.vy <= 0)) {
           ent.y = Math.max(ent.y, c.maxY);
           if (ent.vy < 0) ent.vy = 0;
         } else { ent.x = prevX; ent.vx = 0; }
@@ -392,7 +392,7 @@
           ent.x + radius > c.minX && ent.x - radius < c.maxX &&
           ent.z + radius > c.minZ && ent.z - radius < c.maxZ) {
         const rise = c.maxY - ent.y;
-        if (c.stairStep && rise >= -0.12 && rise <= 0.48 && (wasGrounded || ent.vy <= 0)) {
+        if (c.stairStep && rise >= -0.48 && rise <= 0.48 && (wasGrounded || ent.vy <= 0)) {
           ent.y = Math.max(ent.y, c.maxY);
           if (ent.vy < 0) ent.vy = 0;
         } else { ent.z = prevZ; ent.vz = 0; }
