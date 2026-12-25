@@ -287,7 +287,7 @@
       updateHUD();
     }
     updateBotLabels();
-    if (recOpen) { recRefreshTimer -= dt; if (recRefreshTimer <= 0) { recRefreshTimer = 0.25; renderRecursiveInspector(); } }
+    // The legacy full-screen recursive inspector was removed; the 3D brain overlay updates independently.
     renderer.render(scene, camera);
   }
 
