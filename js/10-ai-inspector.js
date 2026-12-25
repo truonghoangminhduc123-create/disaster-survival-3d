@@ -1,258 +1,147 @@
-  // ==================== GIANT RECURSIVE AI DECISION INSPECTOR ====================
-  const elRecModal = document.getElementById('recursive-modal');
-  const elRecList = document.getElementById('rec-entity-list');
-  const elRecTree = document.getElementById('rec-tree-container');
-  const elRecStats = document.getElementById('rec-header-stats');
-  const elRecCount = document.getElementById('rec-count');
-  const elRecBtnClose = document.getElementById('btn-rec-close');
-  const elRecBtnFollow = document.getElementById('btn-rec-follow');
-  let recOpen = false;
-  let recSelectedName = null;
-  let recAutoNearest = false;
-  let recRefreshTimer = 0;
+// ==================== 3D BOT BRAIN / A* LIVE INSPECTOR ====================
+  let brain3DEnabled = false;
+  let brain3DSelected = null;
+  const brain3DGroup = new THREE.Group();
+  brain3DGroup.name = 'BotBrain3DInspector';
+  brain3DGroup.visible = false;
+  scene.add(brain3DGroup);
 
-  function findNearestOther(b) {
-    let best = null, bestD = Infinity;
-    const candidates = [player, ...bots];
-    for (const o of candidates) {
-      if (o === b || !o.alive || o.inLobby !== b.inLobby) continue;
-      const d = Math.hypot(o.x - b.x, o.z - b.z);
-      if (d < bestD) { bestD = d; best = o; }
-    }
-    return { entity: best, dist: bestD };
+  const brain3DLineGeo = new THREE.BufferGeometry();
+  const brain3DLine = new THREE.Line(brain3DLineGeo, new THREE.LineDashedMaterial({
+    color: 0x43f5b0, dashSize: 0.9, gapSize: 0.38, transparent: true, opacity: 0.95
+  }));
+  brain3DGroup.add(brain3DLine);
+
+  const brain3DTarget = new THREE.Mesh(
+    new THREE.OctahedronGeometry(0.72, 0),
+    new THREE.MeshBasicMaterial({ color: 0xffc857, wireframe: true })
+  );
+  brain3DGroup.add(brain3DTarget);
+
+  const brain3DCanvas = document.createElement('canvas');
+  brain3DCanvas.width = 768; brain3DCanvas.height = 192;
+  const brain3DCtx = brain3DCanvas.getContext('2d');
+  const brain3DTexture = new THREE.CanvasTexture(brain3DCanvas);
+  brain3DTexture.minFilter = THREE.LinearFilter;
+  const brain3DLabel = new THREE.Sprite(new THREE.SpriteMaterial({
+    map: brain3DTexture, transparent: true, depthTest: false, sizeAttenuation: true
+  }));
+  brain3DLabel.scale.set(8.4, 2.1, 1);
+  brain3DLabel.renderOrder = 999;
+  brain3DGroup.add(brain3DLabel);
+
+  const brain3DPathDots = new THREE.Points(new THREE.BufferGeometry(), new THREE.PointsMaterial({
+    color: 0x72f7cb, size: 0.28, sizeAttenuation: true, transparent: true, opacity: 0.9
+  }));
+  brain3DGroup.add(brain3DPathDots);
+
+  function brain3DGoalName(bot) {
+    const goal = String(bot.aiTelemetry && bot.aiTelemetry.goal || '').toUpperCase();
+    const labels = {
+      SEEK_SHELTER: 'Seeking shelter', SCAVENGE_PICKUP: 'Collecting a pickup',
+      SOCIAL_DISTANCE: 'Avoiding infected', EVADE: 'Evading danger',
+      SURVIVE: 'Surviving', ATTACK: 'Attacking', FOLLOW: 'Following'
+    };
+    if (labels[goal]) return labels[goal];
+    if (bot.elevatorExiting) return 'Leaving elevator';
+    if (bot.elevatorBoarding) return 'Boarding elevator';
+    if (bot.elevatorRideTargetFloor != null) return 'Riding elevator';
+    if (bot.mood === 'panic') return 'Escaping danger';
+    if (bot.mood === 'angry') return 'Chasing / fighting';
+    if (bot.mood === 'team') return 'Staying with ally';
+    if (bot.mood === 'happy') return 'Exploring';
+    return goal ? goal.replaceAll('_', ' ').toLowerCase() : 'Choosing next action';
   }
 
-  function buildRecursiveNode(nodeId, title, score, meta, children = [], depth = 0, maxDepth = 6) {
-    const out = { id: nodeId, title, score: Math.round(score), meta, depth, chosen: false, children: [] };
-    if (depth < maxDepth && children.length > 0) {
-      out.children = children.map(c => buildRecursiveNode(c.id, c.title, c.score, c.meta, c.children || [], depth + 1, maxDepth));
-      let bestChild = null;
-      for (const ch of out.children) {
-        if (!bestChild || ch.score > bestChild.score) bestChild = ch;
-      }
-      if (bestChild) bestChild.chosen = true;
-    }
-    return out;
+  function drawBrain3DLabel(bot, pathCount, nextStep) {
+    const ctx = brain3DCtx;
+    ctx.clearRect(0, 0, 768, 192);
+    ctx.fillStyle = 'rgba(5, 13, 25, 0.88)';
+    ctx.strokeStyle = 'rgba(70, 240, 180, 0.9)';
+    ctx.lineWidth = 3;
+    const r = 18;
+    ctx.beginPath(); ctx.roundRect(3, 3, 762, 186, r); ctx.fill(); ctx.stroke();
+    ctx.font = 'bold 30px system-ui'; ctx.fillStyle = '#72f7cb';
+    ctx.fillText('BOT BRAIN  /  ' + bot.name, 24, 43);
+    ctx.font = 'bold 35px system-ui'; ctx.fillStyle = '#ffffff';
+    ctx.fillText(brain3DGoalName(bot), 24, 91);
+    ctx.font = '24px system-ui'; ctx.fillStyle = '#c4d4e5';
+    const target = Number.isFinite(bot.targetX) && Number.isFinite(bot.targetZ)
+      ? 'Target ' + bot.targetX.toFixed(1) + ', ' + bot.targetZ.toFixed(1) : 'Target unavailable';
+    ctx.fillText('A* ' + pathCount + ' waypoints  •  ' + target, 24, 132);
+    ctx.fillStyle = '#f7c66a';
+    ctx.fillText(nextStep, 24, 166);
+    brain3DTexture.needsUpdate = true;
   }
 
-  function evaluateBotRecursiveTree(b) {
-    const p = b.personality || { id: 'lone', label: 'Lone', speedMult: 1.0, risk: 0.5 };
-    const speedNow = Math.hypot(b.vx, b.vz);
-    const dis = currentDisaster;
-    const disName = dis ? dis.name : 'None';
-    const underRoof = isUnderShelter(b.x, b.y, b.z);
-    const near = findNearestOther(b);
-    const nearName = near.entity ? near.entity.name : 'None';
-    const nearDist = Number.isFinite(near.dist) ? near.dist.toFixed(1) + 'm' : '∞';
-    const fallingDanger = !b.grounded && Math.abs(Math.min(b.vy, b.fallPeakVy || 0)) > 12;
-    const survScore = b.inLobby ? 20 : (dis ? (underRoof ? 62 : 95) : 35) + (100 - b.hp) * 0.35 + (p.id === 'coward' ? 18 : 0);
-    const terrainScore = b.inLobby ? 40 : (p.id === 'parkour' ? 88 : 56) + (b.y > 4 ? 14 : 0) + (fallingDanger ? 25 : 0);
-    const socialScore = b.inLobby ? 55 : (p.id === 'team' ? 78 : p.id === 'troll' ? 86 : 44) + (b.grudge * 0.5) + (near.entity && near.dist < 14 ? 16 : 0);
-    const trollScore = b.inLobby ? 15 : (b.toolCooldown <= 0.1 ? 82 : 28) + (p.id === 'troll' ? 24 : 0) + (b.boycott ? 18 : 0);
-
-    const root = buildRecursiveNode('root', `evaluateEntity("${b.name}")`, Math.max(survScore, terrainScore, socialScore, trollScore),
-      `GOAP: ${b.aiTelemetry ? b.aiTelemetry.goal : 'INIT'} • Threat: ${b.aiTelemetry ? b.aiTelemetry.threatNow : 0} • RoofHP: ${b.lastShelterInteg !== undefined ? b.lastShelterInteg + '%' : 'N/A'} • ${p.label} • HP: ${Math.round(b.hp)}`, [
-        {
-          id: 'survival',
-          title: '1. Survival & Disaster Assessment',
-          score: survScore,
-          meta: `Disaster: ${disName} • Shelter: ${underRoof ? 'Covered' : 'Exposed'}`,
-          children: [
-            {
-              id: 'disaster_check',
-              title: '1.1 Hazard Risk Analysis',
-              score: dis ? (underRoof ? 48 : 96) : 20,
-              meta: dis ? `Type: ${dis.id} • Dist from center: ${Math.hypot(b.x, b.z).toFixed(1)}m` : 'Intermission between rounds',
-              children: [
-                { id: 'leaf_evade', title: '→ Evade / Seek High Ground', score: dis && !underRoof ? 94 : 32, meta: `Target speed: ${((b.inLobby ? 5.2 : 8.2) * p.speedMult).toFixed(1)} m/s` },
-                { id: 'leaf_shelter', title: '→ Hold Under Shelter', score: dis && underRoof ? 91 : 22, meta: `isUnderShelter = ${underRoof}` }
-              ]
-            },
-            {
-              id: 'fall_physics',
-              title: '1.2 Fall Physics & HP Check',
-              score: fallingDanger ? 92 : 30,
-              meta: `grounded=${b.grounded} • vy=${b.vy.toFixed(1)} • fallPeakVy=${(b.fallPeakVy || 0).toFixed(1)}`,
-              children: [
-                { id: 'leaf_fall_ok', title: '→ Safe Landing (< 15.5 m/s)', score: fallingDanger ? 25 : 70, meta: 'Below fall damage threshold' },
-                { id: 'leaf_fall_warn', title: '→ Fall Damage Warning', score: fallingDanger ? 95 : 10, meta: 'Ready for landing squash-and-stretch' }
-              ]
-            }
-          ]
-        },
-        {
-          id: 'terrain',
-          title: '2. Terrain & Voxel Physics',
-          score: terrainScore,
-          meta: `Pos: (${b.x.toFixed(1)}, ${b.y.toFixed(1)}, ${b.z.toFixed(1)}) → Target: (${b.targetX.toFixed(1)}, ${b.targetZ.toFixed(1)})`,
-          children: [
-            {
-              id: 'climb',
-              title: '2.1 Live Recursive Lookahead (Depth 6)',
-              score: b.lastRecPlan ? Math.max(10, Math.min(100, b.lastRecPlan.bestScore + 50)) : (p.id === 'parkour' ? 90 : 58),
-              meta: b.lastRecPlan
-                ? `Nodes: ${b.lastRecPlan.nodes} • Best: ${b.lastRecPlan.reason} (${b.lastRecPlan.bestScore}) • ${b.lastRecPlan.top3.map(t => `${t.reason}:${t.score}`).join(' | ')}`
-                : `routePick=${b.routePick} • Colliders: ${colliders.length}`,
-              children: [
-                { id: 'leaf_jump', title: '→ Jump Obstacle / Climb', score: (b.grounded && p.id === 'parkour') ? 88 : 42, meta: 'Jump impulse = 13.8 m/s' },
-                { id: 'leaf_walk', title: '→ Surface Navigation', score: 66, meta: 'Checking solid entity & voxel collisions' }
-              ]
-            }
-          ]
-        },
-        {
-          id: 'social',
-          title: '3. Interactions & Multi-Round Memory',
-          score: socialScore,
-          meta: `Nearest player: ${nearName} (${nearDist}) • Player infamy: ${playerInfamy}`,
-          children: [
-            {
-              id: 'memory',
-              title: '3.1 Long-Term Memory Read',
-              score: 50 + Math.abs(b.playerTrust) * 0.4 + b.grudge * 0.6,
-              meta: (() => {
-                const gm = b.grudgeMap || {};
-                const top = Object.entries(gm).sort((a,c) => c[1]-a[1])[0];
-                const tools = b.toolsLeft ? Object.entries(b.toolsLeft).filter(([,v]) => v > 0).map(([k]) => k).join('/') || 'none' : 'all';
-                return `A*: ${(b.path||[]).length} wps • Stamina: ${Math.round(b.stamina??100)}% • Tools: ${tools} • Rival: ${top ? `${top[0]} (${Math.round(top[1])})` : 'none'}`;
-              })(),
-              children: [
-                { id: 'leaf_ally', title: '→ Stick Together / Assist', score: b.isAlly ? 86 : 24, meta: 'Internal AI state only (no badges)' },
-                { id: 'leaf_avoid', title: '→ Avoid / Wary', score: b.boycott ? 90 : 30, meta: 'Active when grudge >= 30 or infamy >= 45' }
-              ]
-            }
-          ]
-        },
-        {
-          id: 'troll',
-          title: '4. Troll Tool Strategy',
-          score: trollScore,
-          meta: `toolCooldown=${b.toolCooldown.toFixed(2)}s • Risk tolerance: ${Math.round(p.risk * 100)}%`,
-          children: [
-            {
-              id: 'troll_pick',
-              title: '4.1 Situational Tool Selection',
-              score: b.toolCooldown <= 0.1 ? 85 : 22,
-              meta: 'Bat / Bomb / Banana only',
-              children: [
-                { id: 'leaf_bat', title: '→ Push Bat Melee (< 5m)', score: (near.entity && near.dist < 5) ? 92 : 20, meta: 'Knockback along facing vector' },
-                { id: 'leaf_bomb', title: '→ Bounce Bomb Mid-Range', score: (near.entity && near.dist >= 5 && near.dist < 18) ? 84 : 26, meta: 'Destroys voxels & launches' },
-                { id: 'leaf_banana', title: '→ Drop Banana Behind', score: 48, meta: 'Short slip stun' }
-              ]
-            }
-          ]
-        }
-      ], 0, 6);
-    root.chosen = true;
-    return root;
-  }
-
-  function escHtml(s) {
-    return String(s).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
-  }
-
-  function renderRecursiveNodeHTML(node) {
-    const badge = node.chosen
-      ? '<span class="px-1.5 py-0.5 rounded bg-emerald-400/25 text-emerald-200 border border-emerald-400/40 text-[10px] font-black">PICKED</span>'
-      : '<span class="px-1.5 py-0.5 rounded bg-white/10 text-slate-300 text-[10px] font-bold">EVAL</span>';
-    const childrenHtml = node.children.map(renderRecursiveNodeHTML).join('');
-    return `
-      <div class="rec-node ${node.chosen ? 'chosen' : ''}">
-        <div class="rec-card ${node.chosen ? 'chosen' : ''}">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <div class="font-bold ${node.chosen ? 'text-emerald-200' : 'text-slate-100'}">${escHtml(node.title)}</div>
-            <div class="flex items-center gap-2">
-              <span class="text-[11px] tabular-nums ${node.chosen ? 'text-amber-300 font-black' : 'text-slate-300'}">score: ${node.score}</span>
-              ${badge}
-            </div>
-          </div>
-          <div class="text-[11px] text-slate-300/90 mt-1">${escHtml(node.meta)}</div>
-        </div>
-        ${childrenHtml}
-      </div>`;
-  }
-
-  function renderRecursiveInspector() {
-    if (!recOpen || !elRecModal) return;
-    const totalRoom = 1 + bots.length;
-    elRecCount.textContent = `${totalRoom}/${MAX_PLAYERS}`;
-
-    if (recAutoNearest && bots.length > 0) {
-      let best = bots[0], bestD = Infinity;
-      for (const b of bots) {
-        const d = Math.hypot(b.x - player.x, b.z - player.z);
-        if (d < bestD) { bestD = d; best = b; }
-      }
-      recSelectedName = best.name;
-    }
-
-    let selected = bots.find(b => b.name === recSelectedName) || bots[0] || null;
-    if (selected) recSelectedName = selected.name;
-
-    elRecList.innerHTML = bots.map(b => {
-      const active = selected && b.name === selected.name;
-      const pLabel = b.personality ? b.personality.label : 'Lone';
-      const stateTxt = b.inLobby ? 'Lobby' : (b.alive ? `${Math.round(b.hp)} HP` : 'Out');
-      return `<button data-rec-bot="${escHtml(b.name)}" class="rec-pick text-left shrink-0 md:shrink w-40 md:w-full rounded-xl px-2.5 py-2 border transition ${active ? 'bg-emerald-500/25 border-emerald-400/60 text-white' : 'bg-white/5 border-white/10 text-slate-200 hover:bg-white/10'}">
-        <div class="flex items-center justify-between gap-1 text-xs font-bold">
-          <span class="truncate">${escHtml(b.name)}</span>
-          <span class="text-[10px] ${b.inLobby ? 'text-sky-300' : 'text-emerald-300'} tabular-nums">${stateTxt}</span>
-        </div>
-        <div class="text-[10px] text-slate-300/85 mt-0.5 truncate">Style: ${escHtml(pLabel)}</div>
-      </button>`;
-    }).join('');
-
-    elRecList.querySelectorAll('.rec-pick').forEach(btn => {
-      bindInstantTap(btn, () => {
-        recAutoNearest = false;
-        elRecBtnFollow.classList.remove('bg-sky-400', 'text-slate-950');
-        recSelectedName = btn.dataset.recBot;
-        renderRecursiveInspector();
-      });
-    });
-
-    if (!selected) {
-      elRecStats.innerHTML = '<span class="text-slate-300">No players in server yet.</span>';
-      elRecTree.innerHTML = '';
+  function updateBrain3DInspector() {
+    if (!brain3DEnabled || gameState !== 'playing') {
+      brain3DGroup.visible = false;
       return;
     }
+    if (!brain3DSelected || !bots.includes(brain3DSelected) || !brain3DSelected.alive || brain3DSelected.inLobby) {
+      let nearest = null, nearestD = Infinity;
+      for (const bot of bots) {
+        if (!bot.alive || bot.inLobby) continue;
+        const d = Math.hypot(bot.x - player.x, bot.z - player.z);
+        if (d < nearestD) { nearestD = d; nearest = bot; }
+      }
+      brain3DSelected = nearest;
+    }
+    const bot = brain3DSelected;
+    if (!bot) { brain3DGroup.visible = false; return; }
+    brain3DGroup.visible = true;
 
-    const p = selected.personality || { label: 'Lone', speedMult: 1.0, risk: 0.5 };
-    elRecStats.innerHTML = `
-      <span class="px-2 py-0.5 rounded-lg bg-emerald-500/20 text-emerald-200 border border-emerald-400/35">${escHtml(selected.name)}</span>
-      <span class="px-2 py-0.5 rounded-lg bg-white/10 text-slate-200">Style: ${escHtml(p.label)}</span>
-      <span class="px-2 py-0.5 rounded-lg bg-rose-500/20 text-rose-200">HP: ${Math.round(selected.hp)}</span>
-      <span class="px-2 py-0.5 rounded-lg bg-sky-500/20 text-sky-200">Zone: ${selected.inLobby ? 'Lobby Tower' : 'Arena'}</span>
-      <span class="px-2 py-0.5 rounded-lg bg-amber-500/20 text-amber-200">Grudge: ${selected.grudge} | Trust: ${selected.playerTrust}</span>
-      <span class="px-2 py-0.5 rounded-lg bg-violet-500/20 text-violet-200">Speed×${p.speedMult.toFixed(2)}</span>
-    `;
+    const rawPath = Array.isArray(bot.path) ? bot.path.slice(Math.max(0, bot.pathIdx || 0)) : [];
+    const points = [new THREE.Vector3(bot.x, bot.y + 0.35, bot.z)];
+    rawPath.forEach(wp => {
+      if (Number.isFinite(wp.x) && Number.isFinite(wp.z)) points.push(new THREE.Vector3(wp.x, Math.max(bot.y + 0.25, Number(wp.y) || bot.y + 0.25), wp.z));
+    });
+    const target = new THREE.Vector3(bot.targetX, bot.y + 0.35, bot.targetZ);
+    if (points.length === 1 || points[points.length - 1].distanceTo(target) > 0.8) points.push(target);
 
-    const tree = evaluateBotRecursiveTree(selected);
-    elRecTree.innerHTML = renderRecursiveNodeHTML(tree);
+    brain3DLineGeo.setFromPoints(points);
+    brain3DLine.computeLineDistances();
+    const dotPositions = [];
+    for (let i = 1; i < points.length; i++) dotPositions.push(points[i].x, points[i].y + 0.12, points[i].z);
+    brain3DPathDots.geometry.dispose();
+    brain3DPathDots.geometry = new THREE.BufferGeometry();
+    brain3DPathDots.geometry.setAttribute('position', new THREE.Float32BufferAttribute(dotPositions, 3));
+
+    brain3DTarget.position.set(bot.targetX, bot.y + 0.65, bot.targetZ);
+    brain3DLabel.position.set(bot.x, bot.y + 5.0, bot.z);
+    const next = rawPath.length ? 'Next waypoint ' + (bot.pathIdx + 1) : 'Planning route…';
+    drawBrain3DLabel(bot, rawPath.length, next);
   }
 
-  function toggleRecursiveModal(forceState) {
-    recOpen = typeof forceState === 'boolean' ? forceState : !recOpen;
-    elRecModal.classList.toggle('hidden', !recOpen);
-    if (recOpen) renderRecursiveInspector();
+  function toggleBrain3D() {
+    brain3DEnabled = !brain3DEnabled;
+    if (!brain3DEnabled) {
+      brain3DGroup.visible = false;
+      brain3DSelected = null;
+    } else {
+      brain3DSelected = null;
+      updateBrain3DInspector();
+    }
+    document.querySelectorAll('.js-btn-recursive').forEach(btn => {
+      btn.classList.toggle('bg-emerald-400/25', brain3DEnabled);
+      btn.classList.toggle('ring-2', brain3DEnabled);
+      btn.classList.toggle('ring-emerald-300/70', brain3DEnabled);
+      btn.setAttribute('aria-pressed', String(brain3DEnabled));
+      btn.title = brain3DEnabled ? 'Hide 3D bot brain' : 'Show 3D bot brain';
+    });
   }
 
-  document.querySelectorAll('.js-btn-recursive').forEach(btn => bindInstantTap(btn, () => toggleRecursiveModal()));
-  elRecBtnClose.addEventListener('click', () => toggleRecursiveModal(false));
-  elRecBtnFollow.addEventListener('click', () => {
-    recAutoNearest = !recAutoNearest;
-    elRecBtnFollow.classList.toggle('bg-sky-400', recAutoNearest);
-    elRecBtnFollow.classList.toggle('text-slate-950', recAutoNearest);
-    renderRecursiveInspector();
-  });
+  document.querySelectorAll('.js-btn-recursive').forEach(btn => bindInstantTap(btn, toggleBrain3D));
+  window.setInterval(updateBrain3DInspector, 140);
 
   window.addEventListener('keydown', e => {
     keys[e.code] = true;
     if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
     if (e.code === 'Escape' && (gameState === 'playing' || gameState === 'paused')) togglePause();
     if (e.code === 'KeyV' && gameState === 'playing') cycleCameraMode();
-    if (e.code === 'KeyB' && gameState !== 'title') toggleRecursiveModal();
-    if (e.code === 'KeyG' && gameState === 'playing') { if (nearbyElevator) triggerElevator(nearbyElevator, nearbyElevator.targetFloor < nearbyElevator.floors ? 1 : -1); else if (nearbyDoor) triggerDoor(nearbyDoor); }
+    if (e.code === 'KeyB' && gameState !== 'title') toggleBrain3D();
+    if (e.code === 'KeyR' && gameState === 'playing') { if (nearbyElevator) triggerElevator(nearbyElevator, nearbyElevator.targetFloor < nearbyElevator.floors ? 1 : -1); else if (nearbyDoor) triggerDoor(nearbyDoor); }
     if (e.code === 'KeyF' && gameState === 'playing') useActiveTool();
     if (e.code === 'Digit1') selectTool(0);
     if (e.code === 'Digit2') selectTool(1);
