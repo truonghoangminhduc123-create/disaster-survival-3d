@@ -288,15 +288,9 @@
             const elMoving = Math.abs((0.28 + bestEl.targetFloor * bestEl.fh) - bestEl.y) > 0.25;
             const botFloor = Math.max(0, Math.min(bestEl.floors, Math.round(b.y / bestEl.fh)));
             if (inBestCab) {
-              // Inside cabin: stay centered & immediately send elevator straight to TOP safe floor!
+              // Stay centered; the shared elevator queue below dispatches all nearby riders together.
               b.targetX = bestEl.x; b.targetZ = bestEl.z;
               b.mood = 'panic';
-              if (bestEl.targetFloor < bestEl.floors && !elMoving) {
-                bestEl.targetFloor = bestEl.floors;
-                bestEl.doorOpen = false;
-                b.interactAnim = 0.35;
-                b.interactCd = 1.6;
-              }
             } else {
               const distFront = Math.hypot(b.x - bestEl.x, b.z - (bestEl.z + bestEl.d / 2 + 1.8));
               if (distFront < 5.5) {
