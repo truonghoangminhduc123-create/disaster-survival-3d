@@ -8,16 +8,16 @@
     const group = new THREE.Group();
     group.name = 'BotBrain3D_' + (bot.name || index);
     const line = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineDashedMaterial({
-      color, dashSize: 0.75, gapSize: 0.32, transparent: true, opacity: 0.92,
-      depthWrite: false
+      color, dashSize: 0.75, gapSize: 0.32, transparent: true, opacity: 0.98,
+      depthTest: false, depthWrite: false
     }));
     line.frustumCulled = false;
     line.renderOrder = 1000;
     group.add(line);
 
     const dots = new THREE.Points(new THREE.BufferGeometry(), new THREE.PointsMaterial({
-      color, size: 0.24, sizeAttenuation: true, transparent: true, opacity: 0.9,
-      depthWrite: false
+      color, size: 0.28, sizeAttenuation: true, transparent: true, opacity: 1,
+      depthTest: false, depthWrite: false
     }));
     dots.frustumCulled = false;
     dots.renderOrder = 1001;
@@ -94,8 +94,8 @@
 
       for (const wp of rawPath) {
         if (!wp || !Number.isFinite(wp.x) || !Number.isFinite(wp.z)) continue;
-        const wpY = Number.isFinite(wp.y) ? wp.y : baseY + 0.28;
-        points.push(new THREE.Vector3(wp.x, Math.max(baseY + 0.22, wpY), wp.z));
+        const wpY = Number.isFinite(wp.y) ? Math.max(routeY, wp.y + 1.0) : routeY;
+        points.push(new THREE.Vector3(wp.x, wpY, wp.z));
       }
 
       const hasTarget = Number.isFinite(bot.targetX) && Number.isFinite(bot.targetZ);
