@@ -291,7 +291,7 @@
               // Inside cabin: stay centered & immediately send elevator straight to TOP safe floor!
               b.targetX = bestEl.x; b.targetZ = bestEl.z;
               b.mood = 'panic';
-              if (bestEl.targetFloor < bestEl.floors && !elMoving && !elevatorOccupiedByOther(bestEl, b)) {
+              if (bestEl.targetFloor < bestEl.floors && !elMoving) {
                 bestEl.targetFloor = bestEl.floors;
                 bestEl.doorOpen = false;
                 b.interactAnim = 0.35;
@@ -330,7 +330,7 @@
           const moving = Math.abs((0.28 + el.targetFloor * el.fh) - el.y) > 0.25;
           if (inCab) {
             b.targetX = el.x; b.targetZ = el.z;
-            if (!moving && el.doorOpen && b.interactCd <= 0 && !elevatorOccupiedByOther(el, b)) {
+            if (!moving && el.doorOpen && b.interactCd <= 0) {
               if (highDanger || (b.personality && (b.personality.id === 'parkour' || b.personality.id === 'coward'))) {
                 const wantFloor = isRiseHazard
                   ? el.floors
@@ -344,10 +344,24 @@
               }
             }
             break;
-          } else if (!isRiseHazard && !moving && botAtElevatorLanding(el, b) && !elevatorOccupiedByOther(el, b)) {
+          } else if (!isRiseHazard && !moving && botAtElevatorLanding(el, b)) {
+            // Use the elevator for high-risk evacuation and parkour exploration.
             const wantRide = highDanger || (b.personality && b.personality.id === 'parkour');
-            if (wantRide && el.doorOpen) {
-              b.targetX = el.x; b.targetZ = el.z;
+            if (wantRide) {
+              const botFloor = Math.max(0, Math.min(el.floors, Math.round((b.y - 0.28) / el.fh)));
+              if (el.currentFloor !== botFloor) {
+                if (!elevatorOccupiedByOther(el, b)) {
+                  el.targetFloor = botFloor;
+                  el.doorOpen = false;
+                  b.interactCd = 1.0;
+                }
+              } else {
+                // The cabin is at our floor: open the doors and board.
+                el.doorOpen = true;
+                b.targetX = el.x;
+                b.targetZ = el.z;
+                b.elevatorBoarding = el;
+              }
             }
           }
         }
@@ -464,13 +478,16 @@
           b.mood = 'panic';
         }
         // 9-Ray Context Steering (glides smoothly around walls, doorways & building corners!)
-        const steer = computeSmartWallAvoidance(b, dirX, dirZ);
+        const lift = b.elevatorBoarding;
+        const activeBoardingLift = Boolean(lift && !lift.broken && lift.doorOpen && Math.abs((0.28 + lift.targetFloor * lift.fh) - lift.y) <= 0.25);
+        if (lift && (!activeBoardingLift || Math.abs(b.x - lift.x) < lift.w / 2 - 0.15 && Math.abs(b.z - lift.z) < lift.d / 2 - 0.15 && Math.abs(b.y - lift.y) < 1.8)) b.elevatorBoarding = null;
+        const steer = activeBoardingLift ? { x: dirX, z: dirZ } : computeSmartWallAvoidance(b, dirX, dirZ);
         dirX = steer.x; dirZ = steer.z;
         // Boids personal-space separation force so bots fan out like real players!
         let sepX = 0, sepZ = 0;
         for (let oi = 0; oi < bots.length; oi++) {
           const o = bots[oi];
-          if (o === b || !o.alive || o.inLobby !== b.inLobby || Math.abs(o.y - b.y) > 2.6) continue;
+          if (o === b || !o.alive || o.inLobby !== b.inLobby || Math.abs(o.y - b.y) > 2.6 || (b.elevatorBoarding && o.elevatorBoarding === b.elevatorBoarding)) continue;
           const sdx = b.x - o.x, sdz = b.z - o.z;
           const sd = Math.hypot(sdx, sdz);
           if (sd > 0.05 && sd < 4.6) {
@@ -498,7 +515,7 @@
         b.hopTimer = (b.hopTimer || 3.5) - dt;
         const casualHop = b.hopTimer <= 0 && b.grounded;
         if (casualHop) b.hopTimer = b.mood === 'panic' ? (1.4 + Math.random() * 2.2) : (3.2 + Math.random() * 5.8);
-        if (b.grounded && (hasObstacleAhead(b, dirX, dirZ) || casualHop || (b.personality.id === 'parkour' && Math.random() < 0.03) || ((currentDisaster && (currentDisaster.id === 'tsunami' || currentDisaster.id === 'lava')) && Math.random() < 0.06))) {
+        if (b.grounded && !activeBoardingLift && (hasObstacleAhead(b, dirX, dirZ) || casualHop || (b.personality.id === 'parkour' && Math.random() < 0.03) || ((currentDisaster && (currentDisaster.id === 'tsunami' || currentDisaster.id === 'lava')) && Math.random() < 0.06))) {
           b.vy = 13.8; b.grounded = false;
         }
       } else {
