@@ -1,0 +1,89 @@
+name: Disaster Survival browser runtime test
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  browser-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install Playwright and Chromium
+        run: |
+          npm install --no-save --no-package-lock playwright
+          npx playwright install --with-deps chromium
+      - name: Serve the game
+        run: |
+          python3 -m http.server 4173 --bind 127.0.0.1 > /tmp/disaster-http.log 2>&1 &
+          echo $! > /tmp/disaster-http.pid
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:4173/ >/dev/null; then exit 0; fi
+            sleep 1
+          done
+          cat /tmp/disaster-http.log
+          exit 1
+      - name: Launch browser, verify WebGL and click PLAY NOW
+        run: |
+          node <<'NODE'
+          const { chromium } = require('playwright');
+          (async () => {
+            const browser = await chromium.launch({
+              headless: true,
+              args: ['--no-sandbox', '--enable-webgl', '--use-gl=angle', '--use-angle=swiftshader', '--disable-dev-shm-usage']
+            });
+            const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+            const pageErrors = [];
+            page.on('pageerror', error => pageErrors.push(error.stack || error.message));
+            page.on('console', message => {
+              if (message.type() === 'error') console.log('[browser console]', message.text());
+            });
+            try {
+              const response = await page.goto('http://127.0.0.1:4173/', { waitUntil: 'networkidle', timeout: 60000 });
+              if (!response || !response.ok()) throw new Error('Game page did not return HTTP 200');
+              await page.waitForTimeout(2500);
+              const before = await page.evaluate(() => ({
+                threeLoaded: typeof THREE !== 'undefined',
+                canvasCount: document.querySelectorAll('#game-container canvas').length,
+                titleVisible: !document.getElementById('title-screen').classList.contains('hidden'),
+                webgl: (() => {
+                  const canvas = document.querySelector('#game-container canvas');
+                  if (!canvas) return false;
+                  return !!(canvas.getContext('webgl') || canvas.getContext('experimental-webgl'));
+                })()
+              }));
+              console.log('BEFORE_PLAY', JSON.stringify(before));
+              if (!before.threeLoaded) throw new Error('Three.js failed to load');
+              if (before.canvasCount !== 1) throw new Error('Three.js renderer canvas was not created');
+              if (!before.webgl) throw new Error('WebGL context was not created');
+              if (pageErrors.length) throw new Error('JavaScript errors before PLAY: ' + pageErrors.join('\n'));
+              await page.locator('#btn-start').click();
+              await page.waitForFunction(() => document.getElementById('title-screen').classList.contains('hidden'), null, { timeout: 10000 });
+              await page.waitForTimeout(1500);
+              const after = await page.evaluate(() => ({
+                titleHidden: document.getElementById('title-screen').classList.contains('hidden'),
+                hudVisible: !document.getElementById('hud-desktop').classList.contains('hidden'),
+                canvasCount: document.querySelectorAll('#game-container canvas').length,
+                gameContainerSize: (() => {
+                  const r = document.getElementById('game-container').getBoundingClientRect();
+                  return { width: r.width, height: r.height };
+                })()
+              }));
+              console.log('AFTER_PLAY', JSON.stringify(after));
+              if (!after.titleHidden) throw new Error('PLAY NOW did not dismiss the title screen');
+              if (!after.hudVisible) throw new Error('HUD did not become visible after PLAY NOW');
+              if (pageErrors.length) throw new Error('JavaScript errors after PLAY: ' + pageErrors.join('\n'));
+              console.log('PASS: WebGL renderer initialized and PLAY NOW entered the game.');
+            } finally {
+              await browser.close();
+            }
+          })().catch(error => { console.error(error.stack || error); process.exit(1); });
+          NODE
