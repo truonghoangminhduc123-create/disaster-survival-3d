@@ -379,7 +379,9 @@
     // Ground floor enterable grand lobby; leave the elevator shaft open from the very first floor.
     const elevX = cx - w / 2 + 3.0, elevZ = cz;
     const stairX = cx + 8.5;
-    const hqOpenings = [{ x: elevX, z: elevZ, w: 5.8, d: 5.8 }, { x: stairX, z: cz, w: 7.4, d: 4.4 }];
+    // Put the stair entrance beyond the ground-floor bank counter; keep the shaft clear on every level.
+    const stairZ = cz + 3.0;
+    const hqOpenings = [{ x: elevX, z: elevZ, w: 5.8, d: 5.8 }, { x: stairX, z: stairZ, w: 7.4, d: 5.2 }];
     addFloorWithOpenings(w, 0.5, d, cx, 0.25, cz, hqOpenings, 0xcbd5e1);
     addBox(w, fh, 0.85, cx, fh / 2 + 0.2, cz - d / 2, 0x1e293b);
     addBox(0.85, fh, d, cx - w / 2, fh / 2 + 0.2, cz, 0x1e293b);
@@ -408,10 +410,10 @@
         addBox(1.5, fh, 1.5, cx + ox, fy + fh / 2, cz + oz, 0x0f172a);
       });
       // Continuous switchback stairs: each landing meets the next flight at the same end.
-      addSwitchbackStaircase(stairX, cz, (f - 1) * fh + 0.525, fy + 0.525, 'z', 3.2, 0x94a3b8, 4.0);
+      addSwitchbackStaircase(stairX, stairZ, (f - 1) * fh + 0.525, fy + 0.525, 'z', 3.2, 0x94a3b8, 4.0);
     }
     // Final flight connects the highest occupied floor to the rooftop landing.
-    addSwitchbackStaircase(stairX, cz, (floors - 1) * fh + 0.525, totalH + 0.52, 'z', 3.2, 0x94a3b8, 4.0);
+    addSwitchbackStaircase(stairX, stairZ, (floors - 1) * fh + 0.525, totalH + 0.52, 'z', 3.2, 0x94a3b8, 4.0);
     // Rooftop crown, helipad ring & glowing red aviation beacon (~69m high!)
     // Rooftop helipad remains walkable around the lift and stairwell exits.
     addFloorWithOpenings(w + 1.4, 0.55, d + 1.4, cx, totalH + 0.245, cz, hqOpenings, 0x0f172a);
