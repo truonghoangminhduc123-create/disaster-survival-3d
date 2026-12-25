@@ -41,7 +41,7 @@ jobs:
           grep -q 'js/11-upgrades.js' index.html
           grep -q 'function addFloorWithOpening' js/04-world-2.js
           grep -q 'stairStep: true' js/04-world-1.js
-          grep -q 'addStaircaseFlight' js/04-world-2.js
+          grep -q 'function addStaircaseFlight' js/04-world-1.js
           grep -q 'function addFloorWithOpenings' js/04-world-2.js
           grep -q 'botAtElevatorLanding' js/08-disasters-5.js
           grep -q 'elevatorOccupiedByOther' js/08-disasters-5.js
