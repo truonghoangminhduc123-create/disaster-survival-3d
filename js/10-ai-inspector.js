@@ -1,126 +1,128 @@
-// ==================== 3D BOT BRAIN / A* LIVE INSPECTOR ====================
+// ==================== ALL-BOT 3D BRAIN / A* ROUTE OVERLAY ====================
   let brain3DEnabled = false;
-  let brain3DSelected = null;
-  const brain3DGroup = new THREE.Group();
-  brain3DGroup.name = 'BotBrain3DInspector';
-  brain3DGroup.visible = false;
-  scene.add(brain3DGroup);
+  const brain3DBotVisuals = new Map();
+  const brain3DColors = [0x43f5b0, 0x58b8ff, 0xffbd59, 0xc28bff, 0xff718b, 0x7ce5ed];
 
-  const brain3DLineGeo = new THREE.BufferGeometry();
-  const brain3DLine = new THREE.Line(brain3DLineGeo, new THREE.LineDashedMaterial({
-    color: 0x43f5b0, dashSize: 0.9, gapSize: 0.38, transparent: true, opacity: 0.95
-  }));
-  brain3DGroup.add(brain3DLine);
+  function createBrain3DBotVisual(bot, index) {
+    const color = brain3DColors[index % brain3DColors.length];
+    const group = new THREE.Group();
+    group.name = 'BotBrain3D_' + (bot.name || index);
+    const line = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineDashedMaterial({
+      color, dashSize: 0.75, gapSize: 0.32, transparent: true, opacity: 0.92,
+      depthWrite: false
+    }));
+    line.frustumCulled = false;
+    group.add(line);
 
-  const brain3DTarget = new THREE.Mesh(
-    new THREE.OctahedronGeometry(0.72, 0),
-    new THREE.MeshBasicMaterial({ color: 0xffc857, wireframe: true })
-  );
-  brain3DGroup.add(brain3DTarget);
+    const dots = new THREE.Points(new THREE.BufferGeometry(), new THREE.PointsMaterial({
+      color, size: 0.24, sizeAttenuation: true, transparent: true, opacity: 0.9,
+      depthWrite: false
+    }));
+    dots.frustumCulled = false;
+    group.add(dots);
 
-  const brain3DCanvas = document.createElement('canvas');
-  brain3DCanvas.width = 768; brain3DCanvas.height = 192;
-  const brain3DCtx = brain3DCanvas.getContext('2d');
-  const brain3DTexture = new THREE.CanvasTexture(brain3DCanvas);
-  brain3DTexture.minFilter = THREE.LinearFilter;
-  const brain3DLabel = new THREE.Sprite(new THREE.SpriteMaterial({
-    map: brain3DTexture, transparent: true, depthTest: false, sizeAttenuation: true
-  }));
-  brain3DLabel.scale.set(8.4, 2.1, 1);
-  brain3DLabel.renderOrder = 999;
-  brain3DGroup.add(brain3DLabel);
+    const target = new THREE.Group();
+    const crystal = new THREE.Mesh(
+      new THREE.OctahedronGeometry(0.48, 0),
+      new THREE.MeshBasicMaterial({ color: 0xffd36a, wireframe: true, depthWrite: false })
+    );
+    target.add(crystal);
+    const ring = new THREE.Mesh(
+      new THREE.TorusGeometry(0.72, 0.045, 6, 28),
+      new THREE.MeshBasicMaterial({ color: 0xffd36a, transparent: true, opacity: 0.9, depthWrite: false })
+    );
+    ring.rotation.x = Math.PI / 2;
+    target.add(ring);
+    group.add(target);
 
-  const brain3DPathDots = new THREE.Points(new THREE.BufferGeometry(), new THREE.PointsMaterial({
-    color: 0x72f7cb, size: 0.28, sizeAttenuation: true, transparent: true, opacity: 0.9
-  }));
-  brain3DGroup.add(brain3DPathDots);
+    const beacon = new THREE.Line(
+      new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, 2.2, 0)]),
+      new THREE.LineBasicMaterial({ color: 0xffd36a, transparent: true, opacity: 0.45, depthWrite: false })
+    );
+    target.add(beacon);
 
-  function brain3DGoalName(bot) {
-    const goal = String(bot.aiTelemetry && bot.aiTelemetry.goal || '').toUpperCase();
-    const labels = {
-      SEEK_SHELTER: 'Seeking shelter', SCAVENGE_PICKUP: 'Collecting a pickup',
-      SOCIAL_DISTANCE: 'Avoiding infected', EVADE: 'Evading danger',
-      SURVIVE: 'Surviving', ATTACK: 'Attacking', FOLLOW: 'Following'
-    };
-    if (labels[goal]) return labels[goal];
-    if (bot.elevatorExiting) return 'Leaving elevator';
-    if (bot.elevatorBoarding) return 'Boarding elevator';
-    if (bot.elevatorRideTargetFloor != null) return 'Riding elevator';
-    if (bot.mood === 'panic') return 'Escaping danger';
-    if (bot.mood === 'angry') return 'Chasing / fighting';
-    if (bot.mood === 'team') return 'Staying with ally';
-    if (bot.mood === 'happy') return 'Exploring';
-    return goal ? goal.replaceAll('_', ' ').toLowerCase() : 'Choosing next action';
+    scene.add(group);
+    return { group, line, dots, target, color };
   }
 
-  function drawBrain3DLabel(bot, pathCount, nextStep) {
-    const ctx = brain3DCtx;
-    ctx.clearRect(0, 0, 768, 192);
-    ctx.fillStyle = 'rgba(5, 13, 25, 0.88)';
-    ctx.strokeStyle = 'rgba(70, 240, 180, 0.9)';
-    ctx.lineWidth = 3;
-    const r = 18;
-    ctx.beginPath(); ctx.roundRect(3, 3, 762, 186, r); ctx.fill(); ctx.stroke();
-    ctx.font = 'bold 30px system-ui'; ctx.fillStyle = '#72f7cb';
-    ctx.fillText('BOT BRAIN  /  ' + bot.name, 24, 43);
-    ctx.font = 'bold 35px system-ui'; ctx.fillStyle = '#ffffff';
-    ctx.fillText(brain3DGoalName(bot), 24, 91);
-    ctx.font = '24px system-ui'; ctx.fillStyle = '#c4d4e5';
-    const target = Number.isFinite(bot.targetX) && Number.isFinite(bot.targetZ)
-      ? 'Target ' + bot.targetX.toFixed(1) + ', ' + bot.targetZ.toFixed(1) : 'Target unavailable';
-    ctx.fillText('A* ' + pathCount + ' waypoints  •  ' + target, 24, 132);
-    ctx.fillStyle = '#f7c66a';
-    ctx.fillText(nextStep, 24, 166);
-    brain3DTexture.needsUpdate = true;
+  function disposeBrain3DBotVisual(visual) {
+    scene.remove(visual.group);
+    visual.line.geometry.dispose();
+    visual.line.material.dispose();
+    visual.dots.geometry.dispose();
+    visual.dots.material.dispose();
+    visual.target.traverse(obj => {
+      if (obj.geometry) obj.geometry.dispose();
+      if (obj.material) {
+        if (Array.isArray(obj.material)) obj.material.forEach(m => m.dispose());
+        else obj.material.dispose();
+      }
+    });
   }
 
   function updateBrain3DInspector() {
     if (!brain3DEnabled || gameState !== 'playing') {
-      brain3DGroup.visible = false;
+      for (const visual of brain3DBotVisuals.values()) visual.group.visible = false;
       return;
     }
-    if (!brain3DSelected || !bots.includes(brain3DSelected) || !brain3DSelected.alive || brain3DSelected.inLobby) {
-      let nearest = null, nearestD = Infinity;
-      for (const bot of bots) {
-        if (!bot.alive || bot.inLobby) continue;
-        const d = Math.hypot(bot.x - player.x, bot.z - player.z);
-        if (d < nearestD) { nearestD = d; nearest = bot; }
+
+    const activeBots = bots.filter(bot => bot && bot.alive && !bot.inLobby);
+    const activeSet = new Set(activeBots);
+    for (const [bot, visual] of brain3DBotVisuals) {
+      if (!activeSet.has(bot)) {
+        disposeBrain3DBotVisual(visual);
+        brain3DBotVisuals.delete(bot);
       }
-      brain3DSelected = nearest;
     }
-    const bot = brain3DSelected;
-    if (!bot) { brain3DGroup.visible = false; return; }
-    brain3DGroup.visible = true;
 
-    const rawPath = Array.isArray(bot.path) ? bot.path.slice(Math.max(0, bot.pathIdx || 0)) : [];
-    const points = [new THREE.Vector3(bot.x, bot.y + 0.35, bot.z)];
-    rawPath.forEach(wp => {
-      if (Number.isFinite(wp.x) && Number.isFinite(wp.z)) points.push(new THREE.Vector3(wp.x, Math.max(bot.y + 0.25, Number(wp.y) || bot.y + 0.25), wp.z));
+    activeBots.forEach((bot, index) => {
+      let visual = brain3DBotVisuals.get(bot);
+      if (!visual) {
+        visual = createBrain3DBotVisual(bot, index);
+        brain3DBotVisuals.set(bot, visual);
+      }
+      visual.group.visible = true;
+
+      const pathIndex = Math.max(0, Number(bot.pathIdx) || 0);
+      const rawPath = Array.isArray(bot.path) ? bot.path.slice(pathIndex) : [];
+      const baseY = Number.isFinite(bot.y) ? bot.y : 0;
+      const points = [new THREE.Vector3(bot.x, baseY + 0.32, bot.z)];
+
+      for (const wp of rawPath) {
+        if (!wp || !Number.isFinite(wp.x) || !Number.isFinite(wp.z)) continue;
+        const wpY = Number.isFinite(wp.y) ? wp.y : baseY + 0.28;
+        points.push(new THREE.Vector3(wp.x, Math.max(baseY + 0.22, wpY), wp.z));
+      }
+
+      const hasTarget = Number.isFinite(bot.targetX) && Number.isFinite(bot.targetZ);
+      if (hasTarget) {
+        const targetPoint = new THREE.Vector3(bot.targetX, baseY + 0.32, bot.targetZ);
+        if (points.length === 1 || points[points.length - 1].distanceTo(targetPoint) > 0.65) points.push(targetPoint);
+        visual.target.position.set(bot.targetX, baseY + 0.72, bot.targetZ);
+        visual.target.visible = true;
+      } else {
+        visual.target.visible = false;
+      }
+
+      visual.line.geometry.dispose();
+      visual.line.geometry = new THREE.BufferGeometry().setFromPoints(points);
+      visual.line.computeLineDistances();
+
+      const dotPositions = [];
+      for (let i = 1; i < points.length; i++) {
+        dotPositions.push(points[i].x, points[i].y + 0.08, points[i].z);
+      }
+      visual.dots.geometry.dispose();
+      visual.dots.geometry = new THREE.BufferGeometry();
+      visual.dots.geometry.setAttribute('position', new THREE.Float32BufferAttribute(dotPositions, 3));
     });
-    const target = new THREE.Vector3(bot.targetX, bot.y + 0.35, bot.targetZ);
-    if (points.length === 1 || points[points.length - 1].distanceTo(target) > 0.8) points.push(target);
-
-    brain3DLineGeo.setFromPoints(points);
-    brain3DLine.computeLineDistances();
-    const dotPositions = [];
-    for (let i = 1; i < points.length; i++) dotPositions.push(points[i].x, points[i].y + 0.12, points[i].z);
-    brain3DPathDots.geometry.dispose();
-    brain3DPathDots.geometry = new THREE.BufferGeometry();
-    brain3DPathDots.geometry.setAttribute('position', new THREE.Float32BufferAttribute(dotPositions, 3));
-
-    brain3DTarget.position.set(bot.targetX, bot.y + 0.65, bot.targetZ);
-    brain3DLabel.position.set(bot.x, bot.y + 5.0, bot.z);
-    const next = rawPath.length ? 'Next waypoint ' + (bot.pathIdx + 1) : 'Planning route…';
-    drawBrain3DLabel(bot, rawPath.length, next);
   }
 
   function toggleBrain3D() {
     brain3DEnabled = !brain3DEnabled;
     if (!brain3DEnabled) {
-      brain3DGroup.visible = false;
-      brain3DSelected = null;
+      for (const visual of brain3DBotVisuals.values()) visual.group.visible = false;
     } else {
-      brain3DSelected = null;
       updateBrain3DInspector();
     }
     document.querySelectorAll('.js-btn-recursive').forEach(btn => {
@@ -128,12 +130,12 @@
       btn.classList.toggle('ring-2', brain3DEnabled);
       btn.classList.toggle('ring-emerald-300/70', brain3DEnabled);
       btn.setAttribute('aria-pressed', String(brain3DEnabled));
-      btn.title = brain3DEnabled ? 'Hide 3D bot brain' : 'Show 3D bot brain';
+      btn.title = brain3DEnabled ? 'Hide all bot routes' : 'Show all bot routes';
     });
   }
 
   document.querySelectorAll('.js-btn-recursive').forEach(btn => bindInstantTap(btn, toggleBrain3D));
-  window.setInterval(updateBrain3DInspector, 140);
+  window.setInterval(updateBrain3DInspector, 180);
 
   window.addEventListener('keydown', e => {
     keys[e.code] = true;
