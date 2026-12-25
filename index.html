@@ -276,40 +276,6 @@
     </div>
   </div>
 
-  <!-- Giant Recursive AI Decision Inspector -->
-  <div id="recursive-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-slate-950/75 backdrop-blur-md">
-    <div class="glass rounded-2xl sm:rounded-3xl w-[96vw] max-w-6xl h-[86vh] flex flex-col overflow-hidden shadow-2xl border border-emerald-400/30">
-      <div class="flex items-center justify-between gap-2 px-4 py-3 border-b border-white/10 bg-slate-900/75 shrink-0">
-        <div class="flex items-center gap-2.5 min-w-0">
-          <div class="w-9 h-9 rounded-xl bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center text-lg shrink-0">🧠</div>
-          <div class="min-w-0">
-            <h2 class="text-sm sm:text-lg font-black text-white truncate">AI DECISION INSPECTOR — RECURSIVE TREE</h2>
-            <p id="rec-subtitle" class="text-[11px] text-emerald-200/85 truncate">Real-time multi-level recursive evaluation • Up to 20 entities</p>
-          </div>
-        </div>
-        <div class="flex items-center gap-2 shrink-0">
-          <button id="btn-rec-follow" class="px-3 py-1.5 rounded-xl bg-sky-500/25 hover:bg-sky-500/35 border border-sky-400/40 text-sky-100 text-[11px] font-bold transition active:scale-95">Pick Nearest</button>
-          <button id="btn-rec-close" class="w-9 h-9 rounded-xl bg-rose-500/25 hover:bg-rose-500/40 border border-rose-400/40 text-rose-100 font-black text-base transition active:scale-95">✕</button>
-        </div>
-      </div>
-
-      <div class="flex-1 min-h-0 flex flex-col md:flex-row">
-        <div class="w-full md:w-64 lg:w-72 border-b md:border-b-0 md:border-r border-white/10 bg-slate-950/50 flex flex-col shrink-0 max-h-40 md:max-h-full">
-          <div class="px-3 py-2 text-[11px] font-extrabold uppercase tracking-wider text-slate-300 border-b border-white/10 flex items-center justify-between">
-            <span>Players in Server</span>
-            <span id="rec-count" class="text-emerald-300 tabular-nums">0/20</span>
-          </div>
-          <div id="rec-entity-list" class="rec-scroll flex-1 overflow-y-auto p-2 flex md:flex-col gap-1.5"></div>
-        </div>
-
-        <div class="flex-1 min-w-0 flex flex-col bg-slate-950/35">
-          <div id="rec-header-stats" class="px-4 py-2.5 border-b border-white/10 flex flex-wrap items-center gap-2 text-[11px] font-bold bg-slate-900/50"></div>
-          <div id="rec-tree-container" class="rec-scroll flex-1 overflow-y-auto p-4 font-mono text-xs text-slate-100"></div>
-        </div>
-      </div>
-    </div>
-  </div>
-
   <script src="js/01-platform.js"></script>
   <script src="js/02-audio-maps.js"></script>
   <script src="js/03-setup.js"></script>
