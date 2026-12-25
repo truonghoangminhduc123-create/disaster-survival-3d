@@ -178,10 +178,10 @@
     const elevW = 4.6, elevD = 4.6;
     const elevX = cx - w / 2 + elevW / 2 + 0.8;
     const elevZ = cz - d / 2 + elevD / 2 + 0.8;
-    const stairBayX = cx + w / 2 - 2.6;
+    const stairBayX = cx + w / 2 - 4.5;
 
     // Ground foundation flush at y=0
-    const aptOpenings = [{ x: elevX, z: elevZ, w: elevW + 1.2, d: elevD + 1.2 }, { x: stairBayX, z: cz, w: 3.8, d: 7.8 }];
+    const aptOpenings = [{ x: elevX, z: elevZ, w: elevW + 1.2, d: elevD + 1.2 }, { x: stairBayX, z: cz, w: 4.8, d: 7.8 }];
     addFloorWithOpenings(w + 2.0, 0.4, d + 2.0, cx, 0.2, cz, aptOpenings, 0x64748b);
 
     // Heavy structural corner pillars from ground to roof
@@ -218,11 +218,16 @@
         addFenceLine(cx - w/2 + 0.8, cz + d/2 + 1.7, cx + w/2 - 0.8, cz + d/2 + 1.7, yBase + 0.34, 6, 0x1e293b, 1.1);
       }
 
-      // INTERIOR Room divider walls with doorway gap (real rooms inside every floor!)
+      // Interior divider walls retain a real doorway aligned with the stair corridor.
       addBox(0.38, fh - 0.4, d * 0.48, cx - 1.2, yMid, cz - d * 0.22, wallCol);
-      addBox(0.38, fh - 0.4, d * 0.48, cx + 4.4, yMid, cz + d * 0.2, wallCol);
-
-      // Real connected switchback flight; alternating direction makes each landing meet the next.
+      const stairDoorZ = cz + 1.7;
+      const dividerEndZ = cz + d * 0.2 + d * 0.48 / 2;
+      const dividerStartZ = cz + d * 0.2 - d * 0.48 / 2;
+      if (dividerEndZ > stairDoorZ) {
+        const segmentLength = dividerEndZ - stairDoorZ;
+        addBox(0.38, fh - 0.4, segmentLength, cx + 4.4, yMid, stairDoorZ + segmentLength / 2, wallCol);
+      }
+      // Same-facing flights with a clear, level transfer landing between floors.
       addSwitchbackStaircase(stairBayX, cz, yBase + 0.36, yBase + fh + (f === floors - 1 ? 0.12 : 0.36), 'x', 3.2, 0xf59e0b, 3.4);
 
       addShelter(cx, yBase, yBase + fh - 0.2, cz, w - 1.2, d - 1.2);
@@ -285,8 +290,8 @@
     addBox(bw, fh * 2 + 0.6, 0.85, bx, fh + 0.58, bz - bd/2, wallCol);
     addBox(0.85, fh * 2 + 0.6, bd, bx - bw/2, fh + 0.58, bz, wallCol);
     addBox(0.85, fh * 2 + 0.6, bd, bx + bw/2, fh + 0.58, bz, wallCol);
-    const prisonStairX = bx + bw / 2 - 2.6, prisonStairZ = bz + 0.5;
-    addFloorWithOpening(bw, 0.5, bd + 2.2, bx, fh + 0.4, bz + 1.1, prisonStairX, prisonStairZ, 4.2, 8.5, 0x475569);
+    const prisonStairX = bx + bw / 2 - 3.8, prisonStairZ = bz + 0.5;
+    addFloorWithOpening(bw, 0.5, bd + 2.2, bx, fh + 0.4, bz + 1.1, prisonStairX, prisonStairZ, 5.2, 8.5, 0x475569);
     addBox(bw + 1.0, 0.7, bd + 2.2, bx, fh * 2 + 0.9, bz + 0.5, 0x1e293b);
     addFenceLine(bx - bw/2, bz + bd/2 + 2.0, bx + bw/2, bz + bd/2 + 2.0, fh + 0.65, 10, 0x94a3b8, 1.3);
     addShelter(bx, 0.38, fh, bz, bw - 1.5, bd - 1.2);
@@ -297,7 +302,20 @@
       const yBase = 0.4 + f * fh;
       for (let c = 0; c < 6; c++) {
         const cellX = bx - 15 + c * 6;
-        if (c > 0) addBox(0.45, fh - 0.5, bd - 1.2, cellX - 3, yBase + fh/2, bz, 0x475569);
+        if (c > 0 && c < 5) addBox(0.45, fh - 0.5, bd - 1.2, cellX - 3, yBase + fh/2, bz, 0x475569);
+        // The final cell divider has a person-sized doorway aligned to the stair bay.
+        if (c === 5) {
+          const gapStart = prisonStairZ - 1.2, gapEnd = prisonStairZ + 1.2;
+          const wallStart = bz - (bd - 1.2) / 2, wallEnd = bz + (bd - 1.2) / 2;
+          if (gapStart > wallStart) {
+            const len = gapStart - wallStart;
+            addBox(0.45, fh - 0.5, len, cellX - 3, yBase + fh/2, wallStart + len/2, 0x475569);
+          }
+          if (wallEnd > gapEnd) {
+            const len = wallEnd - gapEnd;
+            addBox(0.45, fh - 0.5, len, cellX - 3, yBase + fh/2, gapEnd + len/2, 0x475569);
+          }
+        }
         // Prison cot inside cell
         addBox(2.2, 0.55, 1.0, cellX, yBase + 0.3, bz - bd/2 + 1.8, 0x94a3b8);
         // Iron vertical bars across cell front
