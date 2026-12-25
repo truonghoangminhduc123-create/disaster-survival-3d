@@ -332,13 +332,40 @@
           const moving = Math.abs((0.28 + el.targetFloor * el.fh) - el.y) > 0.25;
           if (inCab) {
             b.elevatorBoarding = null;
+            // Once the cabin reaches this bot's assigned destination, walk out through the open front doors.
+            if (b.elevatorExiting === el || (b.elevatorRideTargetFloor != null && !moving && el.currentFloor === b.elevatorRideTargetFloor && el.doorOpen)) {
+              b.elevatorExiting = el;
+              b.targetX = el.x;
+              b.targetZ = el.z + el.d / 2 + 2.8;
+              if (Math.hypot(b.x - el.x, b.z - (el.z + el.d / 2 + 2.8)) < 1.8) {
+                b.elevatorExiting = null;
+                b.elevatorRideTargetFloor = null;
+                b.elevatorQueueRegistered = null;
+                b.elevatorCooldown = 2.8;
+                b.path = []; b.pathIdx = 0; b.pathCd = 0;
+              }
+              break;
+            }
             b.targetX = el.x; b.targetZ = el.z;
-            if (!moving && el.doorOpen && b.interactCd <= 0) {
+            // Register each newly boarded bot once. Every new arrival extends a short boarding window,
+            // allowing nearby bots to enter before the cabin departs.
+            if (el.doorOpen && !moving && b.elevatorQueueRegistered !== el) {
+              b.elevatorQueueRegistered = el;
+              el.botBoardingUntil = Math.max(el.botBoardingUntil || 0, performance.now() + 1800);
+            }
+            if (!moving && el.doorOpen && b.interactCd <= 0 && performance.now() >= (el.botBoardingUntil || 0)) {
               if (highDanger || (b.personality && (b.personality.id === 'parkour' || b.personality.id === 'coward'))) {
                 const wantFloor = isRiseHazard
                   ? el.floors
                   : (el.currentFloor < el.floors ? el.currentFloor + 1 : 0);
                 if (wantFloor !== el.currentFloor) {
+                  // All riders share the same destination and leave together at the next landing.
+                  [player, ...bots].forEach(rider => {
+                    if (!rider || rider.inLobby || !rider.alive) return;
+                    const inside = Math.abs(rider.x - el.x) < el.w / 2 - 0.15 && Math.abs(rider.z - el.z) < el.d / 2 - 0.15 && Math.abs(rider.y - el.y) < 2.0;
+                    if (inside && rider !== player) rider.elevatorRideTargetFloor = wantFloor;
+                  });
+                  b.elevatorRideTargetFloor = wantFloor;
                   el.targetFloor = wantFloor;
                   el.doorOpen = false;
                   b.interactAnim = 0.35;
@@ -347,7 +374,7 @@
               }
             }
             break;
-          } else if (!isRiseHazard && !moving && botAtElevatorLanding(el, b)) {
+          } else if (!isRiseHazard && !moving && botAtElevatorLanding(el, b) && (b.elevatorCooldown || 0) <= 0) {
             // Use the elevator for high-risk evacuation and parkour exploration.
             const wantRide = highDanger || (b.personality && ['parkour', 'coward'].includes(b.personality.id));
             if (wantRide) {
@@ -483,9 +510,11 @@
         }
         // 9-Ray Context Steering (glides smoothly around walls, doorways & building corners!)
         const lift = b.elevatorBoarding;
+        const exitLift = b.elevatorExiting;
         const activeBoardingLift = Boolean(lift && !lift.broken && lift.doorOpen && Math.abs((0.28 + lift.targetFloor * lift.fh) - lift.y) <= 0.25);
+        const activeExitLift = Boolean(exitLift && !exitLift.broken && exitLift.doorOpen && Math.abs((0.28 + exitLift.targetFloor * exitLift.fh) - exitLift.y) <= 0.25);
         if (lift && (!activeBoardingLift || Math.abs(b.x - lift.x) < lift.w / 2 - 0.15 && Math.abs(b.z - lift.z) < lift.d / 2 - 0.15 && Math.abs(b.y - lift.y) < 1.8)) b.elevatorBoarding = null;
-        const steer = activeBoardingLift ? { x: dirX, z: dirZ } : computeSmartWallAvoidance(b, dirX, dirZ);
+        const steer = (activeBoardingLift || activeExitLift) ? { x: dirX, z: dirZ } : computeSmartWallAvoidance(b, dirX, dirZ);
         dirX = steer.x; dirZ = steer.z;
         // Boids personal-space separation force so bots fan out like real players!
         let sepX = 0, sepZ = 0;
