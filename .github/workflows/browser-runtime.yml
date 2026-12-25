@@ -57,7 +57,7 @@ jobs:
                 webgl: (() => {
                   const canvas = document.querySelector('#game-container canvas');
                   if (!canvas) return false;
-                  return !!(canvas.getContext('webgl') || canvas.getContext('experimental-webgl'));
+                  return !!(canvas.getContext('webgl2') || canvas.getContext('webgl') || canvas.getContext('experimental-webgl'));
                 })()
               }));
               console.log('BEFORE_PLAY', JSON.stringify(before));
