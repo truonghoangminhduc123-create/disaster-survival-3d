@@ -30,7 +30,7 @@
     }
 
     /* Enforce sharp architectural edges across HUD & modals */
-    #hud-desktop *, #hud-mobile *, #interact-prompt *, #wait-banner *, #pause-screen .glass, #recursive-modal .glass, #title-screen .glass, #btn-start, #toast-text, #btn-resume, #btn-menu-pause {
+    #hud-desktop *, #hud-mobile *, #interact-prompt *, #wait-banner *, #pause-screen .glass, #title-screen .glass, #btn-start, #toast-text, #btn-resume, #btn-menu-pause {
       border-radius: 2px !important;
     }
     #crosshair { border-radius: 0 !important; }
@@ -92,13 +92,6 @@
       border: 1px solid rgba(255,255,255,0.14);
       white-space: nowrap; letter-spacing: 0.02em;
     }
-    .rec-node { border-left: 1px solid rgba(255, 255, 255, 0.18); margin-left: 10px; padding-left: 12px; margin-top: 6px; }
-    .rec-node.chosen { border-left-color: #10b981; }
-    .rec-card { background: rgba(12, 15, 20, 0.85); border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 2px; padding: 8px 10px; }
-    .rec-card.chosen { background: rgba(6, 78, 59, 0.28); border-color: #10b981; }
-    .rec-scroll::-webkit-scrollbar { width: 6px; }
-    .rec-scroll::-webkit-scrollbar-track { background: rgba(8,10,14,0.8); }
-    .rec-scroll::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.22); }
     .elev-floor-btn {
       min-width: 34px; height: 34px; border-radius: 2px !important;
       font-weight: 900; font-size: 12px;
