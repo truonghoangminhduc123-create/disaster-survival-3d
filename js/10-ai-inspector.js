@@ -11,14 +11,16 @@
       color, dashSize: 0.75, gapSize: 0.32, transparent: true, opacity: 0.92,
       depthWrite: false
     }));
-    line.frustumCulled = false;\n    line.renderOrder = 1000;
+    line.frustumCulled = false;
+    line.renderOrder = 1000;
     group.add(line);
 
     const dots = new THREE.Points(new THREE.BufferGeometry(), new THREE.PointsMaterial({
       color, size: 0.24, sizeAttenuation: true, transparent: true, opacity: 0.9,
       depthWrite: false
     }));
-    dots.frustumCulled = false;\n    dots.renderOrder = 1001;
+    dots.frustumCulled = false;
+    dots.renderOrder = 1001;
     group.add(dots);
 
     const target = new THREE.Group();
@@ -33,7 +35,8 @@
     );
     ring.rotation.x = Math.PI / 2;
     target.add(ring);
-    target.renderOrder = 1002;\n    group.add(target);
+    target.renderOrder = 1002;
+    group.add(target);
 
     const beacon = new THREE.Line(
       new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, 2.2, 0)]),
