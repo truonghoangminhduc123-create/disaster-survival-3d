@@ -11,33 +11,33 @@
       color, dashSize: 0.75, gapSize: 0.32, transparent: true, opacity: 0.92,
       depthWrite: false
     }));
-    line.frustumCulled = false;
+    line.frustumCulled = false;\n    line.renderOrder = 1000;
     group.add(line);
 
     const dots = new THREE.Points(new THREE.BufferGeometry(), new THREE.PointsMaterial({
       color, size: 0.24, sizeAttenuation: true, transparent: true, opacity: 0.9,
       depthWrite: false
     }));
-    dots.frustumCulled = false;
+    dots.frustumCulled = false;\n    dots.renderOrder = 1001;
     group.add(dots);
 
     const target = new THREE.Group();
     const crystal = new THREE.Mesh(
       new THREE.OctahedronGeometry(0.48, 0),
-      new THREE.MeshBasicMaterial({ color: 0xffd36a, wireframe: true, depthWrite: false })
+      new THREE.MeshBasicMaterial({ color: 0xffd36a, wireframe: true, depthTest: false, depthWrite: false })
     );
     target.add(crystal);
     const ring = new THREE.Mesh(
       new THREE.TorusGeometry(0.72, 0.045, 6, 28),
-      new THREE.MeshBasicMaterial({ color: 0xffd36a, transparent: true, opacity: 0.9, depthWrite: false })
+      new THREE.MeshBasicMaterial({ color: 0xffd36a, transparent: true, opacity: 0.95, depthTest: false, depthWrite: false })
     );
     ring.rotation.x = Math.PI / 2;
     target.add(ring);
-    group.add(target);
+    target.renderOrder = 1002;\n    group.add(target);
 
     const beacon = new THREE.Line(
       new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, 2.2, 0)]),
-      new THREE.LineBasicMaterial({ color: 0xffd36a, transparent: true, opacity: 0.45, depthWrite: false })
+      new THREE.LineBasicMaterial({ color: 0xffd36a, transparent: true, opacity: 0.65, depthTest: false, depthWrite: false })
     );
     target.add(beacon);
 
@@ -66,7 +66,7 @@
       return;
     }
 
-    const activeBots = bots.filter(bot => bot && bot.alive && !bot.inLobby);
+    const activeBots = bots.filter(bot => bot && bot.alive);
     const activeSet = new Set(activeBots);
     for (const [bot, visual] of brain3DBotVisuals) {
       if (!activeSet.has(bot)) {
@@ -86,7 +86,7 @@
       const pathIndex = Math.max(0, Number(bot.pathIdx) || 0);
       const rawPath = Array.isArray(bot.path) ? bot.path.slice(pathIndex) : [];
       const baseY = Number.isFinite(bot.y) ? bot.y : 0;
-      const points = [new THREE.Vector3(bot.x, baseY + 0.32, bot.z)];
+      const routeY = baseY + 1.25;\n      const points = [new THREE.Vector3(bot.x, routeY, bot.z)];
 
       for (const wp of rawPath) {
         if (!wp || !Number.isFinite(wp.x) || !Number.isFinite(wp.z)) continue;
@@ -96,9 +96,9 @@
 
       const hasTarget = Number.isFinite(bot.targetX) && Number.isFinite(bot.targetZ);
       if (hasTarget) {
-        const targetPoint = new THREE.Vector3(bot.targetX, baseY + 0.32, bot.targetZ);
+        const targetPoint = new THREE.Vector3(bot.targetX, routeY, bot.targetZ);
         if (points.length === 1 || points[points.length - 1].distanceTo(targetPoint) > 0.65) points.push(targetPoint);
-        visual.target.position.set(bot.targetX, baseY + 0.72, bot.targetZ);
+        visual.target.position.set(bot.targetX, routeY + 0.35, bot.targetZ);
         visual.target.visible = true;
       } else {
         visual.target.visible = false;
