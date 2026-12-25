@@ -302,7 +302,9 @@
               if (distFront < 5.5) {
                 if (!elMoving && bestEl.doorOpen && Math.abs(bestEl.y - b.y) < 2.2) {
                   // Doors open on our floor — step right inside!
+                  if (b.elevatorBoarding !== bestEl) { b.path = []; b.pathIdx = 0; b.pathCd = 0; }
                   b.targetX = bestEl.x; b.targetZ = bestEl.z;
+                  b.elevatorBoarding = bestEl;
                 } else {
                   // Cabin is on another floor — PUSH THE CALL BUTTON & wait by doorway!
                   b.targetX = bestEl.x; b.targetZ = bestEl.z + bestEl.d / 2 + 1.9;
@@ -329,6 +331,7 @@
           const inCab = Math.abs(b.x - el.x) < el.w / 2 - 0.15 && Math.abs(b.z - el.z) < el.d / 2 - 0.15 && Math.abs(b.y - el.y) < 1.8;
           const moving = Math.abs((0.28 + el.targetFloor * el.fh) - el.y) > 0.25;
           if (inCab) {
+            b.elevatorBoarding = null;
             b.targetX = el.x; b.targetZ = el.z;
             if (!moving && el.doorOpen && b.interactCd <= 0) {
               if (highDanger || (b.personality && (b.personality.id === 'parkour' || b.personality.id === 'coward'))) {
@@ -346,7 +349,7 @@
             break;
           } else if (!isRiseHazard && !moving && botAtElevatorLanding(el, b)) {
             // Use the elevator for high-risk evacuation and parkour exploration.
-            const wantRide = highDanger || (b.personality && b.personality.id === 'parkour');
+            const wantRide = highDanger || (b.personality && ['parkour', 'coward'].includes(b.personality.id));
             if (wantRide) {
               const botFloor = Math.max(0, Math.min(el.floors, Math.round((b.y - 0.28) / el.fh)));
               if (el.currentFloor !== botFloor) {
@@ -358,6 +361,7 @@
               } else {
                 // The cabin is at our floor: open the doors and board.
                 el.doorOpen = true;
+                if (b.elevatorBoarding !== el) { b.path = []; b.pathIdx = 0; b.pathCd = 0; }
                 b.targetX = el.x;
                 b.targetZ = el.z;
                 b.elevatorBoarding = el;
