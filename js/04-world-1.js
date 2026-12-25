@@ -179,27 +179,34 @@
   }
 
 
-  // Straight-through staircase: one continuous flight per storey.
-  // The floor opening remains clear; no cross-shaft U-turn platform can block
-  // the stairwell or make the flight appear to run into the ceiling.
+  // U-return staircase with clear, non-overlapping flight/landing geometry.
+  // The flights stop at the INNER edges of the landings: no landing slab covers
+  // the first or last treads, which would otherwise create a blocking step.
   function addSwitchbackStaircase(x, z, yStart, yEnd, axis = 'z', width = 3.2, color = 0x94a3b8, runLength = 4.0) {
-    const safeRun = Math.max(2.8, runLength);
-    const landingDepth = 0.9;
-    const addEndLanding = (y, sign) => {
-      const along = sign * (safeRun * 0.5 - landingDepth * 0.5);
-      if (axis === 'z') {
-        addBox(width + 0.2, 0.18, landingDepth, x, y - 0.09, z + along, color, { staticBase: true });
-      } else {
-        addBox(landingDepth, 0.18, width + 0.2, x + along, y - 0.09, z, color, { staticBase: true });
-      }
+    const midY = (yStart + yEnd) * 0.5;
+    const laneOffset = (width + 0.4) * 0.5;
+    const landingSpan = width * 2 + 0.4;
+    const landingDepth = 0.82;
+    const flightRun = Math.max(1.2, runLength - landingDepth * 2);
+    const landingEnd = runLength * 0.5 - landingDepth * 0.5;
+    const addLanding = (y, along) => {
+      if (axis === 'z') addBox(landingSpan, 0.18, landingDepth, x, y - 0.09, z + along, color, { staticBase: true });
+      else addBox(landingDepth, 0.18, landingSpan, x + along, y - 0.09, z, color, { staticBase: true });
     };
 
-    // Both landings sit at the actual floor elevations, at opposite ends.
-    addEndLanding(yStart, -1);
-    addEndLanding(yEnd, 1);
+    // Both floor landings occupy the near end; the shared mid-landing is far end.
+    addLanding(yStart, -landingEnd);
+    addLanding(yEnd, -landingEnd);
+    addLanding(midY, landingEnd);
 
-    // A single uninterrupted flight rises through the matching floor aperture.
-    addStaircaseFlight(x, z, yStart, yEnd, axis, width, color, safeRun);
+    // Each flight begins/ends exactly at the clear edge of its landing.
+    if (axis === 'z') {
+      addStaircaseFlight(x - laneOffset, z, yStart, midY, 'z', width, color, flightRun);
+      addStaircaseFlight(x + laneOffset, z, midY, yEnd, 'z-reverse', width, color, flightRun);
+    } else {
+      addStaircaseFlight(x, z - laneOffset, yStart, midY, 'x', width, color, flightRun);
+      addStaircaseFlight(x, z + laneOffset, midY, yEnd, 'x-reverse', width, color, flightRun);
+    }
   }
 
   // === RICH INTERIOR FURNITURE ENGINE (ALL PROPS GROUNDED STRICTLY AT floorY!) ===
