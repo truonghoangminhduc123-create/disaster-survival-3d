@@ -179,20 +179,30 @@
   }
 
 
-  // Straight-through stair stack: every storey uses the SAME run direction.
-  // Do not reverse alternate flights or create a U-shaped switchback.
-  // axis='z' fits the HQ shaft; axis='x' fits the apartment and prison shafts.
+  // Code-compliant compact U-return stair: two half-height flights, a shared
+  // mid-landing, and floor landings at the same end. This is a continuous,
+  // walkable connection between storeys; no landing is placed over the treads.
   function addSwitchbackStaircase(x, z, yStart, yEnd, axis = 'z', width = 3.2, color = 0x94a3b8, runLength = 4.0) {
-    // Each floor has a level landing spanning the stair opening. It joins the
-    // upper end of one flight to the lower end of the next, without reversing
-    // the direction of the flights between storeys.
-    const addLanding = y => {
-      if (axis === 'z') addBox(width, 0.16, runLength + 0.16, x, y - 0.08, z, color, { staticBase: true });
-      else addBox(runLength + 0.16, 0.16, width, x, y - 0.08, z, color, { staticBase: true });
+    const midY = (yStart + yEnd) * 0.5;
+    const laneOffset = (width + 0.4) * 0.5;
+    const landingSpan = width * 2 + 0.4;
+    const landingDepth = 0.82;
+    const addLanding = (y, along) => {
+      if (axis === 'z') addBox(landingSpan, 0.18, landingDepth, x, y - 0.09, z + along, color, { staticBase: true });
+      else addBox(landingDepth, 0.18, landingSpan, x + along, y - 0.09, z, color, { staticBase: true });
     };
-    addLanding(yStart);
-    addLanding(yEnd);
-    addStaircaseFlight(x, z, yStart, yEnd, axis, width, color, runLength);
+    // Ground/floor landing and roof/floor landing are at the same end.
+    addLanding(yStart, -runLength * 0.5 + landingDepth * 0.5);
+    addLanding(yEnd, -runLength * 0.5 + landingDepth * 0.5);
+    // The middle landing joins the two half-flights at the opposite end.
+    addLanding(midY, runLength * 0.5 - landingDepth * 0.5);
+    if (axis === 'z') {
+      addStaircaseFlight(x - laneOffset, z, yStart, midY, 'z', width, color, runLength);
+      addStaircaseFlight(x + laneOffset, z, midY, yEnd, 'z-reverse', width, color, runLength);
+    } else {
+      addStaircaseFlight(x, z - laneOffset, yStart, midY, 'x', width, color, runLength);
+      addStaircaseFlight(x, z + laneOffset, midY, yEnd, 'x-reverse', width, color, runLength);
+    }
   }
 
   // === RICH INTERIOR FURNITURE ENGINE (ALL PROPS GROUNDED STRICTLY AT floorY!) ===
