@@ -179,29 +179,33 @@
   }
 
 
-  // Code-compliant compact U-return stair: two half-height flights, a shared
-  // mid-landing, and floor landings at the same end. This is a continuous,
-  // walkable connection between storeys; no landing is placed over the treads.
+  // U-return staircase with clear, non-overlapping flight/landing geometry.
+  // The flights stop at the INNER edges of the landings: no landing slab covers
+  // the first or last treads, which would otherwise create a blocking step.
   function addSwitchbackStaircase(x, z, yStart, yEnd, axis = 'z', width = 3.2, color = 0x94a3b8, runLength = 4.0) {
     const midY = (yStart + yEnd) * 0.5;
     const laneOffset = (width + 0.4) * 0.5;
     const landingSpan = width * 2 + 0.4;
     const landingDepth = 0.82;
+    const flightRun = Math.max(1.2, runLength - landingDepth * 2);
+    const landingEnd = runLength * 0.5 - landingDepth * 0.5;
     const addLanding = (y, along) => {
       if (axis === 'z') addBox(landingSpan, 0.18, landingDepth, x, y - 0.09, z + along, color, { staticBase: true });
       else addBox(landingDepth, 0.18, landingSpan, x + along, y - 0.09, z, color, { staticBase: true });
     };
-    // Ground/floor landing and roof/floor landing are at the same end.
-    addLanding(yStart, -runLength * 0.5 + landingDepth * 0.5);
-    addLanding(yEnd, -runLength * 0.5 + landingDepth * 0.5);
-    // The middle landing joins the two half-flights at the opposite end.
-    addLanding(midY, runLength * 0.5 - landingDepth * 0.5);
+
+    // Both floor landings occupy the near end; the shared mid-landing is far end.
+    addLanding(yStart, -landingEnd);
+    addLanding(yEnd, -landingEnd);
+    addLanding(midY, landingEnd);
+
+    // Each flight begins/ends exactly at the clear edge of its landing.
     if (axis === 'z') {
-      addStaircaseFlight(x - laneOffset, z, yStart, midY, 'z', width, color, runLength);
-      addStaircaseFlight(x + laneOffset, z, midY, yEnd, 'z-reverse', width, color, runLength);
+      addStaircaseFlight(x - laneOffset, z, yStart, midY, 'z', width, color, flightRun);
+      addStaircaseFlight(x + laneOffset, z, midY, yEnd, 'z-reverse', width, color, flightRun);
     } else {
-      addStaircaseFlight(x, z - laneOffset, yStart, midY, 'x', width, color, runLength);
-      addStaircaseFlight(x, z + laneOffset, midY, yEnd, 'x-reverse', width, color, runLength);
+      addStaircaseFlight(x, z - laneOffset, yStart, midY, 'x', width, color, flightRun);
+      addStaircaseFlight(x, z + laneOffset, midY, yEnd, 'x-reverse', width, color, flightRun);
     }
   }
 
