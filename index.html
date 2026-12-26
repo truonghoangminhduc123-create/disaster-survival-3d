@@ -209,6 +209,28 @@
     </div>
   </div>
 
+  <!-- Integrated Server startup -->
+  <div id="integrated-server-screen" class="hidden fixed inset-0 z-[70] flex items-center justify-center p-5 bg-slate-950/90 backdrop-blur-xl">
+    <div class="w-full max-w-sm rounded-3xl border border-white/10 bg-slate-900/90 p-6 shadow-2xl">
+      <div class="flex items-center gap-3 mb-5">
+        <div class="w-11 h-11 rounded-2xl bg-emerald-400/10 border border-emerald-300/25 flex items-center justify-center text-emerald-300 text-xl">▦</div>
+        <div>
+          <div class="text-[10px] uppercase tracking-[0.22em] font-bold text-emerald-300/80">Local Session</div>
+          <div class="text-lg font-black text-white">Integrated Server</div>
+        </div>
+      </div>
+      <div id="integrated-server-stage" class="text-sm font-bold text-white">Starting Integrated Server</div>
+      <div id="integrated-server-detail" class="text-xs text-slate-400 mt-1">Creating isolated server runtime…</div>
+      <div class="mt-5 h-1.5 rounded-full bg-slate-800 overflow-hidden">
+        <div id="integrated-server-progress" class="h-full w-[4%] rounded-full bg-emerald-400 transition-all duration-300"></div>
+      </div>
+      <div id="integrated-server-error" class="hidden mt-4 rounded-xl border border-rose-400/25 bg-rose-500/10 px-3 py-2 text-xs text-rose-200"></div>
+      <div class="mt-4 flex items-center justify-between text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+        <span>Disaster Survival 3D</span><span>Preparing session</span>
+      </div>
+    </div>
+  </div>
+
   <!-- ==================== 3D LOBBY TOWER ENTRY OVERLAY ==================== -->
   <div id="title-screen" class="fixed inset-0 z-40 flex flex-col items-center justify-end pb-8 sm:pb-12 p-4 pointer-events-none bg-gradient-to-t from-slate-950/80 via-slate-950/20 to-slate-950/30">
     <div class="text-center max-w-lg w-full mx-auto pointer-events-auto">
@@ -293,6 +315,6 @@
   <script src="js/08-disasters-6.js"></script>
   <script src="js/09-loop.js"></script>
   <script src="js/10-ai-inspector.js?v=ed06d8e"></script>
-  <script src="js/11-upgrades.js"></script>
+  <script src="js/11-upgrades.js"></script>\n  <script src="js/12-integrated-server.js?v=0.1.0"></script>
 </body>
 </html>
