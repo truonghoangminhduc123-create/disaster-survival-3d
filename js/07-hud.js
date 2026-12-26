@@ -337,18 +337,30 @@
     showToast(`${MAPS[nextMap].icon} Round ${roundNum}: ${MAPS[nextMap].name}!`, 'text-emerald-200');
   }
 
-  function startGame() {
+  async function startGame() {
+    if (window.__startingIntegratedSession) return;
+    window.__startingIntegratedSession = true;
     sfx.init();
-    roundNum = 1; score = 0; trollCount = 0;
-    gameState = 'playing';
-    elTitle.classList.add('hidden');
-    elPause.classList.add('hidden');
-    showHUDs(true);
-    setCameraMode(cameraMode);
-    selectTool(0);
-    resetToolCharges();
-    deployNewRound();
-    updateHUD();
+
+    try {
+      await window.IntegratedServer.start();
+      roundNum = 1; score = 0; trollCount = 0;
+      gameState = 'playing';
+      elTitle.classList.add('hidden');
+      elPause.classList.add('hidden');
+      showHUDs(true);
+      setCameraMode(cameraMode);
+      selectTool(0);
+      resetToolCharges();
+      deployNewRound();
+      updateHUD();
+    } catch (error) {
+      console.error('[Integrated Server]', error);
+      gameState = 'title';
+      elTitle.classList.remove('hidden');
+    } finally {
+      window.__startingIntegratedSession = false;
+    }
   }
 
   const throwRaycaster = new THREE.Raycaster();
